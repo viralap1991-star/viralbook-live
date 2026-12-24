@@ -863,105 +863,209 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       content-visibility: auto;
       contain-intrinsic-size: 0 500px;
     }
+    html.vb-booting,
+    html.vb-booting body {
+      background: #000000 !important;
+      overflow: hidden !important;
+    }
+    html.vb-booting body > *:not(#vbBootCurtain):not(script):not(style) {
+      visibility: hidden !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+    html.vb-boot-ready body > *:not(#vbBootCurtain):not(script):not(style) {
+      visibility: visible;
+      opacity: 1;
+      transition: opacity 200ms ease-out;
+    }
     #vbBootCurtain {
       position: fixed;
       inset: 0;
-      z-index: 2147483640;
+      z-index: 2147483647;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      background: radial-gradient(circle at 50% 38%, #152238 0%, #0C0E14 70%);
-      transition: opacity 200ms ease, transform 200ms ease;
+      background: #000000;
+      perspective: 1100px;
+      overflow: hidden;
+      transition: opacity 240ms ease, transform 240ms ease;
+    }
+    #vbBootCurtain::before {
+      content: "";
+      position: absolute;
+      width: 260px;
+      height: 260px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(225, 29, 72, 0.22) 0%, rgba(14, 165, 233, 0.16) 45%, rgba(0, 0, 0, 0) 72%);
+      pointer-events: none;
     }
     #vbBootCurtain.vb-boot-done {
       opacity: 0;
-      transform: scale(1.015);
+      transform: scale(1.04);
       pointer-events: none;
     }
+    #vbBootCurtain .vb-boot-logo-stage {
+      position: relative;
+      z-index: 2;
+      perspective: 900px;
+      margin-bottom: 18px;
+    }
     #vbBootCurtain .vb-boot-logo {
-      width: 78px;
-      height: 78px;
+      width: 92px;
+      height: 92px;
       border-radius: 9999px;
       object-fit: cover;
-      border: 2.5px solid rgba(255, 255, 255, 0.9);
-      box-shadow: 0 0 26px rgba(225, 29, 72, 0.45), 0 0 34px rgba(14, 165, 233, 0.35);
-      margin-bottom: 14px;
-      animation: vbBootPulse 1.15s ease-in-out infinite;
+      border: 2.5px solid rgba(255, 255, 255, 0.92);
+      box-shadow: 0 0 28px rgba(244, 63, 94, 0.55), 0 0 42px rgba(56, 189, 248, 0.42), 0 12px 26px rgba(0, 0, 0, 0.9);
+      transform-style: preserve-3d;
+      will-change: transform, opacity;
+      animation: vbLogo3dSpin 880ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
-    @keyframes vbBootPulse {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.05); }
+    @keyframes vbLogo3dSpin {
+      0%   { opacity: 0; transform: scale(0.35) rotateY(-360deg) rotateX(18deg); }
+      65%  { opacity: 1; transform: scale(1.08) rotateY(14deg) rotateX(-4deg); }
+      100% { opacity: 1; transform: scale(1) rotateY(0deg) rotateX(0deg); }
     }
     #vbBootCurtain .vb-boot-wordmark {
+      position: relative;
+      z-index: 2;
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      font-size: 32px;
+      font-size: 36px;
       font-weight: 900;
-      letter-spacing: 0.8px;
-      line-height: 1;
+      letter-spacing: 2px;
+      line-height: 1.05;
       display: inline-flex;
-      gap: 6px;
-      margin-bottom: 16px;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+      perspective: 900px;
+      transform-style: preserve-3d;
     }
-    #vbBootCurtain .vb-bw-viral {
-      background: linear-gradient(180deg, #ff6b93 0%, #e11d48 48%, #9f1239 100%);
+    #vbBootCurtain .vb-bw-group {
+      display: inline-flex;
+      gap: 2px;
+      transform-style: preserve-3d;
+    }
+    #vbBootCurtain .vb-ltr {
+      display: inline-block;
+      opacity: 0;
+      transform-style: preserve-3d;
+      backface-visibility: visible;
+      will-change: transform, opacity;
+      animation: vbLetter3d360 560ms cubic-bezier(0.2, 0.95, 0.32, 1.12) forwards;
+      animation-delay: calc(160ms + var(--i) * 65ms);
+    }
+    #vbBootCurtain .vb-ltr-red {
+      background: linear-gradient(180deg, #ff7a9e 0%, #e11d48 48%, #9f1239 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       background-clip: text;
-      filter: drop-shadow(0 1px 0 #7f1d1d) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.65));
+      filter: drop-shadow(0 1px 0 #7f1d1d) drop-shadow(0 3px 0 #4c0519) drop-shadow(0 6px 10px rgba(244, 63, 94, 0.52));
     }
-    #vbBootCurtain .vb-bw-book {
-      background: linear-gradient(180deg, #7dd3fc 0%, #0ea5e9 48%, #0369a1 100%);
+    #vbBootCurtain .vb-ltr-blue {
+      background: linear-gradient(180deg, #bae6fd 0%, #0ea5e9 48%, #0369a1 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       background-clip: text;
-      filter: drop-shadow(0 1px 0 #082f49) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.65));
+      filter: drop-shadow(0 1px 0 #082f49) drop-shadow(0 3px 0 #0c4a6e) drop-shadow(0 6px 10px rgba(56, 189, 248, 0.52));
+    }
+    @keyframes vbLetter3d360 {
+      0%   { opacity: 0; transform: translate3d(0, 18px, -120px) rotateY(360deg) scale(0.45); }
+      70%  { opacity: 1; transform: translate3d(0, -3px, 16px) rotateY(-12deg) scale(1.08); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0) rotateY(0deg) scale(1); }
     }
     #vbBootCurtain .vb-boot-track {
-      width: 170px;
+      position: relative;
+      z-index: 2;
+      width: 185px;
       height: 4px;
       border-radius: 999px;
-      background: rgba(148, 163, 184, 0.24);
+      background: rgba(255, 255, 255, 0.14);
       overflow: hidden;
     }
     #vbBootCurtain .vb-boot-fill {
-      width: 36%;
+      width: 0%;
       height: 100%;
       border-radius: 999px;
-      background: linear-gradient(90deg, #e11d48, #38bdf8);
-      animation: vbBootSlide 900ms ease-in-out infinite;
+      background: linear-gradient(90deg, #e11d48, #a855f7, #38bdf8);
+      animation: vbBootProgress 1150ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
-    @keyframes vbBootSlide {
-      0% { transform: translateX(-100%); }
-      100% { transform: translateX(300%); }
+    @keyframes vbBootProgress {
+      0%   { width: 8%; }
+      65%  { width: 82%; }
+      100% { width: 100%; }
     }
   </style>
   <div id="vbBootCurtain" aria-hidden="true">
-    <img id="vbBootLogoImg" class="vb-boot-logo" alt="VIRAL BOOK" decoding="async">
-    <div class="vb-boot-wordmark"><span class="vb-bw-viral">VIRAL</span><span class="vb-bw-book">BOOK</span></div>
+    <div class="vb-boot-logo-stage">
+      <img id="vbBootLogoImg" class="vb-boot-logo" alt="VIRAL BOOK" decoding="sync" fetchpriority="high">
+    </div>
+    <div class="vb-boot-wordmark" aria-label="VIRAL BOOK">
+      <span class="vb-bw-group">
+        <span class="vb-ltr vb-ltr-red" style="--i:0">V</span>
+        <span class="vb-ltr vb-ltr-red" style="--i:1">I</span>
+        <span class="vb-ltr vb-ltr-red" style="--i:2">R</span>
+        <span class="vb-ltr vb-ltr-red" style="--i:3">A</span>
+        <span class="vb-ltr vb-ltr-red" style="--i:4">L</span>
+      </span>
+      <span class="vb-bw-group">
+        <span class="vb-ltr vb-ltr-blue" style="--i:5">B</span>
+        <span class="vb-ltr vb-ltr-blue" style="--i:6">O</span>
+        <span class="vb-ltr vb-ltr-blue" style="--i:7">O</span>
+        <span class="vb-ltr vb-ltr-blue" style="--i:8">K</span>
+      </span>
+    </div>
     <div class="vb-boot-track"><div class="vb-boot-fill"></div></div>
   </div>
   <script id="vbBootCurtainScript">
     (function() {
+      var bootStart = Date.now();
+      // Wait long enough for ALL 9 letters to spin 360° in + lock cleanly (~1.25s)
+      var MIN_INTRO_MS = 1280;
+      document.documentElement.classList.add('vb-booting');
       var ic = document.getElementById('pwaAppIcon');
       var bl = document.getElementById('vbBootLogoImg');
       if (ic && bl && ic.getAttribute('href')) {
         bl.src = ic.getAttribute('href');
       }
       var done = false;
-      function hideBoot() {
+      function doRevealNow() {
         if (done) return;
         done = true;
+        document.documentElement.classList.remove('vb-booting');
+        document.documentElement.classList.add('vb-boot-ready');
         var el = document.getElementById('vbBootCurtain');
         if (!el) return;
         el.classList.add('vb-boot-done');
         setTimeout(function() {
           if (el && el.parentNode) el.parentNode.removeChild(el);
-        }, 230);
+        }, 260);
       }
-      window.addEventListener('load', function() { setTimeout(hideBoot, 100); });
-      document.addEventListener('DOMContentLoaded', function() { setTimeout(hideBoot, 850); });
-      setTimeout(hideBoot, 1800);
+      function revealWhenReady() {
+        var elapsed = Date.now() - bootStart;
+        var wait = Math.max(0, MIN_INTRO_MS - elapsed);
+        setTimeout(function() {
+          requestAnimationFrame(function() {
+            requestAnimationFrame(doRevealNow);
+          });
+        }, wait);
+      }
+      window.addEventListener('load', function() {
+        if (document.fonts && document.fonts.ready && typeof document.fonts.ready.then === 'function') {
+          var fontDone = false;
+          document.fonts.ready.then(function() {
+            if (!fontDone) { fontDone = true; revealWhenReady(); }
+          });
+          setTimeout(function() {
+            if (!fontDone) { fontDone = true; revealWhenReady(); }
+          }, 900);
+        } else {
+          revealWhenReady();
+        }
+      });
+      // Safe hard fallback for offline/slow networks (never hangs)
+      setTimeout(doRevealNow, 3600);
     })();
   </script>
 
