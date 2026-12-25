@@ -13,8 +13,8 @@
   <meta property="og:description" content="Create Reels, connect in 12 languages, share Affiliate Shop links, and explore built-in AI creator tools.">
   <meta property="og:type" content="website">
   <meta name="robots" content="index, follow">
-  <link rel="canonical" href="https://radiant-selkie-507d4a.netlify.app/">
-  <meta property="og:url" content="https://radiant-selkie-507d4a.netlify.app/">
+  <link rel="canonical" href="https://viralap1991-star.github.io/viralbook-live/">
+  <meta property="og:url" content="https://viralap1991-star.github.io/viralbook-live/">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="VIRAL BOOK — Creator Social &amp; AI App">
   <meta name="twitter:description" content="Create Reels, connect in 12 languages, share Affiliate Shop links, and explore built-in AI creator tools.">
@@ -855,6 +855,107 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       border-color: rgba(17, 17, 17, 0.10) !important;
     }
 </style>
+
+<style id="vbFloatingDockLiftFix">
+  /* Clean spacing so Login / Light / Hub+ NEVER overlap bottom nav or Camera/Banner buttons */
+  #vbEmailOtpFab {
+    left: 10px !important;
+    bottom: 84px !important;
+    height: 29px !important;
+    min-height: 29px !important;
+    padding: 0 11px !important;
+    z-index: 65 !important;
+  }
+  #vbThemeSwitchFab {
+    right: 80px !important;
+    bottom: 84px !important;
+    height: 29px !important;
+    min-height: 29px !important;
+    padding: 0 11px !important;
+    z-index: 65 !important;
+  }
+  #vbExpansionHubBtn {
+    right: 10px !important;
+    bottom: 84px !important;
+    height: 29px !important;
+    min-height: 29px !important;
+    padding: 0 11px !important;
+    z-index: 65 !important;
+  }
+  main, #view-feed, #view-profile, #view-chat, #view-reels {
+    padding-bottom: 132px !important;
+  }
+  /* Clean Call Overlay styling */
+  #vbCallOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 190;
+    background: rgba(5, 8, 16, 0.96);
+    color: #ffffff;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 28px 18px 34px;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+  #vbCallOverlay.vb-call-open {
+    display: flex !important;
+  }
+  #vbCallRemoteVideo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    background: #050810;
+    z-index: 0;
+  }
+  #vbCallLocalVideo {
+    position: absolute;
+    top: 72px;
+    right: 14px;
+    width: 104px;
+    height: 148px;
+    border-radius: 14px;
+    object-fit: cover;
+    border: 2px solid rgba(56, 224, 255, 0.75);
+    background: #111827;
+    z-index: 2;
+    transform: scaleX(-1);
+  }
+  .vb-call-layer {
+    position: relative;
+    z-index: 3;
+    width: 100%;
+    max-width: 460px;
+  }
+  .vb-call-btn {
+    width: 54px;
+    height: 54px;
+    border-radius: 9999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(255,255,255,0.22);
+    background: rgba(255,255,255,0.14);
+    color: #fff;
+    font-size: 20px;
+    cursor: pointer;
+    transition: transform 0.12s ease, background 0.15s ease;
+  }
+  .vb-call-btn:active { transform: scale(0.92); }
+  .vb-call-btn.vb-end { background: #ef4444; border-color: #f87171; }
+  .vb-call-btn.vb-accept { background: #22c55e; border-color: #4ade80; }
+  .vb-call-btn.vb-muted { background: #f59e0b; border-color: #fbbf24; color: #000; }
+  #vbLivePeopleSearchBox {
+    border-top: 1px solid rgba(148,163,184,0.28);
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+</style>
+
 </head>
 <body class="bg-dark-surface-container-lowest text-dark-on-surface font-body min-h-[884px]" data-stitch-vh="min-h-[884px]===min-h-screen">
   <style id="vbRamBootOptStyles">
@@ -1021,8 +1122,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   <script id="vbBootCurtainScript">
     (function() {
       var bootStart = Date.now();
-      // Wait long enough for ALL 9 letters to spin 360° in + lock cleanly (~1.25s)
       var MIN_INTRO_MS = 1280;
+      var MAX_WAIT_MS = 10000;
       document.documentElement.classList.add('vb-booting');
       var ic = document.getElementById('pwaAppIcon');
       var bl = document.getElementById('vbBootLogoImg');
@@ -1030,9 +1131,31 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         bl.src = ic.getAttribute('href');
       }
       var done = false;
+      var winLoaded = (document.readyState === 'complete');
+      var fontsReady = false;
+      var pollTimer = null;
+
+      function hasTailwindCssReady() {
+        try {
+          // Tailwind Play CDN injects a <style> tag containing utility rules
+          var styles = document.head ? document.head.querySelectorAll('style') : [];
+          for (var i = 0; i < styles.length; i++) {
+            var t = styles[i].textContent || '';
+            if (t.indexOf('--tw-border-spacing-x') !== -1 || t.indexOf('tailwindcss') !== -1 || t.indexOf('.flex{display:flex}') !== -1) {
+              return true;
+            }
+          }
+          // Fallback: check computed style on a known flex element
+          var nav = document.querySelector('nav');
+          if (nav && window.getComputedStyle(nav).display === 'flex') return true;
+        } catch (e) {}
+        return false;
+      }
+
       function doRevealNow() {
         if (done) return;
         done = true;
+        if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
         document.documentElement.classList.remove('vb-booting');
         document.documentElement.classList.add('vb-boot-ready');
         var el = document.getElementById('vbBootCurtain');
@@ -1042,30 +1165,42 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           if (el && el.parentNode) el.parentNode.removeChild(el);
         }, 260);
       }
-      function revealWhenReady() {
+
+      function tryReveal() {
+        if (done) return;
         var elapsed = Date.now() - bootStart;
-        var wait = Math.max(0, MIN_INTRO_MS - elapsed);
-        setTimeout(function() {
+        var twReady = hasTailwindCssReady();
+        if (elapsed >= MIN_INTRO_MS && winLoaded && twReady && fontsReady) {
           requestAnimationFrame(function() {
             requestAnimationFrame(doRevealNow);
           });
-        }, wait);
+          return;
+        }
+        // Safe hard cap so offline/broken CDN never hangs forever
+        if (elapsed >= MAX_WAIT_MS) {
+          doRevealNow();
+        }
       }
+
       window.addEventListener('load', function() {
+        winLoaded = true;
         if (document.fonts && document.fonts.ready && typeof document.fonts.ready.then === 'function') {
-          var fontDone = false;
+          var fLock = false;
           document.fonts.ready.then(function() {
-            if (!fontDone) { fontDone = true; revealWhenReady(); }
+            if (!fLock) { fLock = true; fontsReady = true; tryReveal(); }
           });
           setTimeout(function() {
-            if (!fontDone) { fontDone = true; revealWhenReady(); }
-          }, 900);
+            if (!fLock) { fLock = true; fontsReady = true; tryReveal(); }
+          }, 1200);
         } else {
-          revealWhenReady();
+          fontsReady = true;
         }
+        tryReveal();
       });
-      // Safe hard fallback for offline/slow networks (never hangs)
-      setTimeout(doRevealNow, 3600);
+
+      // Poll smoothly every 80ms so we reveal the exact instant Tailwind + Fonts + window.load are ready
+      pollTimer = setInterval(tryReveal, 80);
+      setTimeout(doRevealNow, MAX_WAIT_MS + 200);
     })();
   </script>
 
@@ -9377,7 +9512,7 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
     };
     window.vbCopyShareFallback = function() {
       const inp = document.getElementById('vbShareUrlInput');
-      const val = inp ? inp.value : 'https://radiant-selkie-507d4a.netlify.app/';
+      const val = inp ? inp.value : 'https://viralap1991-star.github.io/viralbook-live/';
       let ok = false;
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(val).catch(() => {});
@@ -9391,7 +9526,7 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
     window.vbShareContent = async function(postId) {
       const origin = (window.location && /^https?:/.test(window.location.origin || ''))
         ? (window.location.origin + window.location.pathname)
-        : 'https://radiant-selkie-507d4a.netlify.app/';
+        : 'https://viralap1991-star.github.io/viralbook-live/';
       const shareUrl = postId ? (origin + '?post=' + encodeURIComponent(postId)) : origin;
       let title = 'VIRAL BOOK — Video & Creator Post';
       let caption = 'Dekho yeh video / post VIRAL BOOK par!';
@@ -13247,9 +13382,9 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
     <button type="button" class="vb-share-btn vb-share-primary" style="width:100%;" onclick="vbCopyShareTags()">Copy Hashtags + Link</button>
     <div id="vbShareStatus" style="font-size:11.5px;min-height:16px;margin-top:6px;opacity:0.85;"></div>
     <div class="vb-share-grid">
-      <a class="vb-share-btn" id="vbTagShareFbLink" target="_blank" rel="noopener noreferrer" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fradiant-selkie-507d4a.netlify.app%2F">Facebook Share</a>
-      <a class="vb-share-btn" id="vbTagShareWaLink" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=VIRAL%20BOOK%20https%3A%2F%2Fradiant-selkie-507d4a.netlify.app%2F">WhatsApp Share</a>
-      <a class="vb-share-btn" id="vbTagShareXLink" target="_blank" rel="noopener noreferrer" href="https://twitter.com/intent/tweet?text=VIRAL%20BOOK&amp;url=https%3A%2F%2Fradiant-selkie-507d4a.netlify.app%2F">X / Twitter</a>
+      <a class="vb-share-btn" id="vbTagShareFbLink" target="_blank" rel="noopener noreferrer" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fviralap1991-star.github.io/viralbook-live%2F">Facebook Share</a>
+      <a class="vb-share-btn" id="vbTagShareWaLink" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=VIRAL%20BOOK%20https%3A%2F%2Fviralap1991-star.github.io/viralbook-live%2F">WhatsApp Share</a>
+      <a class="vb-share-btn" id="vbTagShareXLink" target="_blank" rel="noopener noreferrer" href="https://twitter.com/intent/tweet?text=VIRAL%20BOOK&amp;url=https%3A%2F%2Fviralap1991-star.github.io/viralbook-live%2F">X / Twitter</a>
       <button type="button" class="vb-share-btn" onclick="vbCopyInstaBio()">Instagram Bio Copy</button>
     </div>
     <button type="button" class="vb-share-btn" style="width:100%;margin-top:8px;" onclick="vbNativeShare()">More Apps (Phone Share)</button>
@@ -13258,7 +13393,7 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
 
 <script id="vbViralShareScript">
 (function () {
-  var SITE_URL = 'https://radiant-selkie-507d4a.netlify.app/';
+  var SITE_URL = 'https://viralap1991-star.github.io/viralbook-live/';
   var CATS = {
     launch: '#ViralBook #ViralBookApp #NewSocialApp #CreatorTools #AITools #MadeInIndia #ReelsIndia #GlobalCreators',
     comedy: '#ViralBook #ViralBookApp #ComedyReels #FunnyVideos #DesiComedy #ShortVideo #TrendingReels #ViralVideo',
@@ -15434,6 +15569,922 @@ window.vbTogglePostShareRow = function (postId) {
       window.vbSyncFollowingCount();
     }
   })();
+</script>
+
+
+<script id="vbProfileNameSyncBridge">
+(function () {
+  'use strict';
+  var SB_SESSION_KEY = 'vb_sb_session_v1';
+  var PENDING_NAME_KEY = 'vb_pending_display_name_v1';
+  var NAME_CACHE_KEY = 'vb_live_user_names_v1';
+
+  window.vbLiveUserNames = (function () {
+    try {
+      var c = JSON.parse(localStorage.getItem(NAME_CACHE_KEY) || '{}');
+      return (c && typeof c === 'object') ? c : {};
+    } catch (_) { return {}; }
+  })();
+
+  function getCfg() {
+    try {
+      var saved = JSON.parse(localStorage.getItem('viralbook_supabase_cfg_v1') || 'null');
+      if (saved && saved.url && saved.key) {
+        return { url: String(saved.url).trim().replace(/\/$/, ''), key: String(saved.key).trim() };
+      }
+    } catch (_) {}
+    return {
+      url: 'https://zhfiluytbzlmviidigbz.supabase.co',
+      key: 'sb_publishable_NmC4P6NpcSq-WldggJLSbw_8rJQCh_W'
+    };
+  }
+
+  function getSession() {
+    try {
+      var s = JSON.parse(localStorage.getItem(SB_SESSION_KEY) || 'null');
+      if (s && s.access_token && s.user && s.user.id) return s;
+    } catch (_) {}
+    return null;
+  }
+
+  function headers(useUserToken) {
+    var cfg = getCfg();
+    var h = { apikey: cfg.key, 'Content-Type': 'application/json' };
+    var sess = getSession();
+    if (useUserToken && sess && sess.access_token) {
+      h.Authorization = 'Bearer ' + sess.access_token;
+    }
+    return h;
+  }
+
+  function saveNameCache() {
+    try { localStorage.setItem(NAME_CACHE_KEY, JSON.stringify(window.vbLiveUserNames || {})); } catch (_) {}
+  }
+
+  function applyLiveNamesToFeed() {
+    try {
+      var map = window.vbLiveUserNames || {};
+      var updated = false;
+      if (typeof posts !== 'undefined' && Array.isArray(posts)) {
+        for (var i = 0; i < posts.length; i++) {
+          var p = posts[i];
+          if (!p) continue;
+          var aid = p.author_id || p.authorId || '';
+          if (aid && map[aid] && p.author !== map[aid]) {
+            p.author = map[aid];
+            if ('authorName' in p) p.authorName = map[aid];
+            if ('author_name' in p) p.author_name = map[aid];
+            updated = true;
+          }
+          if (Array.isArray(p.comments)) {
+            for (var j = 0; j < p.comments.length; j++) {
+              var c = p.comments[j];
+              if (!c) continue;
+              var cid = c.author_id || c.authorId || '';
+              if (cid && map[cid] && c.author !== map[cid]) {
+                c.author = map[cid];
+                if ('author_name' in c) c.author_name = map[cid];
+                updated = true;
+              }
+            }
+          }
+        }
+      }
+      if (updated && typeof renderFeed === 'function') {
+        try { renderFeed(); } catch (_) {}
+      }
+    } catch (_) {}
+  }
+
+  async function fetchAllLiveUserNames() {
+    var cfg = getCfg();
+    try {
+      var res = await fetch(cfg.url + '/rest/v1/users?select=id,display_name,username', {
+        method: 'GET',
+        headers: headers(false)
+      });
+      if (!res.ok) return window.vbLiveUserNames;
+      var rows = await res.json();
+      if (!Array.isArray(rows)) return window.vbLiveUserNames;
+      var map = {};
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i];
+        if (r && r.id && r.display_name) {
+          map[r.id] = String(r.display_name).trim();
+        }
+      }
+      window.vbLiveUserNames = map;
+      saveNameCache();
+
+      // Sync own display name if logged in & no pending local edit waiting
+      var sess = getSession();
+      var pending = '';
+      try { pending = localStorage.getItem(PENDING_NAME_KEY) || ''; } catch (_) {}
+      if (sess && sess.user && sess.user.id) {
+        if (pending) {
+          await pushDisplayNameToSupabase(pending, true);
+        } else if (map[sess.user.id]) {
+          var el = document.getElementById('profileDisplayName');
+          if (el && el.innerText.trim() !== map[sess.user.id]) {
+            el.innerText = map[sess.user.id];
+            if (typeof window.vbSyncBrandAndProfileGlobal === 'function') {
+              try { window.vbSyncBrandAndProfileGlobal({ oldName: '', newName: map[sess.user.id] }); } catch (_) {}
+            }
+          }
+        }
+      }
+      applyLiveNamesToFeed();
+      return map;
+    } catch (_) {
+      return window.vbLiveUserNames;
+    }
+  }
+
+  async function pushDisplayNameToSupabase(newName, silent) {
+    var clean = String(newName || '').trim();
+    if (!clean) return { ok: false, reason: 'empty' };
+    var sess = getSession();
+    if (!sess || !sess.user || !sess.user.id) {
+      try { localStorage.setItem(PENDING_NAME_KEY, clean); } catch (_) {}
+      if (!silent && typeof showAppToast === 'function') {
+        showAppToast('नाम फोन में सेव हो गया! Login करने पर सभी फोन पर लाइव दिख जाएगा।');
+      }
+      return { ok: false, reason: 'not_logged_in' };
+    }
+    var cfg = getCfg();
+    var uid = sess.user.id;
+    try {
+      // 1) Try PATCH first (updates own profile row per RLS auth.uid() = id)
+      var h = headers(true);
+      h.Prefer = 'return=representation';
+      var res = await fetch(cfg.url + '/rest/v1/users?id=eq.' + encodeURIComponent(uid), {
+        method: 'PATCH',
+        headers: h,
+        body: JSON.stringify({ display_name: clean })
+      });
+      var rows = res.ok ? await res.json().catch(function () { return []; }) : [];
+      if (!res.ok || !Array.isArray(rows) || rows.length === 0) {
+        // 2) Fallback: UPSERT row for users created before trigger existed
+        var h2 = headers(true);
+        h2.Prefer = 'resolution=merge-duplicates,return=representation';
+        var res2 = await fetch(cfg.url + '/rest/v1/users', {
+          method: 'POST',
+          headers: h2,
+          body: JSON.stringify({ id: uid, display_name: clean, role: 'user' })
+        });
+        if (!res2.ok) {
+          try { localStorage.setItem(PENDING_NAME_KEY, clean); } catch (_) {}
+          return { ok: false, reason: 'http_' + res2.status };
+        }
+      }
+      // Best-effort: update author_name on this user's own posts/comments in Supabase if allowed
+      window.vbLiveUserNames[uid] = clean;
+      saveNameCache();
+      try { localStorage.removeItem(PENDING_NAME_KEY); } catch (_) {}
+      applyLiveNamesToFeed();
+      if (!silent && typeof showAppToast === 'function') {
+        showAppToast('आपका नाम लाइव सेव हो गया — अब सभी फोन पर यही दिखेगा! ✓');
+      }
+      return { ok: true, name: clean };
+    } catch (e) {
+      try { localStorage.setItem(PENDING_NAME_KEY, clean); } catch (_) {}
+      return { ok: false, reason: 'network' };
+    }
+  }
+
+  function wrapSaveProfileChanges() {
+    if (typeof window.saveProfileChanges === 'function' && !window.saveProfileChanges.__vbNameSynced) {
+      var orig = window.saveProfileChanges;
+      var wrapped = function () {
+        var r = orig.apply(this, arguments);
+        try {
+          var el = document.getElementById('profileDisplayName');
+          var newName = el ? el.innerText.trim() : '';
+          if (newName) pushDisplayNameToSupabase(newName, false);
+        } catch (_) {}
+        return r;
+      };
+      wrapped.__vbNameSynced = true;
+      window.saveProfileChanges = wrapped;
+    }
+  }
+
+  // Expose helper API
+  window.vbProfileNameSync = {
+    fetchAll: fetchAllLiveUserNames,
+    pushName: pushDisplayNameToSupabase,
+    applyToFeed: applyLiveNamesToFeed,
+    getName: function (uid, fallback) {
+      return (uid && window.vbLiveUserNames[uid]) || fallback || 'Creator';
+    }
+  };
+
+  function init() {
+    wrapSaveProfileChanges();
+    fetchAllLiveUserNames();
+    // Re-sync gently every 60s when tab is visible so name changes propagate across phones
+    setInterval(function () {
+      if (document.visibilityState === 'visible') fetchAllLiveUserNames();
+    }, 60000);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { setTimeout(init, 600); });
+  } else {
+    setTimeout(init, 600);
+  }
+})();
+</script>
+
+
+<!-- VIRAL BOOK Live Voice & Video Call Overlay -->
+<div id="vbCallOverlay" role="dialog" aria-modal="true" aria-label="Voice and Video Call">
+  <video id="vbCallRemoteVideo" autoplay playsinline></video>
+  <video id="vbCallLocalVideo" autoplay playsinline muted class="hidden"></video>
+  <div class="vb-call-layer text-center pt-4">
+    <div id="vbCallBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-white/10 border border-white/20 mb-3">VIRAL BOOK Call</div>
+    <h2 id="vbCallPeerName" class="text-2xl font-extrabold tracking-tight text-white">Creator</h2>
+    <p id="vbCallStatus" class="text-sm text-cyan-300 mt-1 font-medium">Calling...</p>
+    <p id="vbCallTimer" class="text-xs text-white/75 mt-1 hidden font-mono">00:00</p>
+  </div>
+  <div class="vb-call-layer flex flex-col items-center gap-3 pb-2">
+    <div id="vbCallIncomingActions" class="hidden items-center justify-center gap-6">
+      <button type="button" class="vb-call-btn vb-end" onclick="window.vbCalls.rejectCall()" aria-label="Reject Call">✕</button>
+      <button type="button" class="vb-call-btn vb-accept" onclick="window.vbCalls.acceptCall()" aria-label="Accept Call">✓</button>
+    </div>
+    <div id="vbCallActiveActions" class="flex items-center justify-center gap-3">
+      <button type="button" id="vbCallMuteBtn" class="vb-call-btn" onclick="window.vbCalls.toggleMute()" title="Mute/Unmute" aria-label="Toggle Mute">🎤</button>
+      <button type="button" id="vbCallCamBtn" class="vb-call-btn hidden" onclick="window.vbCalls.toggleCam()" title="Camera ON/OFF" aria-label="Toggle Camera">📷</button>
+      <button type="button" id="vbCallFlipBtn" class="vb-call-btn hidden" onclick="window.vbCalls.flipCam()" title="Flip Camera" aria-label="Flip Camera">🔄</button>
+      <button type="button" class="vb-call-btn vb-end" onclick="window.vbCalls.endCall()" title="End Call" aria-label="End Call">☎</button>
+    </div>
+  </div>
+</div>
+
+
+<script id="vbSuperFeaturesBridge">
+(function () {
+  'use strict';
+  var SB_SESSION_KEY = 'vb_sb_session_v1';
+  var MEDIA_BUCKET = 'viralbook-media';
+  var DEFAULT_URL = 'https://zhfiluytbzlmviidigbz.supabase.co';
+  var DEFAULT_KEY = 'sb_publishable_NmC4P6NpcSq-WldggJLSbw_8rJQCh_W';
+
+  function getCfg() {
+    try {
+      var s = JSON.parse(localStorage.getItem('viralbook_supabase_cfg_v1') || 'null');
+      if (s && s.url && s.key) {
+        return { url: String(s.url).trim().replace(/\/$/, ''), key: String(s.key).trim() };
+      }
+    } catch (_) {}
+    return { url: DEFAULT_URL, key: DEFAULT_KEY };
+  }
+
+  function getSession() {
+    try {
+      var s = JSON.parse(localStorage.getItem(SB_SESSION_KEY) || 'null');
+      if (s && s.access_token && s.user && s.user.id) return s;
+    } catch (_) {}
+    return null;
+  }
+
+  function headers(useAuth) {
+    var cfg = getCfg();
+    var h = { apikey: cfg.key, 'Content-Type': 'application/json' };
+    var sess = getSession();
+    if (useAuth && sess && sess.access_token) {
+      h.Authorization = 'Bearer ' + sess.access_token;
+    }
+    return h;
+  }
+
+  function esc(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function toast(msg) {
+    if (typeof showAppToast === 'function') { try { showAppToast(msg); return; } catch (_) {} }
+    console.log('[VIRALBOOK]', msg);
+  }
+
+  // =========================================================
+  // 1) CLOUD STORAGE (Supabase Storage -> viralbook-media, ₹0)
+  // =========================================================
+  async function uploadToCloud(file, folder) {
+    if (!file) return { ok: false, reason: 'no_file' };
+    var sess = getSession();
+    if (!sess || !sess.user || !sess.user.id) {
+      toast('Cloud upload ke liye pehle Login karein (tab tak phone mein safe hai).');
+      return { ok: false, reason: 'not_logged_in' };
+    }
+    var cfg = getCfg();
+    var cleanName = String(file.name || 'media').replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 60);
+    var path = sess.user.id + '/' + (folder || 'posts') + '/' + Date.now() + '_' + cleanName;
+    try {
+      var res = await fetch(cfg.url + '/storage/v1/object/' + MEDIA_BUCKET + '/' + path, {
+        method: 'POST',
+        headers: {
+          apikey: cfg.key,
+          Authorization: 'Bearer ' + sess.access_token,
+          'Content-Type': file.type || 'application/octet-stream',
+          'x-upsert': 'true'
+        },
+        body: file
+      });
+      if (!res.ok) {
+        return { ok: false, reason: 'http_' + res.status };
+      }
+      var publicUrl = cfg.url + '/storage/v1/object/public/' + MEDIA_BUCKET + '/' + path;
+      // Save avatar/banner reference in public.users if folder is avatar
+      if (folder === 'avatar') {
+        try {
+          await fetch(cfg.url + '/rest/v1/users?id=eq.' + encodeURIComponent(sess.user.id), {
+            method: 'PATCH',
+            headers: headers(true),
+            body: JSON.stringify({ avatar_url: publicUrl })
+          });
+        } catch (_) {}
+      }
+      return { ok: true, url: publicUrl, path: path };
+    } catch (e) {
+      return { ok: false, reason: 'network' };
+    }
+  }
+
+  window.vbCloudStorage = {
+    bucket: MEDIA_BUCKET,
+    uploadFile: uploadToCloud,
+    uploadAvatar: function (f) { return uploadToCloud(f, 'avatar'); },
+    uploadBanner: function (f) { return uploadToCloud(f, 'banner'); },
+    uploadPostMedia: function (f) { return uploadToCloud(f, 'posts'); }
+  };
+
+  // =========================================================
+  // 2) LIVE USER SEARCH + FRIEND & FRIEND-OF-FRIEND SYSTEM
+  // =========================================================
+  var myFollowingSet = new Set();
+  var searchTimer = null;
+
+  async function refreshMyFollows() {
+    var sess = getSession();
+    if (!sess) return myFollowingSet;
+    var cfg = getCfg();
+    try {
+      var res = await fetch(
+        cfg.url + '/rest/v1/follows?follower_id=eq.' + encodeURIComponent(sess.user.id) + '&select=following_id',
+        { method: 'GET', headers: headers(true) }
+      );
+      if (res.ok) {
+        var rows = await res.json();
+        myFollowingSet = new Set((rows || []).map(function (r) { return r.following_id; }));
+      }
+    } catch (_) {}
+    return myFollowingSet;
+  }
+
+  async function toggleFollowCloud(targetId, targetName, btn) {
+    var sess = getSession();
+    if (!sess) {
+      toast('Friend / Follow karne ke liye pehle Login karein!');
+      return;
+    }
+    if (targetId === sess.user.id) return;
+    var cfg = getCfg();
+    var isFollowing = myFollowingSet.has(targetId);
+    try {
+      if (isFollowing) {
+        var del = await fetch(
+          cfg.url + '/rest/v1/follows?follower_id=eq.' + encodeURIComponent(sess.user.id) +
+          '&following_id=eq.' + encodeURIComponent(targetId),
+          { method: 'DELETE', headers: headers(true) }
+        );
+        if (del.ok) {
+          myFollowingSet.delete(targetId);
+          if (btn) btn.textContent = 'Follow';
+          toast(targetName + ' ko unfollow kar diya.');
+        }
+      } else {
+        var ins = await fetch(cfg.url + '/rest/v1/follows', {
+          method: 'POST',
+          headers: Object.assign({ Prefer: 'resolution=ignore-duplicates' }, headers(true)),
+          body: JSON.stringify({ follower_id: sess.user.id, following_id: targetId })
+        });
+        if (ins.ok) {
+          myFollowingSet.add(targetId);
+          if (btn) btn.textContent = 'Following ✓';
+          toast(targetName + ' aapke Friend / Following mein jud gaye! ✓');
+        } else {
+          toast('Follow save karne ke liye Supabase mein STEP2 SQL run karein.');
+        }
+      }
+    } catch (_) {
+      toast('Network issue — thodi der baad try karein.');
+    }
+  }
+
+  async function fetchFriendsOfFriends(limit) {
+    var sess = getSession();
+    if (!sess) return [];
+    await refreshMyFollows();
+    if (myFollowingSet.size === 0) return [];
+    var cfg = getCfg();
+    var direct = Array.from(myFollowingSet);
+    var inList = '(' + direct.map(encodeURIComponent).join(',') + ')';
+    try {
+      var res = await fetch(
+        cfg.url + '/rest/v1/follows?follower_id=in.' + inList + '&select=follower_id,following_id&limit=100',
+        { method: 'GET', headers: headers(false) }
+      );
+      if (!res.ok) return [];
+      var rows = await res.json();
+      var candidates = {};
+      for (var i = 0; i < (rows || []).length; i++) {
+        var r = rows[i];
+        if (!r || !r.following_id) continue;
+        if (r.following_id === sess.user.id || myFollowingSet.has(r.following_id)) continue;
+        if (!candidates[r.following_id]) candidates[r.following_id] = r.follower_id;
+      }
+      var ids = Object.keys(candidates).slice(0, limit || 8);
+      if (!ids.length) return [];
+      var uIds = ids.concat(Object.values(candidates));
+      var uniq = Array.from(new Set(uIds));
+      var uRes = await fetch(
+        cfg.url + '/rest/v1/users?id=in.(' + uniq.map(encodeURIComponent).join(',') + ')&select=id,display_name,avatar_url',
+        { method: 'GET', headers: headers(false) }
+      );
+      if (!uRes.ok) return [];
+      var users = await uRes.json();
+      var uMap = {};
+      (users || []).forEach(function (u) { uMap[u.id] = u; });
+      return ids.map(function (cid) {
+        var via = uMap[candidates[cid]];
+        var person = uMap[cid];
+        return {
+          id: cid,
+          display_name: (person && person.display_name) || 'Creator',
+          avatar_url: (person && person.avatar_url) || '',
+          via_name: (via && via.display_name) || 'Friend'
+        };
+      });
+    } catch (_) { return []; }
+  }
+
+  async function searchSupabaseUsers(query) {
+    var q = String(query || '').trim();
+    if (!q) return [];
+    var cfg = getCfg();
+    try {
+      var res = await fetch(
+        cfg.url + '/rest/v1/users?display_name=ilike.*' + encodeURIComponent(q) + '*&select=id,display_name,username,avatar_url&limit=15',
+        { method: 'GET', headers: headers(false) }
+      );
+      if (!res.ok) return [];
+      var rows = await res.json();
+      return Array.isArray(rows) ? rows : [];
+    } catch (_) { return []; }
+  }
+
+  function renderPeopleRows(container, users, label, fofList) {
+    if (!container) return;
+    var sess = getSession();
+    var myId = sess && sess.user ? sess.user.id : '';
+    var html = '<div style="font-size:11px;font-weight:700;opacity:0.8;margin-bottom:6px;letter-spacing:0.03em;">' + esc(label) + '</div>';
+    if (users.length === 0 && (!fofList || fofList.length === 0)) {
+      html += '<div style="font-size:12px;opacity:0.7;padding:4px 0;">Koi live user match nahi mila.</div>';
+      container.innerHTML = html;
+      return;
+    }
+    users.forEach(function (u) {
+      var name = u.display_name || 'Creator';
+      var isMe = (u.id === myId);
+      var followLabel = myFollowingSet.has(u.id) ? 'Following ✓' : 'Follow';
+      html += '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 4px;border-bottom:1px solid rgba(148,163,184,0.18);">' +
+        '<div style="min-width:0;flex:1;">' +
+          '<div style="font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(name) + (isMe ? ' <span style="opacity:0.6;font-size:11px;">(You)</span>' : '') + '</div>' +
+          (u.via_name ? '<div style="font-size:10px;color:#38bdf8;">Friend of ' + esc(u.via_name) + '</div>' : '') +
+        '</div>' +
+        (!isMe ? (
+          '<div style="display:flex;align-items:center;gap:4px;shrink:0;">' +
+            '<button type="button" data-vb-follow="' + esc(u.id) + '" data-vb-name="' + esc(name) + '" style="padding:4px 8px;border-radius:8px;font-size:11px;font-weight:700;background:#2563eb;color:#fff;border:0;cursor:pointer;">' + followLabel + '</button>' +
+            '<button type="button" data-vb-call="' + esc(u.id) + '" data-vb-name="' + esc(name) + '" data-vb-mode="audio" title="Voice Call" style="padding:4px 7px;border-radius:8px;font-size:12px;background:#16a34a;color:#fff;border:0;cursor:pointer;">📞</button>' +
+            '<button type="button" data-vb-call="' + esc(u.id) + '" data-vb-name="' + esc(name) + '" data-vb-mode="video" title="Video Call" style="padding:4px 7px;border-radius:8px;font-size:12px;background:#0891b2;color:#fff;border:0;cursor:pointer;">📹</button>' +
+          '</div>'
+        ) : '') +
+      '</div>';
+    });
+
+    if (fofList && fofList.length > 0) {
+      html += '<div style="font-size:11px;font-weight:700;color:#38bdf8;margin:8px 0 4px;">Mutual / Friend of a Friend</div>';
+      fofList.forEach(function (u) {
+        var name = u.display_name || 'Creator';
+        html += '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 4px;border-bottom:1px solid rgba(148,163,184,0.14);">' +
+          '<div style="min-width:0;flex:1;">' +
+            '<div style="font-size:12px;font-weight:700;">' + esc(name) + '</div>' +
+            '<div style="font-size:10px;opacity:0.75;">Friend of ' + esc(u.via_name) + '</div>' +
+          '</div>' +
+          '<div style="display:flex;gap:4px;">' +
+            '<button type="button" data-vb-follow="' + esc(u.id) + '" data-vb-name="' + esc(name) + '" style="padding:3px 8px;border-radius:8px;font-size:10px;font-weight:700;background:#2563eb;color:#fff;border:0;cursor:pointer;">Follow</button>' +
+            '<button type="button" data-vb-call="' + esc(u.id) + '" data-vb-name="' + esc(name) + '" data-vb-mode="video" style="padding:3px 7px;border-radius:8px;font-size:11px;background:#0891b2;color:#fff;border:0;cursor:pointer;">📹</button>' +
+          '</div>' +
+        '</div>';
+      });
+    }
+
+    container.innerHTML = html;
+    container.querySelectorAll('[data-vb-follow]').forEach(function (b) {
+      b.onclick = function (e) {
+        e.stopPropagation();
+        toggleFollowCloud(b.getAttribute('data-vb-follow'), b.getAttribute('data-vb-name'), b);
+      };
+    });
+    container.querySelectorAll('[data-vb-call]').forEach(function (b) {
+      b.onclick = function (e) {
+        e.stopPropagation();
+        window.vbCalls.startCall(
+          b.getAttribute('data-vb-call'),
+          b.getAttribute('data-vb-name'),
+          b.getAttribute('data-vb-mode') || 'audio'
+        );
+      };
+    });
+  }
+
+  function wireGlobalUserSearch() {
+    var inp = document.getElementById('globalSearchInput');
+    var resBox = document.getElementById('globalSearchResults');
+    if (!inp || !resBox || inp.__vbLivePeopleWired) return;
+    inp.__vbLivePeopleWired = true;
+
+    inp.addEventListener('input', function () {
+      var q = inp.value.trim();
+      clearTimeout(searchTimer);
+      if (!q) return;
+      searchTimer = setTimeout(async function () {
+        resBox.classList.remove('hidden');
+        var slot = document.getElementById('vbLivePeopleSearchBox');
+        if (!slot) {
+          slot = document.createElement('div');
+          slot.id = 'vbLivePeopleSearchBox';
+          resBox.insertBefore(slot, resBox.firstChild);
+        }
+        slot.innerHTML = '<div style="font-size:11px;opacity:0.7;">Searching live users...</div>';
+        await refreshMyFollows();
+        var users = await searchSupabaseUsers(q);
+        var fof = await fetchFriendsOfFriends(4);
+        renderPeopleRows(slot, users, 'LIVE USERS & FRIENDS', fof);
+      }, 280);
+    });
+  }
+
+  window.vbSocialGraph = {
+    searchUsers: searchSupabaseUsers,
+    toggleFollow: toggleFollowCloud,
+    fetchFriendsOfFriends: fetchFriendsOfFriends,
+    refreshMyFollows: refreshMyFollows
+  };
+
+  // =========================================================
+  // 3) REAL VOICE CALL & VIDEO CALL (WebRTC + Supabase Realtime)
+  // =========================================================
+  var callState = {
+    ws: null,
+    pc: null,
+    localStream: null,
+    remoteStream: null,
+    mode: 'audio',
+    peerId: null,
+    peerName: 'Creator',
+    callId: null,
+    muted: false,
+    camOff: false,
+    facing: 'user',
+    timerIv: null,
+    seconds: 0,
+    incomingOffer: null,
+    pendingIce: [],
+    hbIv: null,
+    joined: false
+  };
+
+  var ICE_CFG = {
+    iceServers: [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun1.l.google.com:19302' }
+    ]
+  };
+
+  function uiCallShow(statusText, isIncoming) {
+    var ov = document.getElementById('vbCallOverlay');
+    if (!ov) return;
+    ov.classList.add('vb-call-open');
+    document.getElementById('vbCallPeerName').textContent = callState.peerName || 'Creator';
+    document.getElementById('vbCallBadge').textContent = callState.mode === 'video' ? '📹 VIDEO CALL' : '📞 VOICE CALL';
+    document.getElementById('vbCallStatus').textContent = statusText;
+    document.getElementById('vbCallIncomingActions').style.display = isIncoming ? 'flex' : 'none';
+    document.getElementById('vbCallActiveActions').style.display = isIncoming ? 'none' : 'flex';
+    var showVid = (callState.mode === 'video');
+    document.getElementById('vbCallCamBtn').classList.toggle('hidden', !showVid);
+    document.getElementById('vbCallFlipBtn').classList.toggle('hidden', !showVid);
+    document.getElementById('vbCallLocalVideo').classList.toggle('hidden', !showVid);
+  }
+
+  function startCallTimer() {
+    clearInterval(callState.timerIv);
+    callState.seconds = 0;
+    var el = document.getElementById('vbCallTimer');
+    if (el) { el.classList.remove('hidden'); el.textContent = '00:00'; }
+    callState.timerIv = setInterval(function () {
+      callState.seconds++;
+      var m = String(Math.floor(callState.seconds / 60)).padStart(2, '0');
+      var s = String(callState.seconds % 60).padStart(2, '0');
+      if (el) el.textContent = m + ':' + s;
+    }, 1000);
+  }
+
+  function cleanupCall() {
+    clearInterval(callState.timerIv);
+    callState.timerIv = null;
+    if (callState.pc) { try { callState.pc.close(); } catch (_) {} callState.pc = null; }
+    if (callState.localStream) {
+      callState.localStream.getTracks().forEach(function (t) { try { t.stop(); } catch (_) {} });
+      callState.localStream = null;
+    }
+    var rv = document.getElementById('vbCallRemoteVideo');
+    var lv = document.getElementById('vbCallLocalVideo');
+    if (rv) rv.srcObject = null;
+    if (lv) lv.srcObject = null;
+    var el = document.getElementById('vbCallTimer');
+    if (el) el.classList.add('hidden');
+    var ov = document.getElementById('vbCallOverlay');
+    if (ov) ov.classList.remove('vb-call-open');
+    callState.peerId = null;
+    callState.callId = null;
+    callState.incomingOffer = null;
+    callState.pendingIce = [];
+    callState.muted = false;
+    callState.camOff = false;
+  }
+
+  function sendSignal(toUserId, eventType, payload) {
+    if (!callState.ws || callState.ws.readyState !== 1) return false;
+    var sess = getSession();
+    if (!sess) return false;
+    var myName = (document.getElementById('profileDisplayName') && document.getElementById('profileDisplayName').innerText.trim()) || 'Creator';
+    callState.ws.send(JSON.stringify({
+      topic: 'realtime:vb_calls_lobby',
+      event: 'broadcast',
+      payload: {
+        type: 'broadcast',
+        event: 'vb_call_sig',
+        payload: Object.assign({
+          from: sess.user.id,
+          fromName: myName,
+          to: toUserId,
+          kind: eventType,
+          callId: callState.callId,
+          mode: callState.mode
+        }, payload || {})
+      },
+      ref: String(Date.now())
+    }));
+    return true;
+  }
+
+  async function ensureRealtimeSocket() {
+    if (callState.ws && callState.ws.readyState === 1 && callState.joined) return true;
+    var cfg = getCfg();
+    var wsUrl = cfg.url.replace(/^http/, 'ws') + '/realtime/v1/websocket?apikey=' + encodeURIComponent(cfg.key) + '&vsn=1.0.0';
+    return new Promise(function (resolve) {
+      try {
+        var ws = new WebSocket(wsUrl);
+        callState.ws = ws;
+        callState.joined = false;
+        ws.onopen = function () {
+          ws.send(JSON.stringify({
+            topic: 'realtime:vb_calls_lobby',
+            event: 'phx_join',
+            payload: { config: { broadcast: { self: false, ack: false } } },
+            ref: '1'
+          }));
+          callState.joined = true;
+          clearInterval(callState.hbIv);
+          callState.hbIv = setInterval(function () {
+            if (ws.readyState === 1) {
+              ws.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: 'hb' }));
+            }
+          }, 25000);
+          resolve(true);
+        };
+        ws.onmessage = function (ev) { handleIncomingWs(ev.data); };
+        ws.onclose = function () { callState.joined = false; };
+        ws.onerror = function () { resolve(false); };
+        setTimeout(function () { resolve(callState.joined); }, 4000);
+      } catch (_) { resolve(false); }
+    });
+  }
+
+  async function createPeerConnection(targetId) {
+    var pc = new RTCPeerConnection(ICE_CFG);
+    callState.pc = pc;
+    pc.onicecandidate = function (e) {
+      if (e.candidate) sendSignal(targetId, 'ice', { candidate: e.candidate });
+    };
+    pc.ontrack = function (e) {
+      var rv = document.getElementById('vbCallRemoteVideo');
+      if (rv && e.streams && e.streams[0]) {
+        rv.srcObject = e.streams[0];
+      }
+    };
+    pc.onconnectionstatechange = function () {
+      var st = pc.connectionState;
+      if (st === 'connected') {
+        document.getElementById('vbCallStatus').textContent = 'Connected ✓';
+        startCallTimer();
+      } else if (st === 'failed') {
+        toast('Call connect nahi ho paya (strict mobile network par TURN relay lag sakta hai).');
+        cleanupCall();
+      } else if (st === 'closed') {
+        cleanupCall();
+      }
+    };
+    if (callState.localStream) {
+      callState.localStream.getTracks().forEach(function (t) { pc.addTrack(t, callState.localStream); });
+    }
+    return pc;
+  }
+
+  async function handleIncomingWs(raw) {
+    var msg;
+    try { msg = JSON.parse(raw); } catch (_) { return; }
+    if (!msg || msg.event !== 'broadcast' || !msg.payload || msg.payload.event !== 'vb_call_sig') return;
+    var data = msg.payload.payload || {};
+    var sess = getSession();
+    if (!sess || data.to !== sess.user.id) return;
+
+    if (data.kind === 'offer') {
+      if (callState.pc) { sendSignal(data.from, 'busy', {}); return; }
+      callState.peerId = data.from;
+      callState.peerName = data.fromName || 'Creator';
+      callState.callId = data.callId;
+      callState.mode = data.mode === 'video' ? 'video' : 'audio';
+      callState.incomingOffer = data.sdp;
+      uiCallShow('Incoming ' + (callState.mode === 'video' ? 'Video' : 'Voice') + ' Call...', true);
+    } else if (data.kind === 'answer' && callState.pc && data.sdp) {
+      await callState.pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
+      for (var i = 0; i < callState.pendingIce.length; i++) {
+        try { await callState.pc.addIceCandidate(new RTCIceCandidate(callState.pendingIce[i])); } catch (_) {}
+      }
+      callState.pendingIce = [];
+    } else if (data.kind === 'ice' && data.candidate) {
+      if (callState.pc && callState.pc.remoteDescription) {
+        try { await callState.pc.addIceCandidate(new RTCIceCandidate(data.candidate)); } catch (_) {}
+      } else {
+        callState.pendingIce.push(data.candidate);
+      }
+    } else if (data.kind === 'hangup' || data.kind === 'reject') {
+      toast(data.kind === 'reject' ? 'Call reject kar diya gaya.' : 'Call samapt hua.');
+      cleanupCall();
+    } else if (data.kind === 'busy') {
+      toast('User abhi doosri call par busy hai.');
+      cleanupCall();
+    }
+  }
+
+  async function startCall(targetId, targetName, mode) {
+    var sess = getSession();
+    if (!sess) {
+      toast('Call karne ke liye pehle Login karein!');
+      return;
+    }
+    if (!targetId || targetId === sess.user.id) {
+      toast('Khud ko call nahi kar sakte — kisi friend ko chunein.');
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      toast('Is browser mein camera/mic call supported nahi hai.');
+      return;
+    }
+    callState.mode = (mode === 'video') ? 'video' : 'audio';
+    callState.peerId = targetId;
+    callState.peerName = targetName || 'Creator';
+    callState.callId = 'c_' + Date.now();
+    uiCallShow('Connecting...', false);
+    try {
+      callState.localStream = await navigator.mediaDevices.getUserMedia({
+        audio: true,
+        video: callState.mode === 'video' ? { facingMode: callState.facing } : false
+      });
+      var lv = document.getElementById('vbCallLocalVideo');
+      if (lv && callState.mode === 'video') lv.srcObject = callState.localStream;
+      await ensureRealtimeSocket();
+      var pc = await createPeerConnection(targetId);
+      var offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      sendSignal(targetId, 'offer', { sdp: offer });
+      document.getElementById('vbCallStatus').textContent = 'Ringing...';
+    } catch (e) {
+      toast('Camera/Mic permission allow karein.');
+      cleanupCall();
+    }
+  }
+
+  async function acceptCall() {
+    if (!callState.incomingOffer || !callState.peerId) return;
+    uiCallShow('Connecting...', false);
+    try {
+      callState.localStream = await navigator.mediaDevices.getUserMedia({
+        audio: true,
+        video: callState.mode === 'video' ? { facingMode: callState.facing } : false
+      });
+      var lv = document.getElementById('vbCallLocalVideo');
+      if (lv && callState.mode === 'video') lv.srcObject = callState.localStream;
+      var pc = await createPeerConnection(callState.peerId);
+      await pc.setRemoteDescription(new RTCSessionDescription(callState.incomingOffer));
+      for (var i = 0; i < callState.pendingIce.length; i++) {
+        try { await pc.addIceCandidate(new RTCIceCandidate(callState.pendingIce[i])); } catch (_) {}
+      }
+      callState.pendingIce = [];
+      var answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      sendSignal(callState.peerId, 'answer', { sdp: answer });
+      callState.incomingOffer = null;
+    } catch (e) {
+      toast('Mic/Camera permission zaroori hai.');
+      cleanupCall();
+    }
+  }
+
+  function rejectCall() {
+    if (callState.peerId) sendSignal(callState.peerId, 'reject', {});
+    cleanupCall();
+  }
+
+  function endCall() {
+    if (callState.peerId) sendSignal(callState.peerId, 'hangup', {});
+    cleanupCall();
+  }
+
+  function toggleMute() {
+    callState.muted = !callState.muted;
+    if (callState.localStream) {
+      callState.localStream.getAudioTracks().forEach(function (t) { t.enabled = !callState.muted; });
+    }
+    var btn = document.getElementById('vbCallMuteBtn');
+    if (btn) btn.classList.toggle('vb-muted', callState.muted);
+  }
+
+  function toggleCam() {
+    callState.camOff = !callState.camOff;
+    if (callState.localStream) {
+      callState.localStream.getVideoTracks().forEach(function (t) { t.enabled = !callState.camOff; });
+    }
+    var btn = document.getElementById('vbCallCamBtn');
+    if (btn) btn.classList.toggle('vb-muted', callState.camOff);
+  }
+
+  async function flipCam() {
+    if (callState.mode !== 'video' || !callState.pc) return;
+    callState.facing = (callState.facing === 'user') ? 'environment' : 'user';
+    try {
+      var ns = await navigator.mediaDevices.getUserMedia({ video: { facingMode: callState.facing }, audio: false });
+      var nt = ns.getVideoTracks()[0];
+      var sender = callState.pc.getSenders().find(function (s) { return s.track && s.track.kind === 'video'; });
+      if (sender && nt) await sender.replaceTrack(nt);
+      if (callState.localStream) {
+        callState.localStream.getVideoTracks().forEach(function (t) { t.stop(); callState.localStream.removeTrack(t); });
+        callState.localStream.addTrack(nt);
+      }
+      var lv = document.getElementById('vbCallLocalVideo');
+      if (lv) lv.style.transform = (callState.facing === 'user') ? 'scaleX(-1)' : 'none';
+    } catch (_) {}
+  }
+
+  window.vbCalls = {
+    startCall: startCall,
+    acceptCall: acceptCall,
+    rejectCall: rejectCall,
+    endCall: endCall,
+    toggleMute: toggleMute,
+    toggleCam: toggleCam,
+    flipCam: flipCam
+  };
+
+  function bootAll() {
+    wireGlobalUserSearch();
+    if (getSession()) {
+      ensureRealtimeSocket();
+      refreshMyFollows();
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { setTimeout(bootAll, 900); });
+  } else {
+    setTimeout(bootAll, 900);
+  }
+})();
 </script>
 
 </body></html>
