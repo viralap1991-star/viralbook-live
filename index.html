@@ -3118,7 +3118,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <input type="url" id="cyberServerUrlInput" placeholder="https://your-server.example.com/api/security" class="flex-1 bg-dark-surface-container-high border border-dark-outline-variant rounded px-2.5 py-1 text-body-sm text-dark-on-surface">
             <button type="button" onclick="saveServerEndpoint()" class="px-3 py-1 rounded bg-brand-blue text-white text-[11px] font-label font-bold">Save Server</button>
           </div>
-          <span class="text-[11px] text-dark-on-surface-variant">नोट: अभी ब्राउज़र लोकल सुरक्षा सक्रिय है। असली IP/SMS/Cloud Firewall के लिए अपना Node/Netlify सर्वर URL यहाँ जोड़ें।</span>
+          <span class="text-[11px] text-dark-on-surface-variant">नोट: अभी ब्राउज़र लोकल सुरक्षा सक्रिय है। असली IP/SMS/Cloud Firewall के लिए अपना Cloud सर्वर URL यहाँ जोड़ें।</span>
         </div>
 
         <div class="flex flex-col gap-1.5">
@@ -3867,7 +3867,15 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
             method: 'POST',
             headers: {
               apikey: supabaseCfg.key,
-              Authorization: 'Bearer ' + supabaseCfg.key,
+              Authorization: 'Bearer ' + (function () {
+                try {
+                  var s1 = JSON.parse(localStorage.getItem('vb_sb_session_v1') || 'null');
+                  if (s1 && s1.access_token) return s1.access_token;
+                  var s2 = JSON.parse(localStorage.getItem('vb_email_otp_session_v1') || 'null');
+                  if (s2 && s2.access_token) return s2.access_token;
+                } catch (_) {}
+                return supabaseCfg.key;
+              })(),
               'Content-Type': file.type || 'image/jpeg',
               'x-upsert': 'true'
             },
@@ -6611,11 +6619,11 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
       return 'hi-IN';
     }
 
-    const I18N_KEYS = ["Feed", "Reels", "Chat", "AI Tools", "Ads", "Payouts", "Shop", "Analytics", "Admin", "Login", "AI Guide", "Ask AI", "Banner Controls", "Customize", "बदलें", "Front", "Back", "Delete", "Done", "Zoom:", "Size:", "Selfie", "Cam", "Delete Photo", "Edit Profile", "Promote Ad", "Follow", "Following", "Subscribe", "Subscribed", "Followers", "Subscribers", "Earned", "Share VIRAL BOOK Link:", "Copy Link", "+ Add Story", "Post", "Reel / Video", "Live Video", "Poll", "Product / Meesho", "फोटो तैयार है", "Live Camera & Settings", "Mic", "Start Camera", "Record Clip", "Take Photo", "Stop", "Back Camera Video", "Front Camera Video", "Camera Photo", "Delete Video", "फोटो चुनें", "Front Cam", "Back Cam", "वीडियो चुनें", "Post करें", "Creator Analytics", "7 Days", "30 Days", "All Time", "कुल कमाई (Revenue)", "Total Views", "Engagement", "Ad Boost ROI", "Back to Feed", "Likes", "Views", "Boost ($10)", "Send Tip ($5)", "Ad Manager & Boost Studio", "Total Ad Spend", "Platform Revenue", "Create & Boost Ad", "Launch Sponsored Ad ($)", "Payouts & Bank Withdrawal", "Creator Balance", "Pending Payouts", "Creator Monetization & Payout Guidelines", "Monetization ON", "Monetization PAUSED", "Per Like", "Per Follow", "Per Subscribe", "Owner Fee", "Min Withdraw", "Creator KYC & OTP Verification", "Pending KYC", "Upload KYC Photo", "Send OTP (SMS/Email)", "Verify & Submit KYC", "Bank Account & UPI Details", "Verified", "Save / Update Bank Account", "Withdraw or Send USD ($)", "Withdraw / Send USD ($)", "Payout & Revenue Ledger", "Shop & Affiliate Commission", "Add Product to Store", "All Products", "Own Store", "Buy / Link", "Order WA", "Share", "Remove", "VIRAL BOOK Reels", "▲ Prev", "▼ Next", "+ New Reel", "Creator Chat & DM", "Global Creators Room", "Send", "AI Creator Studio", "Download WAV", "Download PNG", "Use in Post", "Copy Script", "Owner Control Center", "Creator Blog & Earning Guides", "सभी 12 गाइड्स पढ़ें", "About Us", "Contact Us", "Privacy Policy", "Terms & Conditions", "Creator Guides", "Close", "Save Profile", "Gallery", "Publish Story", "Ask", "Mic Speak", "Explain Page", "Check Update", "Install App", "Download Backup", "Reset Data", "Settings & Privacy", "Dark Mode", "Night Mode", "Light Mode", "1. सिर्फ ओरिजिनल Reels, पोस्ट और वीडियो अपलोड करें (AI Fake/Spam पोस्ट ब्लॉक होंगी)। 2. हर असली Like, Follow और Subscribe पर डॉलर ($) सीधे Creator Wallet में जुड़ेंगे। 3. Payout निकालने के लिए KYC + OTP वेरिफिकेशन और मिनिमम बैलेंस पूरा होना ज़रूरी है।", "कमेंट लिखें...", "मैसेज लिखें...", "प्रोडक्ट का नाम (जैसे: Wireless Mic)", "कुछ भी सर्च करें (Payout, Ads, Voice, Pomelli, Post...)", "VIRALBOOK पर दुनिया के साथ कुछ शेयर करें... (हर व्यू पर डॉलर कमाएं)", "यहाँ हिंदी या इंग्लिश स्क्रिप्ट लिखें...", "टॉपिक लिखें (जैसे: Mumbai Food, Tech Tips, Fitness)...", "भाषा बदल गई: ", "AI वॉइस, वायरल कैप्शन और पोस्टर जनरेटर — सीधे ब्राउज़र में", "1. AI Voice Studio (बोलने वाला AI)", "नमस्ते दोस्तों! VIRALBOOK पर आज अपनी क्रिएटर जर्नी शुरू करें और हर पोस्ट पर डॉलर कमाएं।", "AI से बोलवाएं", "Server URL सेट करें", "Render/Railway या लोकल पर", "चालू करके उसका URL नीचे डालें (उदा.", "URL सेव करें", "फोटो चुनें:", "ऑडियो चुनें:", "1. AI चैट चलाएँ", "2. लाइव जवाब पाएँ", "3. पिछली बात जोड़कर पूछें", "4. फोटो/ऑडियो जाँचें", "5. इमेज बनाएँ", "6. JSON स्क्रिप्ट कार्ड", "7. Google Search से पूछें", "8. ऐप फ़ंक्शन / थीम बदलें", "9. क्लाउड एजेंट चलाएँ", "10. बैकग्राउंड काम शुरू करें", "यहाँ Gemini Server का जवाब दिखेगा...", "कैप्शन अनुवाद टेस्ट", "अपनी पोस्ट, वीडियो और दोस्तों के साथ जुड़ें।", "नमस्ते! आज आपका दिन कैसा है?", "मेरा नया वीडियो जरूर देखें!", "दोस्तों के साथ खुशियां बांटें।", "अनुवाद:", "यहाँ अनुवाद दिखाई देगा।", "Meesho, Amazon या अपने खुद के प्रोडक्ट बेचें और हर सेल पर कमीशन कमाएं", "पूरा कंट्रोल आपके हाथ में — मोनेटाइजेशन, AI/Fake वीडियो डिटेक्शन और मॉडरेशन", "सिर्फ़ Owner अधिकार • सामान्य यूज़र को यह पैनल दिखाई नहीं देता", "API Keys सर्वर पर सुरक्षित रहती हैं", "Local Secure Mode (सर्वर URL जोड़ने पर लाइव सिंक)", "Start · Stop · Status (सिर्फ़ Owner को अनुमति)", "Maximum 13 users allowed • Owner किसी भी यूज़र का एक्सेस तुरंत बंद (Block) या चालू कर सकता है।", "✅ Owner को ही Admin अधिकार और Server कंट्रोल", "✅ सामान्य यूज़र को Admin Panel दिखाई नहीं देगा", "✅ सर्वर API Keys सिर्फ़", "में सुरक्षित", "✅ यूज़र सर्वर बंद या सेटिंग नहीं बदल सकते", "Creator Payout Guidelines (Users को Payouts पेज पर दिखेगी)", "Google AdSense Publisher ID (अप्रूवल के बाद यहाँ डालें)", "All Users Biodata (सबका बायोडाटा)", "Owner, Users और पूरे System के लिए अलग-अलग लाइव अपडेट व कोड रन करें", "1. 👑 Owner App Update (सिर्फ मेरे लिए)", "2. 👥 Users Update (सभी यूज़र्स के लिए अलग)", "3. ⚙️ System Core Update (पूरे सिस्टम के लिए)", "सिर्फ Owner के लिए — 3D लोगो, बटन स्टाइल और पेज कंट्रोल", "3D Logo Upload (कस्टम लोगो बदलें)", "Button Shape (बटन का आकार)", "Likes, Comments, Followers & Wallet क्लाउड में सेव करने के लिए", "Backend Security Server URL (जब आप सर्वर जोड़ें)", "नोट: अभी ब्राउज़र लोकल सुरक्षा सक्रिय है। असली IP/SMS/Cloud Firewall के लिए अपना Node/Netlify सर्वर URL यहाँ जोड़ें।", "AI सुरक्षा रिपोर्ट", "सिस्टम तैयार है। \"Run Security Scan\" या \"AI सुरक्षा रिपोर्ट\" दबाकर सभी लॉग और सुरक्षा स्थिति जांचें।", "डिस्प्ले (Dark/Night/Light), प्राइवेसी, AI टूल्स और AI वॉइस की पूरी सेटिंग्स", "Display & Accessibility (डार्क / नाइट मोड)", "Privacy & Audience (प्राइवेसी कंट्रोल)", "12 ओरिजिनल गाइड्स — Reels ग्रोथ, एफिलिएट, AI टूल्स और AdSense टिप्स", "Owner Admin और Bank Payouts को सुरक्षित रखने के लिए अपना अकाउंट चुनें या PIN डालें (Default PIN:", "नमस्ते! मैं VIRALBOOK AI Assistant हूँ। माइक दबाकर बोलें या नीचे लिखकर कोई भी सवाल पूछें — मैं आपकी भाषा में बात करूँगा।", "🏷️ Tags जोड़ें (जैसे: #viralbook, #tech, #creator)", "या वीडियो / YouTube लिंक पेस्ट करें (MP4, WebM, YouTube)...", "वीडियो के लिए AI वॉइस स्क्रिप्ट (वैकल्पिक)...", "Option 1 (जैसे: हाँ)", "Option 2 (जैसे: नहीं)", "Price (जैसे: ₹499)", "प्रोडक्ट या ऐड का नाम लिखें...", "वीडियो का टॉपिक लिखें...", "आपका Niche (जैसे: Comedy, Tech, Food)...", "Call to Action (जैसे: DM for Collabs)...", "यहाँ लिखें या माइक से बोलें...", "नाम (Name)", "Owner Custom HTML / <script> / <style> कोड यहाँ डालें (वैकल्पिक)...", "Users के लिए नया HTML कार्ड / CSS / JS कोड यहाँ डालें...", "System Code Patch (HTML / <style> / <script>) डालें — रन करते ही सामने दिखेगा...", "अपनी स्टोरी के लिए कुछ लिखें...", "अपनी भाषा में पूछें (जैसे: payout kaise kare?)..."];
+    const I18N_KEYS = ["Feed", "Reels", "Chat", "AI Tools", "Ads", "Payouts", "Shop", "Analytics", "Admin", "Login", "AI Guide", "Ask AI", "Banner Controls", "Customize", "बदलें", "Front", "Back", "Delete", "Done", "Zoom:", "Size:", "Selfie", "Cam", "Delete Photo", "Edit Profile", "Promote Ad", "Follow", "Following", "Subscribe", "Subscribed", "Followers", "Subscribers", "Earned", "Share VIRAL BOOK Link:", "Copy Link", "+ Add Story", "Post", "Reel / Video", "Live Video", "Poll", "Product / Meesho", "फोटो तैयार है", "Live Camera & Settings", "Mic", "Start Camera", "Record Clip", "Take Photo", "Stop", "Back Camera Video", "Front Camera Video", "Camera Photo", "Delete Video", "फोटो चुनें", "Front Cam", "Back Cam", "वीडियो चुनें", "Post करें", "Creator Analytics", "7 Days", "30 Days", "All Time", "कुल कमाई (Revenue)", "Total Views", "Engagement", "Ad Boost ROI", "Back to Feed", "Likes", "Views", "Boost ($10)", "Send Tip ($5)", "Ad Manager & Boost Studio", "Total Ad Spend", "Platform Revenue", "Create & Boost Ad", "Launch Sponsored Ad ($)", "Payouts & Bank Withdrawal", "Creator Balance", "Pending Payouts", "Creator Monetization & Payout Guidelines", "Monetization ON", "Monetization PAUSED", "Per Like", "Per Follow", "Per Subscribe", "Owner Fee", "Min Withdraw", "Creator KYC & OTP Verification", "Pending KYC", "Upload KYC Photo", "Send OTP (SMS/Email)", "Verify & Submit KYC", "Bank Account & UPI Details", "Verified", "Save / Update Bank Account", "Withdraw or Send USD ($)", "Withdraw / Send USD ($)", "Payout & Revenue Ledger", "Shop & Affiliate Commission", "Add Product to Store", "All Products", "Own Store", "Buy / Link", "Order WA", "Share", "Remove", "VIRAL BOOK Reels", "▲ Prev", "▼ Next", "+ New Reel", "Creator Chat & DM", "Global Creators Room", "Send", "AI Creator Studio", "Download WAV", "Download PNG", "Use in Post", "Copy Script", "Owner Control Center", "Creator Blog & Earning Guides", "सभी 12 गाइड्स पढ़ें", "About Us", "Contact Us", "Privacy Policy", "Terms & Conditions", "Creator Guides", "Close", "Save Profile", "Gallery", "Publish Story", "Ask", "Mic Speak", "Explain Page", "Check Update", "Install App", "Download Backup", "Reset Data", "Settings & Privacy", "Dark Mode", "Night Mode", "Light Mode", "1. सिर्फ ओरिजिनल Reels, पोस्ट और वीडियो अपलोड करें (AI Fake/Spam पोस्ट ब्लॉक होंगी)। 2. हर असली Like, Follow और Subscribe पर डॉलर ($) सीधे Creator Wallet में जुड़ेंगे। 3. Payout निकालने के लिए KYC + OTP वेरिफिकेशन और मिनिमम बैलेंस पूरा होना ज़रूरी है।", "कमेंट लिखें...", "मैसेज लिखें...", "प्रोडक्ट का नाम (जैसे: Wireless Mic)", "कुछ भी सर्च करें (Payout, Ads, Voice, Pomelli, Post...)", "VIRALBOOK पर दुनिया के साथ कुछ शेयर करें... (हर व्यू पर डॉलर कमाएं)", "यहाँ हिंदी या इंग्लिश स्क्रिप्ट लिखें...", "टॉपिक लिखें (जैसे: Mumbai Food, Tech Tips, Fitness)...", "भाषा बदल गई: ", "AI वॉइस, वायरल कैप्शन और पोस्टर जनरेटर — सीधे ब्राउज़र में", "1. AI Voice Studio (बोलने वाला AI)", "नमस्ते दोस्तों! VIRALBOOK पर आज अपनी क्रिएटर जर्नी शुरू करें और हर पोस्ट पर डॉलर कमाएं।", "AI से बोलवाएं", "Server URL सेट करें", "Render/Railway या लोकल पर", "चालू करके उसका URL नीचे डालें (उदा.", "URL सेव करें", "फोटो चुनें:", "ऑडियो चुनें:", "1. AI चैट चलाएँ", "2. लाइव जवाब पाएँ", "3. पिछली बात जोड़कर पूछें", "4. फोटो/ऑडियो जाँचें", "5. इमेज बनाएँ", "6. JSON स्क्रिप्ट कार्ड", "7. Google Search से पूछें", "8. ऐप फ़ंक्शन / थीम बदलें", "9. क्लाउड एजेंट चलाएँ", "10. बैकग्राउंड काम शुरू करें", "यहाँ Gemini Server का जवाब दिखेगा...", "कैप्शन अनुवाद टेस्ट", "अपनी पोस्ट, वीडियो और दोस्तों के साथ जुड़ें।", "नमस्ते! आज आपका दिन कैसा है?", "मेरा नया वीडियो जरूर देखें!", "दोस्तों के साथ खुशियां बांटें।", "अनुवाद:", "यहाँ अनुवाद दिखाई देगा।", "Meesho, Amazon या अपने खुद के प्रोडक्ट बेचें और हर सेल पर कमीशन कमाएं", "पूरा कंट्रोल आपके हाथ में — मोनेटाइजेशन, AI/Fake वीडियो डिटेक्शन और मॉडरेशन", "सिर्फ़ Owner अधिकार • सामान्य यूज़र को यह पैनल दिखाई नहीं देता", "API Keys सर्वर पर सुरक्षित रहती हैं", "Local Secure Mode (सर्वर URL जोड़ने पर लाइव सिंक)", "Start · Stop · Status (सिर्फ़ Owner को अनुमति)", "Maximum 13 users allowed • Owner किसी भी यूज़र का एक्सेस तुरंत बंद (Block) या चालू कर सकता है।", "✅ Owner को ही Admin अधिकार और Server कंट्रोल", "✅ सामान्य यूज़र को Admin Panel दिखाई नहीं देगा", "✅ सर्वर API Keys सिर्फ़", "में सुरक्षित", "✅ यूज़र सर्वर बंद या सेटिंग नहीं बदल सकते", "Creator Payout Guidelines (Users को Payouts पेज पर दिखेगी)", "Google AdSense Publisher ID (अप्रूवल के बाद यहाँ डालें)", "All Users Biodata (सबका बायोडाटा)", "Owner, Users और पूरे System के लिए अलग-अलग लाइव अपडेट व कोड रन करें", "1. 👑 Owner App Update (सिर्फ मेरे लिए)", "2. 👥 Users Update (सभी यूज़र्स के लिए अलग)", "3. ⚙️ System Core Update (पूरे सिस्टम के लिए)", "सिर्फ Owner के लिए — 3D लोगो, बटन स्टाइल और पेज कंट्रोल", "3D Logo Upload (कस्टम लोगो बदलें)", "Button Shape (बटन का आकार)", "Likes, Comments, Followers & Wallet क्लाउड में सेव करने के लिए", "Backend Security Server URL (जब आप सर्वर जोड़ें)", "नोट: अभी ब्राउज़र लोकल सुरक्षा सक्रिय है। असली IP/SMS/Cloud Firewall के लिए अपना Cloud सर्वर URL यहाँ जोड़ें।", "AI सुरक्षा रिपोर्ट", "सिस्टम तैयार है। \"Run Security Scan\" या \"AI सुरक्षा रिपोर्ट\" दबाकर सभी लॉग और सुरक्षा स्थिति जांचें।", "डिस्प्ले (Dark/Night/Light), प्राइवेसी, AI टूल्स और AI वॉइस की पूरी सेटिंग्स", "Display & Accessibility (डार्क / नाइट मोड)", "Privacy & Audience (प्राइवेसी कंट्रोल)", "12 ओरिजिनल गाइड्स — Reels ग्रोथ, एफिलिएट, AI टूल्स और AdSense टिप्स", "Owner Admin और Bank Payouts को सुरक्षित रखने के लिए अपना अकाउंट चुनें या PIN डालें (Default PIN:", "नमस्ते! मैं VIRALBOOK AI Assistant हूँ। माइक दबाकर बोलें या नीचे लिखकर कोई भी सवाल पूछें — मैं आपकी भाषा में बात करूँगा।", "🏷️ Tags जोड़ें (जैसे: #viralbook, #tech, #creator)", "या वीडियो / YouTube लिंक पेस्ट करें (MP4, WebM, YouTube)...", "वीडियो के लिए AI वॉइस स्क्रिप्ट (वैकल्पिक)...", "Option 1 (जैसे: हाँ)", "Option 2 (जैसे: नहीं)", "Price (जैसे: ₹499)", "प्रोडक्ट या ऐड का नाम लिखें...", "वीडियो का टॉपिक लिखें...", "आपका Niche (जैसे: Comedy, Tech, Food)...", "Call to Action (जैसे: DM for Collabs)...", "यहाँ लिखें या माइक से बोलें...", "नाम (Name)", "Owner Custom HTML / <script> / <style> कोड यहाँ डालें (वैकल्पिक)...", "Users के लिए नया HTML कार्ड / CSS / JS कोड यहाँ डालें...", "System Code Patch (HTML / <style> / <script>) डालें — रन करते ही सामने दिखेगा...", "अपनी स्टोरी के लिए कुछ लिखें...", "अपनी भाषा में पूछें (जैसे: payout kaise kare?)..."];
 
     const I18N_PACKS = {
-      "hi-IN": ["फ़ीड", "रील्स", "चैट", "AI टूल", "विज्ञापन", "पेआउट", "शॉप", "आंकड़े", "एडमिन", "लॉगिन", "AI गाइड", "AI से पूछें", "बैनर कंट्रोल", "कस्टमाइज़", "बदलें", "फ्रंट", "बैक", "हटाएं", "हो गया", "ज़ूम:", "साइज़:", "सेल्फी", "कैमरा", "फ़ोटो हटाएं", "प्रोफ़ाइल एडिट", "प्रमोट करें", "फ़ॉलो", "फ़ॉलोइंग", "सब्सक्राइब", "सब्सक्राइब्ड", "फ़ॉलोअर्स", "सब्सक्राइबर", "कमाई", "VIRAL BOOK लिंक शेयर करें:", "लिंक कॉपी", "+ स्टोरी जोड़ें", "पोस्ट", "रील / वीडियो", "लाइव वीडियो", "पोल", "प्रोडक्ट / मीशो", "फ़ोटो तैयार है", "लाइव कैमरा व सेटिंग्स", "माइक", "कैमरा शुरू", "रिकॉर्ड करें", "फ़ोटो लें", "रोकें", "बैक कैमरा वीडियो", "फ्रंट कैमरा वीडियो", "कैमरा फ़ोटो", "वीडियो हटाएं", "फ़ोटो चुनें", "फ्रंट कैम", "बैक कैम", "वीडियो चुनें", "पोस्ट करें", "क्रिएटर आंकड़े", "7 दिन", "30 दिन", "कुल समय", "कुल कमाई", "कुल व्यूज़", "एंगेजमेंट", "ऐड बूस्ट ROI", "फ़ीड पर लौटें", "लाइक्स", "व्यूज़", "बूस्ट ($10)", "टिप भेजें ($5)", "विज्ञापन और बूस्ट स्टूडियो", "कुल ऐड खर्च", "प्लेटफ़ॉर्म कमाई", "विज्ञापन बनाएं व बूस्ट करें", "विज्ञापन लॉन्च करें ($)", "पेआउट और बैंक निकासी", "क्रिएटर बैलेंस", "पेंडिंग पेआउट", "क्रिएटर कमाई और पेआउट गाइडलाइंस", "मोनेटाइज़ेशन चालू", "मोनेटाइज़ेशन बंद", "प्रति लाइक", "प्रति फ़ॉलो", "प्रति सब्सक्राइब", "ओनर शुल्क", "न्यूनतम निकासी", "क्रिएटर KYC व OTP वेरिफिकेशन", "KYC लंबित", "KYC फ़ोटो अपलोड", "OTP भेजें (SMS/Email)", "KYC वेरीफाई व सबमिट", "बैंक खाता और UPI विवरण", "सत्यापित", "बैंक खाता सेव / अपडेट करें", "USD ($) निकालें या भेजें", "USD ($) निकालें / भेजें", "पेआउट और कमाई रिकॉर्ड", "शॉप और एफिलिएट कमीशन", "स्टोर में प्रोडक्ट जोड़ें", "सभी प्रोडक्ट", "अपना स्टोर", "खरीदें / लिंक", "WA ऑर्डर", "शेयर", "हटाएं", "VIRAL BOOK रील्स", "▲ पिछला", "▼ अगला", "+ नई रील", "क्रिएटर चैट व DM", "ग्लोबल क्रिएटर रूम", "भेजें", "AI क्रिएटर स्टूडियो", "WAV डाउनलोड", "PNG डाउनलोड", "पोस्ट में लगाएं", "स्क्रिप्ट कॉपी", "ओनर कंट्रोल सेंटर", "क्रिएटर ब्लॉग व कमाई गाइड्स", "सभी 12 गाइड्स पढ़ें", "हमारे बारे में", "संपर्क करें", "प्राइवेसी पॉलिसी", "नियम व शर्तें", "क्रिएटर गाइड्स", "बंद करें", "प्रोफ़ाइल सेव", "गैलरी", "स्टोरी पब्लिश", "पूछें", "माइक बोलें", "पेज समझाएं", "अपडेट जांचें", "ऐप इंस्टॉल", "बैकअप डाउनलोड", "डेटा रीसेट", "सेटिंग्स और प्राइवेसी", "डार्क मोड", "नाइट मोड", "लाइट मोड", "1. सिर्फ ओरिजिनल Reels, पोस्ट और वीडियो अपलोड करें (AI Fake/Spam पोस्ट ब्लॉक होंगी)। 2. हर असली Like, Follow और Subscribe पर डॉलर ($) सीधे Creator Wallet में जुड़ेंगे। 3. Payout निकालने के लिए KYC + OTP वेरिफिकेशन और मिनिमम बैलेंस पूरा होना ज़रूरी है।", "कमेंट लिखें...", "मैसेज लिखें...", "प्रोडक्ट का नाम (जैसे: Wireless Mic)", "कुछ भी सर्च करें (Payout, Ads, Voice, Post...)", "VIRALBOOK पर दुनिया के साथ कुछ शेयर करें... (हर व्यू पर डॉलर कमाएं)", "यहाँ हिंदी या इंग्लिश स्क्रिप्ट लिखें...", "टॉपिक लिखें (जैसे: Mumbai Food, Tech Tips)...", "भाषा बदल गई: ", "AI वॉइस, वायरल कैप्शन और पोस्टर जनरेटर — सीधे ब्राउज़र में", "1. AI Voice Studio (बोलने वाला AI)", "नमस्ते दोस्तों! VIRALBOOK पर आज अपनी क्रिएटर जर्नी शुरू करें और हर पोस्ट पर डॉलर कमाएं।", "AI से बोलवाएं", "Server URL सेट करें", "Render/Railway या लोकल पर", "चालू करके उसका URL नीचे डालें (उदा.", "URL सेव करें", "फोटो चुनें:", "ऑडियो चुनें:", "1. AI चैट चलाएँ", "2. लाइव जवाब पाएँ", "3. पिछली बात जोड़कर पूछें", "4. फोटो/ऑडियो जाँचें", "5. इमेज बनाएँ", "6. JSON स्क्रिप्ट कार्ड", "7. Google Search से पूछें", "8. ऐप फ़ंक्शन / थीम बदलें", "9. क्लाउड एजेंट चलाएँ", "10. बैकग्राउंड काम शुरू करें", "यहाँ Gemini Server का जवाब दिखेगा...", "कैप्शन अनुवाद टेस्ट", "अपनी पोस्ट, वीडियो और दोस्तों के साथ जुड़ें।", "नमस्ते! आज आपका दिन कैसा है?", "मेरा नया वीडियो जरूर देखें!", "दोस्तों के साथ खुशियां बांटें।", "अनुवाद:", "यहाँ अनुवाद दिखाई देगा।", "Meesho, Amazon या अपने खुद के प्रोडक्ट बेचें और हर सेल पर कमीशन कमाएं", "पूरा कंट्रोल आपके हाथ में — मोनेटाइजेशन, AI/Fake वीडियो डिटेक्शन और मॉडरेशन", "सिर्फ़ Owner अधिकार • सामान्य यूज़र को यह पैनल दिखाई नहीं देता", "API Keys सर्वर पर सुरक्षित रहती हैं", "Local Secure Mode (सर्वर URL जोड़ने पर लाइव सिंक)", "Start · Stop · Status (सिर्फ़ Owner को अनुमति)", "Maximum 13 users allowed • Owner किसी भी यूज़र का एक्सेस तुरंत बंद (Block) या चालू कर सकता है।", "✅ Owner को ही Admin अधिकार और Server कंट्रोल", "✅ सामान्य यूज़र को Admin Panel दिखाई नहीं देगा", "✅ सर्वर API Keys सिर्फ़", "में सुरक्षित", "✅ यूज़र सर्वर बंद या सेटिंग नहीं बदल सकते", "Creator Payout Guidelines (Users को Payouts पेज पर दिखेगी)", "Google AdSense Publisher ID (अप्रूवल के बाद यहाँ डालें)", "All Users Biodata (सबका बायोडाटा)", "Owner, Users और पूरे System के लिए अलग-अलग लाइव अपडेट व कोड रन करें", "1. 👑 Owner App Update (सिर्फ मेरे लिए)", "2. 👥 Users Update (सभी यूज़र्स के लिए अलग)", "3. ⚙️ System Core Update (पूरे सिस्टम के लिए)", "सिर्फ Owner के लिए — 3D लोगो, बटन स्टाइल और पेज कंट्रोल", "3D Logo Upload (कस्टम लोगो बदलें)", "Button Shape (बटन का आकार)", "Likes, Comments, Followers & Wallet क्लाउड में सेव करने के लिए", "Backend Security Server URL (जब आप सर्वर जोड़ें)", "नोट: अभी ब्राउज़र लोकल सुरक्षा सक्रिय है। असली IP/SMS/Cloud Firewall के लिए अपना Node/Netlify सर्वर URL यहाँ जोड़ें।", "AI सुरक्षा रिपोर्ट", "सिस्टम तैयार है। \"Run Security Scan\" या \"AI सुरक्षा रिपोर्ट\" दबाकर सभी लॉग और सुरक्षा स्थिति जांचें।", "डिस्प्ले (Dark/Night/Light), प्राइवेसी, AI टूल्स और AI वॉइस की पूरी सेटिंग्स", "Display & Accessibility (डार्क / नाइट मोड)", "Privacy & Audience (प्राइवेसी कंट्रोल)", "12 ओरिजिनल गाइड्स — Reels ग्रोथ, एफिलिएट, AI टूल्स और AdSense टिप्स", "Owner Admin और Bank Payouts को सुरक्षित रखने के लिए अपना अकाउंट चुनें या PIN डालें (Default PIN:", "नमस्ते! मैं VIRALBOOK AI Assistant हूँ। माइक दबाकर बोलें या नीचे लिखकर कोई भी सवाल पूछें — मैं आपकी भाषा में बात करूँगा।", "🏷️ Tags जोड़ें (जैसे: #viralbook, #tech, #creator)", "या वीडियो / YouTube लिंक पेस्ट करें (MP4, WebM, YouTube)...", "वीडियो के लिए AI वॉइस स्क्रिप्ट (वैकल्पिक)...", "Option 1 (जैसे: हाँ)", "Option 2 (जैसे: नहीं)", "Price (जैसे: ₹499)", "प्रोडक्ट या ऐड का नाम लिखें...", "वीडियो का टॉपिक लिखें...", "आपका Niche (जैसे: Comedy, Tech, Food)...", "Call to Action (जैसे: DM for Collabs)...", "यहाँ लिखें या माइक से बोलें...", "नाम (Name)", "Owner Custom HTML / <script> / <style> कोड यहाँ डालें (वैकल्पिक)...", "Users के लिए नया HTML कार्ड / CSS / JS कोड यहाँ डालें...", "System Code Patch (HTML / <style> / <script>) डालें — रन करते ही सामने दिखेगा...", "अपनी स्टोरी के लिए कुछ लिखें...", "अपनी भाषा में पूछें (जैसे: payout kaise kare?)..."],
-      "en-US": ["Feed", "Reels", "Chat", "AI Tools", "Ads", "Payouts", "Shop", "Analytics", "Admin", "Login", "AI Guide", "Ask AI", "Banner Controls", "Customize", "Change", "Front", "Back", "Delete", "Done", "Zoom:", "Size:", "Selfie", "Cam", "Delete Photo", "Edit Profile", "Promote Ad", "Follow", "Following", "Subscribe", "Subscribed", "Followers", "Subscribers", "Earned", "Share VIRAL BOOK Link:", "Copy Link", "+ Add Story", "Post", "Reel / Video", "Live Video", "Poll", "Product / Meesho", "Photo ready", "Live Camera & Settings", "Mic", "Start Camera", "Record Clip", "Take Photo", "Stop", "Back Camera Video", "Front Camera Video", "Camera Photo", "Delete Video", "Choose Photo", "Front Cam", "Back Cam", "Choose Video", "Publish Post", "Creator Analytics", "7 Days", "30 Days", "All Time", "Total Revenue", "Total Views", "Engagement", "Ad Boost ROI", "Back to Feed", "Likes", "Views", "Boost ($10)", "Send Tip ($5)", "Ad Manager & Boost Studio", "Total Ad Spend", "Platform Revenue", "Create & Boost Ad", "Launch Sponsored Ad ($)", "Payouts & Bank Withdrawal", "Creator Balance", "Pending Payouts", "Creator Monetization & Payout Guidelines", "Monetization ON", "Monetization PAUSED", "Per Like", "Per Follow", "Per Subscribe", "Owner Fee", "Min Withdraw", "Creator KYC & OTP Verification", "Pending KYC", "Upload KYC Photo", "Send OTP (SMS/Email)", "Verify & Submit KYC", "Bank Account & UPI Details", "Verified", "Save / Update Bank Account", "Withdraw or Send USD ($)", "Withdraw / Send USD ($)", "Payout & Revenue Ledger", "Shop & Affiliate Commission", "Add Product to Store", "All Products", "Own Store", "Buy / Link", "Order WA", "Share", "Remove", "VIRAL BOOK Reels", "▲ Prev", "▼ Next", "+ New Reel", "Creator Chat & DM", "Global Creators Room", "Send", "AI Creator Studio", "Download WAV", "Download PNG", "Use in Post", "Copy Script", "Owner Control Center", "Creator Blog & Earning Guides", "Read all 12 guides", "About Us", "Contact Us", "Privacy Policy", "Terms & Conditions", "Creator Guides", "Close", "Save Profile", "Gallery", "Publish Story", "Ask", "Mic Speak", "Explain Page", "Check Update", "Install App", "Download Backup", "Reset Data", "Settings & Privacy", "Dark Mode", "Night Mode", "Light Mode", "1. Upload only original Reels, posts, and videos (AI fake/spam posts are blocked). 2. Every real Like, Follow, and Subscribe adds USD ($) directly to your Creator Wallet. 3. KYC + OTP verification and minimum balance are required for payouts.", "Write a comment...", "Write a message...", "Product name (e.g. Wireless Mic)", "Search anything (Payout, Ads, Voice, Post...)", "Share something with the world on VIRALBOOK... (Earn $ per view)", "Write your script here...", "Enter topic (e.g. Mumbai Food, Tech Tips)...", "Language changed: ", "AI voice, viral caption, and poster generator — right in your browser", "1. AI Voice Studio (Text-to-Speech)", "Hello friends! Start your creator journey on VIRALBOOK today and earn USD on every post.", "Speak with AI", "Set Server URL", "Run on Render/Railway or local:", "and paste its URL below (e.g.", "Save URL", "Photo:", "Audio:", "1. Run AI Chat", "2. Live Stream", "3. Ask with Memory", "4. Analyze Photo/Audio", "5. Generate Image", "6. JSON Script Card", "7. Ask Google Search", "8. App Function / Theme", "9. Run Cloud Agent", "10. Start Background Task", "Gemini Server response will appear here...", "Caption Translation Test", "Connect with friends through posts and videos.", "Hello! How is your day today?", "Check out my new video!", "Share happiness with friends.", "Translation:", "Translation will appear here.", "Sell Meesho, Amazon, or your own products and earn commission on every sale", "Full control in your hands — monetization, AI/fake video detection, and moderation", "Owner-only access • Hidden from normal users", "API Keys stay secure on the server", "Local Secure Mode (live sync when server URL is set)", "Start · Stop · Status (Owner only)", "Maximum 13 users allowed • Owner can instantly block or restore any user.", "✅ Owner-only Admin rights and Server control", "✅ Normal users cannot see the Admin Panel", "✅ Server API Keys kept only in", "securely", "✅ Users cannot stop the server or change settings", "Creator Payout Guidelines (shown to users on Payouts page)", "Google AdSense Publisher ID (enter after approval)", "All Users Biodata", "Run separate live updates for Owner, Users, and the entire System", "1. 👑 Owner App Update (Only for me)", "2. 👥 Users Update (For all users)", "3. ⚙️ System Core Update (Entire system)", "Owner only — 3D logo, button styles, and page controls", "3D Logo Upload (Change custom logo)", "Button Shape", "Save Likes, Comments, Followers & Wallet in the cloud", "Backend Security Server URL (when connected)", "Note: Browser local security is active. Add your Node/Netlify server URL here for real IP/SMS/Cloud Firewall.", "AI Security Report", "System ready. Tap \"Run Security Scan\" or \"AI Security Report\" to inspect logs and security status.", "Display (Dark/Night/Light), privacy, AI tools, and AI voice settings", "Display & Accessibility (Dark / Night Mode)", "Privacy & Audience Controls", "12 original guides — Reels growth, affiliate, AI tools, and AdSense tips", "Select your account or enter PIN to protect Owner Admin & Bank Payouts (Default PIN:", "Hello! I am the VIRALBOOK AI Assistant. Tap the mic or type below to ask anything in your language.", "🏷️ Add tags (e.g. #viralbook, #tech, #creator)", "Or paste video / YouTube link (MP4, WebM, YouTube)...", "AI voice script for video (optional)...", "Option 1 (e.g. Yes)", "Option 2 (e.g. No)", "Price (e.g. ₹499)", "Enter product or ad name...", "Enter video topic...", "Your niche (e.g. Comedy, Tech, Food)...", "Call to Action (e.g. DM for Collabs)...", "Type here or speak with mic...", "Name", "Paste Owner custom HTML/CSS/JS here (optional)...", "Paste new HTML/CSS/JS card for users here...", "Paste System Code Patch (HTML/CSS/JS)...", "Write something for your story...", "Ask in your language (e.g. how to withdraw?)..."],
+      "hi-IN": ["फ़ीड", "रील्स", "चैट", "AI टूल", "विज्ञापन", "पेआउट", "शॉप", "आंकड़े", "एडमिन", "लॉगिन", "AI गाइड", "AI से पूछें", "बैनर कंट्रोल", "कस्टमाइज़", "बदलें", "फ्रंट", "बैक", "हटाएं", "हो गया", "ज़ूम:", "साइज़:", "सेल्फी", "कैमरा", "फ़ोटो हटाएं", "प्रोफ़ाइल एडिट", "प्रमोट करें", "फ़ॉलो", "फ़ॉलोइंग", "सब्सक्राइब", "सब्सक्राइब्ड", "फ़ॉलोअर्स", "सब्सक्राइबर", "कमाई", "VIRAL BOOK लिंक शेयर करें:", "लिंक कॉपी", "+ स्टोरी जोड़ें", "पोस्ट", "रील / वीडियो", "लाइव वीडियो", "पोल", "प्रोडक्ट / मीशो", "फ़ोटो तैयार है", "लाइव कैमरा व सेटिंग्स", "माइक", "कैमरा शुरू", "रिकॉर्ड करें", "फ़ोटो लें", "रोकें", "बैक कैमरा वीडियो", "फ्रंट कैमरा वीडियो", "कैमरा फ़ोटो", "वीडियो हटाएं", "फ़ोटो चुनें", "फ्रंट कैम", "बैक कैम", "वीडियो चुनें", "पोस्ट करें", "क्रिएटर आंकड़े", "7 दिन", "30 दिन", "कुल समय", "कुल कमाई", "कुल व्यूज़", "एंगेजमेंट", "ऐड बूस्ट ROI", "फ़ीड पर लौटें", "लाइक्स", "व्यूज़", "बूस्ट ($10)", "टिप भेजें ($5)", "विज्ञापन और बूस्ट स्टूडियो", "कुल ऐड खर्च", "प्लेटफ़ॉर्म कमाई", "विज्ञापन बनाएं व बूस्ट करें", "विज्ञापन लॉन्च करें ($)", "पेआउट और बैंक निकासी", "क्रिएटर बैलेंस", "पेंडिंग पेआउट", "क्रिएटर कमाई और पेआउट गाइडलाइंस", "मोनेटाइज़ेशन चालू", "मोनेटाइज़ेशन बंद", "प्रति लाइक", "प्रति फ़ॉलो", "प्रति सब्सक्राइब", "ओनर शुल्क", "न्यूनतम निकासी", "क्रिएटर KYC व OTP वेरिफिकेशन", "KYC लंबित", "KYC फ़ोटो अपलोड", "OTP भेजें (SMS/Email)", "KYC वेरीफाई व सबमिट", "बैंक खाता और UPI विवरण", "सत्यापित", "बैंक खाता सेव / अपडेट करें", "USD ($) निकालें या भेजें", "USD ($) निकालें / भेजें", "पेआउट और कमाई रिकॉर्ड", "शॉप और एफिलिएट कमीशन", "स्टोर में प्रोडक्ट जोड़ें", "सभी प्रोडक्ट", "अपना स्टोर", "खरीदें / लिंक", "WA ऑर्डर", "शेयर", "हटाएं", "VIRAL BOOK रील्स", "▲ पिछला", "▼ अगला", "+ नई रील", "क्रिएटर चैट व DM", "ग्लोबल क्रिएटर रूम", "भेजें", "AI क्रिएटर स्टूडियो", "WAV डाउनलोड", "PNG डाउनलोड", "पोस्ट में लगाएं", "स्क्रिप्ट कॉपी", "ओनर कंट्रोल सेंटर", "क्रिएटर ब्लॉग व कमाई गाइड्स", "सभी 12 गाइड्स पढ़ें", "हमारे बारे में", "संपर्क करें", "प्राइवेसी पॉलिसी", "नियम व शर्तें", "क्रिएटर गाइड्स", "बंद करें", "प्रोफ़ाइल सेव", "गैलरी", "स्टोरी पब्लिश", "पूछें", "माइक बोलें", "पेज समझाएं", "अपडेट जांचें", "ऐप इंस्टॉल", "बैकअप डाउनलोड", "डेटा रीसेट", "सेटिंग्स और प्राइवेसी", "डार्क मोड", "नाइट मोड", "लाइट मोड", "1. सिर्फ ओरिजिनल Reels, पोस्ट और वीडियो अपलोड करें (AI Fake/Spam पोस्ट ब्लॉक होंगी)। 2. हर असली Like, Follow और Subscribe पर डॉलर ($) सीधे Creator Wallet में जुड़ेंगे। 3. Payout निकालने के लिए KYC + OTP वेरिफिकेशन और मिनिमम बैलेंस पूरा होना ज़रूरी है।", "कमेंट लिखें...", "मैसेज लिखें...", "प्रोडक्ट का नाम (जैसे: Wireless Mic)", "कुछ भी सर्च करें (Payout, Ads, Voice, Post...)", "VIRALBOOK पर दुनिया के साथ कुछ शेयर करें... (हर व्यू पर डॉलर कमाएं)", "यहाँ हिंदी या इंग्लिश स्क्रिप्ट लिखें...", "टॉपिक लिखें (जैसे: Mumbai Food, Tech Tips)...", "भाषा बदल गई: ", "AI वॉइस, वायरल कैप्शन और पोस्टर जनरेटर — सीधे ब्राउज़र में", "1. AI Voice Studio (बोलने वाला AI)", "नमस्ते दोस्तों! VIRALBOOK पर आज अपनी क्रिएटर जर्नी शुरू करें और हर पोस्ट पर डॉलर कमाएं।", "AI से बोलवाएं", "Server URL सेट करें", "Render/Railway या लोकल पर", "चालू करके उसका URL नीचे डालें (उदा.", "URL सेव करें", "फोटो चुनें:", "ऑडियो चुनें:", "1. AI चैट चलाएँ", "2. लाइव जवाब पाएँ", "3. पिछली बात जोड़कर पूछें", "4. फोटो/ऑडियो जाँचें", "5. इमेज बनाएँ", "6. JSON स्क्रिप्ट कार्ड", "7. Google Search से पूछें", "8. ऐप फ़ंक्शन / थीम बदलें", "9. क्लाउड एजेंट चलाएँ", "10. बैकग्राउंड काम शुरू करें", "यहाँ Gemini Server का जवाब दिखेगा...", "कैप्शन अनुवाद टेस्ट", "अपनी पोस्ट, वीडियो और दोस्तों के साथ जुड़ें।", "नमस्ते! आज आपका दिन कैसा है?", "मेरा नया वीडियो जरूर देखें!", "दोस्तों के साथ खुशियां बांटें।", "अनुवाद:", "यहाँ अनुवाद दिखाई देगा।", "Meesho, Amazon या अपने खुद के प्रोडक्ट बेचें और हर सेल पर कमीशन कमाएं", "पूरा कंट्रोल आपके हाथ में — मोनेटाइजेशन, AI/Fake वीडियो डिटेक्शन और मॉडरेशन", "सिर्फ़ Owner अधिकार • सामान्य यूज़र को यह पैनल दिखाई नहीं देता", "API Keys सर्वर पर सुरक्षित रहती हैं", "Local Secure Mode (सर्वर URL जोड़ने पर लाइव सिंक)", "Start · Stop · Status (सिर्फ़ Owner को अनुमति)", "Maximum 13 users allowed • Owner किसी भी यूज़र का एक्सेस तुरंत बंद (Block) या चालू कर सकता है।", "✅ Owner को ही Admin अधिकार और Server कंट्रोल", "✅ सामान्य यूज़र को Admin Panel दिखाई नहीं देगा", "✅ सर्वर API Keys सिर्फ़", "में सुरक्षित", "✅ यूज़र सर्वर बंद या सेटिंग नहीं बदल सकते", "Creator Payout Guidelines (Users को Payouts पेज पर दिखेगी)", "Google AdSense Publisher ID (अप्रूवल के बाद यहाँ डालें)", "All Users Biodata (सबका बायोडाटा)", "Owner, Users और पूरे System के लिए अलग-अलग लाइव अपडेट व कोड रन करें", "1. 👑 Owner App Update (सिर्फ मेरे लिए)", "2. 👥 Users Update (सभी यूज़र्स के लिए अलग)", "3. ⚙️ System Core Update (पूरे सिस्टम के लिए)", "सिर्फ Owner के लिए — 3D लोगो, बटन स्टाइल और पेज कंट्रोल", "3D Logo Upload (कस्टम लोगो बदलें)", "Button Shape (बटन का आकार)", "Likes, Comments, Followers & Wallet क्लाउड में सेव करने के लिए", "Backend Security Server URL (जब आप सर्वर जोड़ें)", "नोट: अभी ब्राउज़र लोकल सुरक्षा सक्रिय है। असली IP/SMS/Cloud Firewall के लिए अपना Cloud सर्वर URL यहाँ जोड़ें।", "AI सुरक्षा रिपोर्ट", "सिस्टम तैयार है। \"Run Security Scan\" या \"AI सुरक्षा रिपोर्ट\" दबाकर सभी लॉग और सुरक्षा स्थिति जांचें।", "डिस्प्ले (Dark/Night/Light), प्राइवेसी, AI टूल्स और AI वॉइस की पूरी सेटिंग्स", "Display & Accessibility (डार्क / नाइट मोड)", "Privacy & Audience (प्राइवेसी कंट्रोल)", "12 ओरिजिनल गाइड्स — Reels ग्रोथ, एफिलिएट, AI टूल्स और AdSense टिप्स", "Owner Admin और Bank Payouts को सुरक्षित रखने के लिए अपना अकाउंट चुनें या PIN डालें (Default PIN:", "नमस्ते! मैं VIRALBOOK AI Assistant हूँ। माइक दबाकर बोलें या नीचे लिखकर कोई भी सवाल पूछें — मैं आपकी भाषा में बात करूँगा।", "🏷️ Tags जोड़ें (जैसे: #viralbook, #tech, #creator)", "या वीडियो / YouTube लिंक पेस्ट करें (MP4, WebM, YouTube)...", "वीडियो के लिए AI वॉइस स्क्रिप्ट (वैकल्पिक)...", "Option 1 (जैसे: हाँ)", "Option 2 (जैसे: नहीं)", "Price (जैसे: ₹499)", "प्रोडक्ट या ऐड का नाम लिखें...", "वीडियो का टॉपिक लिखें...", "आपका Niche (जैसे: Comedy, Tech, Food)...", "Call to Action (जैसे: DM for Collabs)...", "यहाँ लिखें या माइक से बोलें...", "नाम (Name)", "Owner Custom HTML / <script> / <style> कोड यहाँ डालें (वैकल्पिक)...", "Users के लिए नया HTML कार्ड / CSS / JS कोड यहाँ डालें...", "System Code Patch (HTML / <style> / <script>) डालें — रन करते ही सामने दिखेगा...", "अपनी स्टोरी के लिए कुछ लिखें...", "अपनी भाषा में पूछें (जैसे: payout kaise kare?)..."],
+      "en-US": ["Feed", "Reels", "Chat", "AI Tools", "Ads", "Payouts", "Shop", "Analytics", "Admin", "Login", "AI Guide", "Ask AI", "Banner Controls", "Customize", "Change", "Front", "Back", "Delete", "Done", "Zoom:", "Size:", "Selfie", "Cam", "Delete Photo", "Edit Profile", "Promote Ad", "Follow", "Following", "Subscribe", "Subscribed", "Followers", "Subscribers", "Earned", "Share VIRAL BOOK Link:", "Copy Link", "+ Add Story", "Post", "Reel / Video", "Live Video", "Poll", "Product / Meesho", "Photo ready", "Live Camera & Settings", "Mic", "Start Camera", "Record Clip", "Take Photo", "Stop", "Back Camera Video", "Front Camera Video", "Camera Photo", "Delete Video", "Choose Photo", "Front Cam", "Back Cam", "Choose Video", "Publish Post", "Creator Analytics", "7 Days", "30 Days", "All Time", "Total Revenue", "Total Views", "Engagement", "Ad Boost ROI", "Back to Feed", "Likes", "Views", "Boost ($10)", "Send Tip ($5)", "Ad Manager & Boost Studio", "Total Ad Spend", "Platform Revenue", "Create & Boost Ad", "Launch Sponsored Ad ($)", "Payouts & Bank Withdrawal", "Creator Balance", "Pending Payouts", "Creator Monetization & Payout Guidelines", "Monetization ON", "Monetization PAUSED", "Per Like", "Per Follow", "Per Subscribe", "Owner Fee", "Min Withdraw", "Creator KYC & OTP Verification", "Pending KYC", "Upload KYC Photo", "Send OTP (SMS/Email)", "Verify & Submit KYC", "Bank Account & UPI Details", "Verified", "Save / Update Bank Account", "Withdraw or Send USD ($)", "Withdraw / Send USD ($)", "Payout & Revenue Ledger", "Shop & Affiliate Commission", "Add Product to Store", "All Products", "Own Store", "Buy / Link", "Order WA", "Share", "Remove", "VIRAL BOOK Reels", "▲ Prev", "▼ Next", "+ New Reel", "Creator Chat & DM", "Global Creators Room", "Send", "AI Creator Studio", "Download WAV", "Download PNG", "Use in Post", "Copy Script", "Owner Control Center", "Creator Blog & Earning Guides", "Read all 12 guides", "About Us", "Contact Us", "Privacy Policy", "Terms & Conditions", "Creator Guides", "Close", "Save Profile", "Gallery", "Publish Story", "Ask", "Mic Speak", "Explain Page", "Check Update", "Install App", "Download Backup", "Reset Data", "Settings & Privacy", "Dark Mode", "Night Mode", "Light Mode", "1. Upload only original Reels, posts, and videos (AI fake/spam posts are blocked). 2. Every real Like, Follow, and Subscribe adds USD ($) directly to your Creator Wallet. 3. KYC + OTP verification and minimum balance are required for payouts.", "Write a comment...", "Write a message...", "Product name (e.g. Wireless Mic)", "Search anything (Payout, Ads, Voice, Post...)", "Share something with the world on VIRALBOOK... (Earn $ per view)", "Write your script here...", "Enter topic (e.g. Mumbai Food, Tech Tips)...", "Language changed: ", "AI voice, viral caption, and poster generator — right in your browser", "1. AI Voice Studio (Text-to-Speech)", "Hello friends! Start your creator journey on VIRALBOOK today and earn USD on every post.", "Speak with AI", "Set Server URL", "Run on Render/Railway or local:", "and paste its URL below (e.g.", "Save URL", "Photo:", "Audio:", "1. Run AI Chat", "2. Live Stream", "3. Ask with Memory", "4. Analyze Photo/Audio", "5. Generate Image", "6. JSON Script Card", "7. Ask Google Search", "8. App Function / Theme", "9. Run Cloud Agent", "10. Start Background Task", "Gemini Server response will appear here...", "Caption Translation Test", "Connect with friends through posts and videos.", "Hello! How is your day today?", "Check out my new video!", "Share happiness with friends.", "Translation:", "Translation will appear here.", "Sell Meesho, Amazon, or your own products and earn commission on every sale", "Full control in your hands — monetization, AI/fake video detection, and moderation", "Owner-only access • Hidden from normal users", "API Keys stay secure on the server", "Local Secure Mode (live sync when server URL is set)", "Start · Stop · Status (Owner only)", "Maximum 13 users allowed • Owner can instantly block or restore any user.", "✅ Owner-only Admin rights and Server control", "✅ Normal users cannot see the Admin Panel", "✅ Server API Keys kept only in", "securely", "✅ Users cannot stop the server or change settings", "Creator Payout Guidelines (shown to users on Payouts page)", "Google AdSense Publisher ID (enter after approval)", "All Users Biodata", "Run separate live updates for Owner, Users, and the entire System", "1. 👑 Owner App Update (Only for me)", "2. 👥 Users Update (For all users)", "3. ⚙️ System Core Update (Entire system)", "Owner only — 3D logo, button styles, and page controls", "3D Logo Upload (Change custom logo)", "Button Shape", "Save Likes, Comments, Followers & Wallet in the cloud", "Backend Security Server URL (when connected)", "Note: Browser local security is active. Add your Cloud server URL here for real IP/SMS/Cloud Firewall.", "AI Security Report", "System ready. Tap \"Run Security Scan\" or \"AI Security Report\" to inspect logs and security status.", "Display (Dark/Night/Light), privacy, AI tools, and AI voice settings", "Display & Accessibility (Dark / Night Mode)", "Privacy & Audience Controls", "12 original guides — Reels growth, affiliate, AI tools, and AdSense tips", "Select your account or enter PIN to protect Owner Admin & Bank Payouts (Default PIN:", "Hello! I am the VIRALBOOK AI Assistant. Tap the mic or type below to ask anything in your language.", "🏷️ Add tags (e.g. #viralbook, #tech, #creator)", "Or paste video / YouTube link (MP4, WebM, YouTube)...", "AI voice script for video (optional)...", "Option 1 (e.g. Yes)", "Option 2 (e.g. No)", "Price (e.g. ₹499)", "Enter product or ad name...", "Enter video topic...", "Your niche (e.g. Comedy, Tech, Food)...", "Call to Action (e.g. DM for Collabs)...", "Type here or speak with mic...", "Name", "Paste Owner custom HTML/CSS/JS here (optional)...", "Paste new HTML/CSS/JS card for users here...", "Paste System Code Patch (HTML/CSS/JS)...", "Write something for your story...", "Ask in your language (e.g. how to withdraw?)..."],
       "en-IN": ["Feed", "Reels", "Chat", "AI Tools", "Ads", "Payouts", "Shop", "Analytics", "Admin", "Login", "AI Guide", "Ask AI", "Banner Controls", "Customize", "Change", "Front", "Back", "Delete", "Done", "Zoom:", "Size:", "Selfie", "Cam", "Delete Photo", "Edit Profile", "Promote Ad", "Follow", "Following", "Subscribe", "Subscribed", "Followers", "Subscribers", "Earned", "Share VIRAL BOOK Link:", "Copy Link", "+ Add Story", "Post", "Reel / Video", "Live Video", "Poll", "Product / Meesho", "Photo ready", "Live Camera & Settings", "Mic", "Start Camera", "Record Clip", "Take Photo", "Stop", "Back Camera Video", "Front Camera Video", "Camera Photo", "Delete Video", "Choose Photo", "Front Cam", "Back Cam", "Choose Video", "Post karein", "Creator Analytics", "7 Days", "30 Days", "All Time", "Kul Kamai", "Total Views", "Engagement", "Ad Boost ROI", "Back to Feed", "Likes", "Views", "Boost ($10)", "Send Tip ($5)", "Ad Manager & Boost Studio", "Total Ad Spend", "Platform Revenue", "Create & Boost Ad", "Launch Ad ($)", "Payouts & Bank Withdrawal", "Creator Balance", "Pending Payouts", "Creator Earning Guidelines", "Monetization ON", "Monetization PAUSED", "Per Like", "Per Follow", "Per Subscribe", "Owner Fee", "Min Withdraw", "KYC & OTP Verification", "Pending KYC", "Upload KYC Photo", "Send OTP", "Verify KYC", "Bank & UPI Details", "Verified", "Save Bank Account", "Withdraw USD ($)", "Withdraw USD ($)", "Payout Ledger", "Shop & Affiliate", "Add Product", "All Products", "Own Store", "Buy / Link", "Order WA", "Share", "Remove", "VIRAL BOOK Reels", "▲ Prev", "▼ Next", "+ New Reel", "Creator Chat & DM", "Global Creators Room", "Send", "AI Creator Studio", "Download WAV", "Download PNG", "Use in Post", "Copy Script", "Owner Control Center", "Creator Guides", "Read all 12 guides", "About Us", "Contact Us", "Privacy Policy", "Terms & Conditions", "Creator Guides", "Close", "Save Profile", "Gallery", "Publish Story", "Ask", "Mic Speak", "Explain Page", "Check Update", "Install App", "Download Backup", "Reset Data", "Settings & Privacy", "Dark Mode", "Night Mode", "Light Mode", "1. Sirf original Reels, posts aur videos upload karein (AI Fake/Spam block honge). 2. Har real Like, Follow aur Subscribe par dollar ($) Creator Wallet mein judenge. 3. Payout ke liye KYC + OTP aur minimum balance zaroori hai.", "Comment likhein...", "Message likhein...", "Product name (e.g. Wireless Mic)", "Search karein (Payout, Ads, Voice, Post...)", "VIRALBOOK par share karein... (Har view par $ kamayein)", "Yahan apni script likhein...", "Topic likhein (Mumbai Food, Tech Tips)...", "Language change ho gayi: ", "AI voice, viral caption aur poster generator — seedhe browser mein", "1. AI Voice Studio (Bolne wala AI)", "Namaste dosto! VIRALBOOK par aaj apni creator journey shuru karein aur har post par dollar kamayein.", "AI se bolwayein", "Server URL set karein", "Render/Railway ya local par", "chalu karke uska URL neeche daalein (e.g.", "URL save karein", "Photo chunein:", "Audio chunein:", "1. AI Chat chalayein", "2. Live jawab payein", "3. Pichli baat jodein", "4. Photo/Audio check", "5. Image banayein", "6. JSON Script Card", "7. Google Search", "8. Function / Theme", "9. Cloud Agent chalayein", "10. Background task", "Yahan Gemini Server ka jawab dikhega...", "Caption Translation Test", "Apni posts aur videos se friends se connect karein.", "Namaste! Aaj aapka din kaisa hai?", "Mera naya video zaroor dekhein!", "Friends ke saath khushiyan baantein.", "Translation:", "Yahan translation dikhega.", "Meesho, Amazon ya apne products bechein aur har sale par commission kamayein", "Poora control aapke haath mein — monetization, AI/Fake detection aur moderation", "Sirf Owner access • Normal users ko yeh panel nahi dikhta", "API Keys server par safe rehti hain", "Local Secure Mode (server URL se live sync)", "Start · Stop · Status (Sirf Owner)", "Maximum 13 users allowed • Owner kisi bhi user ko turant Block ya Restore kar sakta hai.", "✅ Sirf Owner ko Admin aur Server control", "✅ Normal user ko Admin Panel nahi dikhega", "✅ Server API Keys sirf", "mein safe", "✅ Users server band ya setting change nahi kar sakte", "Creator Payout Guidelines (Payouts page par dikhegi)", "Google AdSense Publisher ID (approval ke baad daalein)", "All Users Biodata", "Owner, Users aur poore System ke liye alag live updates", "1. 👑 Owner App Update (Sirf mere liye)", "2. 👥 Users Update (Sabhi users ke liye)", "3. ⚙️ System Core Update (Poore system ke liye)", "Sirf Owner ke liye — 3D logo, button style aur page control", "3D Logo Upload (Logo badlein)", "Button Shape", "Likes, Comments, Followers & Wallet cloud mein save karein", "Backend Security Server URL", "Note: Abhi browser local security active hai. Real firewall ke liye server URL jodein.", "AI Security Report", "System ready hai. Security check karne ke liye button dabayein.", "Display, privacy, AI tools aur AI voice settings", "Display & Accessibility", "Privacy & Audience Controls", "12 original guides — Reels growth, affiliate, AI tools aur AdSense tips", "Owner Admin aur Payouts ke liye account chunein ya PIN daalein (Default PIN:", "Namaste! Main VIRALBOOK AI Assistant hoon. Mic dabayein ya neeche likhkar poochein.", "🏷️ Tags jodein (#viralbook, #tech)", "Ya video / YouTube link paste karein...", "Video ke liye AI voice script (optional)...", "Option 1 (Yes)", "Option 2 (No)", "Price (₹499)", "Product ya ad ka naam likhein...", "Video ka topic likhein...", "Aapka niche (Comedy, Tech)...", "CTA (DM for Collabs)...", "Yahan likhein ya mic se bolein...", "Naam (Name)", "Owner custom HTML/CSS/JS yahan daalein...", "Users ke liye code yahan daalein...", "System code patch yahan daalein...", "Apni story ke liye kuch likhein...", "Apni bhasha mein poochein (payout kaise kare?)..."],
       "mr-IN": ["फीड", "रील्स", "चॅट", "AI टूल", "जाहिरात", "पेआउट", "शॉप", "विश्लेषण", "अॅडमिन", "लॉगिन", "AI गाईड", "AI ला विचारा", "बॅनर कंट्रोल", "कस्टमाइझ", "बदला", "फ्रंट", "बॅक", "हटवा", "पूर्ण", "झूम:", "आकार:", "सेल्फी", "कॅमेरा", "फोटो हटवा", "प्रोफाइल एडिट", "प्रमोट करा", "फॉलो", "फॉलोइंग", "सबस्क्राईब", "सबस्क्राईब्ड", "फॉलोअर्स", "सबस्क्रायबर्स", "कमाई", "VIRAL BOOK लिंक शेअर करा:", "लिंक कॉपी", "+ स्टोरी जोडा", "पोस्ट", "रील / व्हिडिओ", "लाइव्ह व्हिडिओ", "पोल", "प्रोडक्ट / मीशो", "फोटो तयार आहे", "लाइव्ह कॅमेरा व सेटिंग्ज", "माईक", "कॅमेरा सुरू", "रेकॉर्ड करा", "फोटो काढा", "थांबवा", "बॅक कॅमेरा व्हिडिओ", "फ्रंट कॅमेरा व्हिडिओ", "कॅमेरा फोटो", "व्हिडिओ हटवा", "फोटो निवडा", "फ्रंट कॅम", "बॅक कॅम", "व्हिडिओ निवडा", "पोस्ट करा", "क्रिएटर विश्लेषण", "7 दिवस", "30 दिवस", "सर्व काळ", "एकूण कमाई", "एकूण व्ह्यूज", "सहभाग", "जाहिरात ROI", "फीडवर परत जा", "लाईक्स", "व्ह्यूज", "बूस्ट ($10)", "टिप पाठवा ($5)", "जाहिरात व बूस्ट स्टुडिओ", "एकूण जाहिरात खर्च", "प्लॅटफॉर्म कमाई", "जाहिरात बनवा", "जाहिरात सुरू करा ($)", "पेआउट आणि बँक निकासी", "क्रिएटर शिल्लक", "प्रलंबित पेआउट", "क्रिएटर कमाई मार्गदर्शक सूचना", "मोनेटायझेशन चालू", "मोनेटायझेशन बंद", "प्रत्येक लाईक", "प्रत्येक फॉलो", "प्रत्येक सबस्क्राईब", "ओनर शुल्क", "किमान निकासी", "क्रिएटर KYC आणि OTP पडताळणी", "KYC प्रलंबित", "KYC फोटो अपलोड", "OTP पाठवा", "KYC तपासा आणि सबमिट करा", "बँक खाते व UPI तपशील", "सत्यापित", "बँक खाते जतन करा", "USD ($) काढा किंवा पाठवा", "USD ($) काढा / पाठवा", "पेआउट व कमाई नोंद", "शॉप व एफिलिएट कमिशन", "स्टोअरमध्ये प्रोडक्ट जोडा", "सर्व प्रोडक्ट", "स्वतःचे स्टोअर", "खरेदी / लिंक", "WA ऑर्डर", "शेअर", "काढा", "VIRAL BOOK रील्स", "▲ मागे", "▼ पुढे", "+ नवीन रील", "क्रिएटर चॅट व DM", "ग्लोबल क्रिएटर्स रूम", "पाठवा", "AI क्रिएटर स्टुडिओ", "WAV डाउनलोड", "PNG डाउनलोड", "पोस्टमध्ये वापरा", "स्क्रिप्ट कॉपी", "ओनर कंट्रोल सेंटर", "क्रिएटर ब्लॉग आणि कमाई गाईड्स", "सर्व 12 गाईड्स वाचा", "आमच्याबद्दल", "संपर्क साधा", "गोपनीयता धोरण", "अटी व शर्ती", "क्रिएटर गाईड्स", "बंद करा", "प्रोफाइल जतन करा", "गॅलरी", "स्टोरी प्रसिद्ध करा", "विचारा", "माईक बोला", "पेज समजावून सांगा", "अपडेट तपासा", "अॅप इंस्टॉल", "बॅकअप डाउनलोड", "डेटा रीसेट", "सेटिंग्ज व गोपनीयता", "डार्क मोड", "नाईट मोड", "लाईट मोड", "1. फक्त मूळ Reels, पोस्ट आणि व्हिडिओ अपलोड करा (AI Fake/Spam ब्लॉक होतील). 2. प्रत्येक खऱ्या Like, Follow आणि Subscribe वर डॉलर ($) थेट Creator Wallet मध्ये जमा होतील. 3. Payout साठी KYC + OTP आणि किमान शिल्लक आवश्यक आहे.", "कमेंट लिहा...", "मेसेज लिहा...", "प्रोडक्टचे नाव (उदा. Wireless Mic)", "काहीही शोधा (Payout, Ads, Voice, Post...)", "VIRALBOOK वर शेअर करा... (प्रत्येक व्ह्यूवर डॉलर कमवा)", "येथे स्क्रिप्ट लिहा...", "विषय लिहा (Mumbai Food, Tech Tips)...", "भाषा बदलली: ", "AI व्हॉइस, व्हायरल कॅप्शन आणि पोस्टर जनरेटर — थेट ब्राउझरमध्ये", "1. AI Voice Studio (बोलणारा AI)", "नमस्कार मित्रांनो! VIRALBOOK वर आज तुमचा क्रिएटर प्रवास सुरू करा आणि प्रत्येक पोस्टवर डॉलर कमवा.", "AI कडून बोलवा", "Server URL सेट करा", "Render/Railway किंवा लोकलवर", "सुरू करून त्याचा URL खाली टाका (उदा.", "URL जतन करा", "फोटो निवडा:", "ऑडिओ निवडा:", "1. AI चॅट चालवा", "2. लाईव्ह उत्तर", "3. मागील संदर्भ जोडा", "4. फोटो/ऑडिओ तपासा", "5. इमेज बनवा", "6. JSON स्क्रिप्ट कार्ड", "7. Google Search वापरा", "8. थीम / फंक्शन बदला", "9. क्लाउड एजंट चालवा", "10. बॅकग्राउंड काम सुरू", "येथे Gemini Server चे उत्तर दिसेल...", "कॅप्शन भाषांतर चाचणी", "पोस्ट आणि व्हिडिओद्वारे मित्रांशी जोडा.", "नमस्कार! आज तुमचा दिवस कसा आहे?", "माझा नवीन व्हिडिओ नक्की पहा!", "मित्रांसोबत आनंद वाटून घ्या.", "भाषांतर:", "येथे भाषांतर दिसेल.", "Meesho, Amazon किंवा स्वतःचे प्रोडक्ट विका आणि कमिशन कमवा", "संपूर्ण नियंत्रण तुमच्या हातात — मोनेटायझेशन आणि सुरक्षा", "फक्त Owner अधिकार • सामान्य युझर्सना दिसणार नाही", "API Keys सर्व्हरवर सुरक्षित राहतात", "Local Secure Mode (सर्व्हर URL जोडल्यावर सिंक)", "Start · Stop · Status (फक्त Owner)", "कमाल 13 युझर्स • Owner कधीही युझर ब्लॉक करू शकतो.", "✅ फक्त Owner ला Admin व सर्व्हर नियंत्रण", "✅ सामान्य युझरला Admin Panel दिसणार नाही", "✅ सर्व्हर API Keys फक्त", "मध्ये सुरक्षित", "✅ युझर्स सर्व्हर बंद करू शकत नाहीत", "Creator Payout Guidelines (Payouts पेजवर दिसेल)", "Google AdSense Publisher ID (मंजुरीनंतर टाका)", "सर्व युझर्स बायोडाटा", "Owner, Users आणि संपूर्ण System साठी वेगळे अपडेट्स", "1. 👑 Owner App Update (फक्त माझ्यासाठी)", "2. 👥 Users Update (सर्व युझर्ससाठी)", "3. ⚙️ System Core Update (संपूर्ण सिस्टीमसाठी)", "फक्त Owner साठी — 3D लोगो आणि बटण स्टाइल", "3D Logo Upload (लोगो बदला)", "बटणाचा आकार", "Likes, Comments व Wallet क्लाउडमध्ये जतन करा", "Backend Security Server URL", "टीप: सध्या ब्राउझर लोकल सुरक्षा सुरू आहे.", "AI सुरक्षा अहवाल", "सिस्टम तयार आहे. सुरक्षा तपासण्यासाठी स्कॅन करा.", "डिस्प्ले, गोपनीयता, AI टूल्स आणि व्हॉइस सेटिंग्ज", "Display & Accessibility", "गोपनीयता नियंत्रण", "12 मूळ गाईड्स — Reels वाढ, एफिलिएट आणि AdSense टिप्स", "Owner Admin साठी PIN टाका (Default PIN:", "नमस्कार! मी VIRALBOOK AI Assistant आहे. माईक दाबा किंवा खाली लिहा.", "🏷️ Tags जोडा (#viralbook, #tech)", "किंवा व्हिडिओ / YouTube लिंक पेस्ट करा...", "व्हिडिओसाठी AI व्हॉइस स्क्रिप्ट...", "पर्याय 1 (उदा. होय)", "पर्याय 2 (उदा. नाही)", "किंमत (₹499)", "प्रोडक्ट किंवा जाहिरातीचे नाव...", "व्हिडिओचा विषय लिहा...", "तुमचे Niche (Comedy, Tech)...", "Call to Action (DM for Collabs)...", "येथे लिहा किंवा माईक बोला...", "नाव (Name)", "Owner कोड येथे टाका...", "Users साठी कोड येथे टाका...", "System कोड पॅच येथे टाका...", "तुमच्या स्टोरीसाठी काहीतरी लिहा...", "तुमच्या भाषेत विचारा..."],
       "gu-IN": ["ફીડ", "રીલ્સ", "ચેટ", "AI ટૂલ", "જાહેરાત", "પેઆઉટ", "શોપ", "આંકડા", "એડમિન", "લૉગિન", "AI ગાઈડ", "AI ને પૂછો", "બેનર કંટ્રોલ", "કસ્ટમાઇઝ", "બદલો", "ફ્રન્ટ", "બેક", "કાઢી નાખો", "પૂર્ણ", "ઝૂમ:", "સાઈઝ:", "સેલ્ફી", "કેમેરા", "ફોટો કાઢો", "પ્રોફાઇલ એડિટ", "પ્રમોટ કરો", "ફોલો", "ફોલોઈંગ", "સબ્સ્ક્રાઇબ", "સબ્સ્ક્રાઇબ્ડ", "ફોલોઅર્સ", "સબ્સ્ક્રાઇબર્સ", "કમાણી", "VIRAL BOOK લિંક શેર કરો:", "લિંક કૉપી", "+ સ્ટોરી ઉમેરો", "પોસ્ટ", "રીલ / વીડિયો", "લાઇવ વીડિયો", "પોલ", "પ્રોડક્ટ / મીશો", "ફોટો તૈયાર છે", "લાઇવ કેમેરા સેટિંગ્સ", "માઈક", "કેમેરા શરૂ", "રેકોર્ડ કરો", "ફોટો લો", "રોકો", "બેક કેમેરા વીડિયો", "ફ્રન્ટ કેમેરા વીડિયો", "કેમેરા ફોટો", "વીડિયો કાઢો", "ફોટો પસંદ કરો", "ફ્રન્ટ કેમ", "બેક કેમ", "વીડિયો પસંદ કરો", "પોસ્ટ કરો", "ક્રિએટર આંકડા", "7 દિવસ", "30 દિવસ", "બધો સમય", "કુલ કમાણી", "કુલ વ્યૂઝ", "સહભાગિતા", "જાહેરાત ROI", "ફીડ પર પાછા", "લાઇક્સ", "વ્યૂઝ", "બૂસ્ટ ($10)", "ટિપ મોકલો ($5)", "જાહેરાત અને બૂસ્ટ સ્ટુડિયો", "કુલ જાહેરાત ખર્ચ", "પ્લેટફોર્મ આવક", "જાહેરાત બનાવો", "જાહેરાત શરૂ કરો ($)", "પેઆઉટ અને બેંક ઉપાડ", "ક્રિએટર બેલેન્સ", "બાકી પેઆઉટ", "ક્રિએટર કમાણી માર્ગદર્શિકા", "મોનેટાઈઝેશન ચાલુ", "મોનેટાઈઝેશન બંધ", "દરેક લાઇક", "દરેક ફોલો", "દરેક સબ્સ્ક્રાઇબ", "ઓનર ફી", "ઓછામાં ઓછો ઉપાડ", "ક્રિએટર KYC અને OTP ચકાસણી", "KYC બાકી", "KYC ફોટો અપલોડ", "OTP મોકલો", "KYC ચકાસો અને સબમિટ કરો", "બેંક ખાતું અને UPI વિગતો", "ચકાસાયેલ", "બેંક ખાતું સાચવો", "USD ($) ઉપાડો અથવા મોકલો", "USD ($) ઉપાડો / મોકલો", "પેઆઉટ અને આવક ખાતાવહી", "શોપ અને એફિલિએટ કમિશન", "સ્ટોરમાં પ્રોડક્ટ ઉમેરો", "બધા પ્રોડક્ટ", "પોતાનો સ્ટોર", "ખરીદો / લિંક", "WA ઓર્ડર", "શેર", "દૂર કરો", "VIRAL BOOK રીલ્સ", "▲ પાછળ", "▼ આગળ", "+ નવી રીલ", "ક્રિએટર ચેટ અને DM", "ગ્લોબલ ક્રિએટર્સ રૂમ", "મોકલો", "AI ક્રિએટર સ્ટુડિયો", "WAV ડાઉનલોડ", "PNG ડાઉનલોડ", "પોસ્ટમાં વાપરો", "સ્ક્રિપ્ટ કૉપી", "ઓનર કંટ્રોલ સેન્ટર", "ક્રિએટર બ્લોગ અને કમાણી ગાઈડ્સ", "બધી 12 ગાઈડ્સ વાંચો", "અમારા વિશે", "સંપર્ક કરો", "પ્રાઈવસી પોલિસી", "નિયમો અને શરતો", "ક્રિએટર ગાઈડ્સ", "બંધ કરો", "પ્રોફાઇલ સાચવો", "ગેલેરી", "સ્ટોરી પ્રકાશિત કરો", "પૂછો", "માઈક બોલો", "પેજ સમજાવો", "અપડેટ તપાસો", "એપ ઇન્સ્ટોલ", "બેકઅપ ડાઉનલોડ", "ડેટા રીસેટ", "સેટિંગ્સ અને પ્રાઈવસી", "ડાર્ક મોડ", "નાઇટ મોડ", "લાઈટ મોડ", "1. ફક્ત ઓરિજિનલ Reels, પોસ્ટ અને વીડિયો અપલોડ કરો (AI Fake/Spam બ્લોક થશે). 2. દરેક સાચા Like, Follow અને Subscribe પર ડોલર ($) સીધા Creator Wallet માં જમા થશે. 3. Payout માટે KYC + OTP અને ન્યૂનતમ બેલેન્સ જરૂરી છે.", "કમેન્ટ લખો...", "મેસેજ લખો...", "પ્રોડક્ટનું નામ (જેમ કે: Wireless Mic)", "કંઈપણ શોધો (Payout, Ads, Voice, Post...)", "VIRALBOOK પર શેર કરો... (દરેક વ્યૂ પર ડોલર કમાઓ)", "અહીં સ્ક્રિપ્ટ લખો...", "વિષય લખો (Mumbai Food, Tech Tips)...", "ભાષા બદલાઈ ગઈ: ", "AI વોઇસ, વાયરલ કેપ્શન અને પોસ્ટર જનરેટર — સીધું બ્રાઉઝરમાં", "1. AI Voice Studio (બોલતો AI)", "નમસ્તે મિત્રો! VIRALBOOK પર આજે તમારી ક્રિએટર સફર શરૂ કરો અને દરેક પોસ્ટ પર ડોલર કમાઓ.", "AI થી બોલાવો", "Server URL સેટ કરો", "Render/Railway અથવા લોકલ પર", "ચાલુ કરીને તેનો URL નીચે નાખો (ઉદા.", "URL સાચવો", "ફોટો પસંદ કરો:", "ઓડિયો પસંદ કરો:", "1. AI ચેટ ચલાવો", "2. લાઇવ જવાબ", "3. પાછલી વાત ઉમેરો", "4. ફોટો/ઓડિયો ચકાસો", "5. ઇમેજ બનાવો", "6. JSON સ્ક્રિપ્ટ કાર્ડ", "7. Google Search પૂછો", "8. ફંક્શન / થીમ બદલો", "9. ક્લાઉડ એજન્ટ ચલાવો", "10. બેકગ્રાઉન્ડ કામ", "અહીં Gemini Server નો જવાબ દેખાશે...", "કેપ્શન અનુવાદ ટેસ્ટ", "પોસ્ટ અને વીડિયો દ્વારા મિત્રો સાથે જોડાઓ.", "નમસ્તે! આજે તમારો દિવસ કેવો છે?", "મારો નવો વીડિયો જરૂર જુઓ!", "મિત્રો સાથે ખુશીઓ વહેંચો.", "અનુવાદ:", "અહીં અનુવાદ દેખાશે.", "Meesho, Amazon અથવા પોતાના પ્રોડક્ટ વેચો અને કમિશન કમાઓ", "સંપૂર્ણ કંટ્રોલ તમારા હાથમાં — મોનેટાઈઝેશન અને સુરક્ષા", "ફક્ત Owner અધિકાર • સામાન્ય યુઝર્સને દેખાતું નથી", "API Keys સર્વર પર સુરક્ષિત રહે છે", "Local Secure Mode (સર્વર URL ઉમેરતા લાઇવ સિંક)", "Start · Stop · Status (ફક્ત Owner)", "મહત્તમ 13 યુઝર્સ • Owner તરત બ્લોક/ચાલુ કરી શકે છે.", "✅ ફક્ત Owner ને Admin અને સર્વર કંટ્રોલ", "✅ સામાન્ય યુઝરને Admin Panel દેખાશે નહીં", "✅ સર્વર API Keys ફક્ત", "માં સુરક્ષિત", "✅ યુઝર્સ સર્વર બંધ કે સેટિંગ બદલી શકતા નથી", "Creator Payout Guidelines (Payouts પેજ પર દેખાશે)", "Google AdSense Publisher ID (મંજૂરી પછી નાખો)", "બધા યુઝર્સ બાયોડેટા", "Owner, Users અને System માટે અલગ લાઇવ અપડેટ્સ", "1. 👑 Owner App Update (ફક્ત મારા માટે)", "2. 👥 Users Update (બધા યુઝર્સ માટે)", "3. ⚙️ System Core Update (સમગ્ર સિસ્ટમ માટે)", "ફક્ત Owner માટે — 3D લોગો અને બટન સ્ટાઇલ", "3D Logo Upload (લોગો બદલો)", "બટનનો આકાર", "Likes, Comments અને Wallet ક્લાઉડમાં સાચવો", "Backend Security Server URL", "નોંધ: હાલમાં બ્રાઉઝર લોકલ સુરક્ષા ચાલુ છે.", "AI સુરક્ષા રિપોર્ટ", "સિસ્ટમ તૈયાર છે. સુરક્ષા તપાસવા સ્કેન કરો.", "ડિસ્પ્લે, પ્રાઈવસી, AI ટૂલ્સ અને વોઇસ સેટિંગ્સ", "Display & Accessibility", "પ્રાઈવસી કંટ્રોલ", "12 ઓરિજિનલ ગાઈડ્સ — Reels ગ્રોથ અને AdSense ટિપ્સ", "Owner Admin માટે PIN નાખો (Default PIN:", "નમસ્તે! હું VIRALBOOK AI Assistant છું. માઈક દબાવો અથવા નીચે લખો.", "🏷️ Tags ઉમેરો (#viralbook, #tech)", "અથવા વીડિયો / YouTube લિંક પેસ્ટ કરો...", "વીડિયો માટે AI વોઇસ સ્ક્રિપ્ટ...", "વિકલ્પ 1 (જેમ કે: હા)", "વિકલ્પ 2 (જેમ કે: ના)", "કિંમત (₹499)", "પ્રોડક્ટ અથવા જાહેરાતનું નામ...", "વીડિયોનો વિષય લખો...", "તમારું Niche (Comedy, Tech)...", "Call to Action (DM for Collabs)...", "અહીં લખો અથવા માઈક બોલો...", "નામ (Name)", "Owner કોડ અહીં નાખો...", "Users માટે કોડ અહીં નાખો...", "System કોડ પેચ અહીં નાખો...", "તમારી સ્ટોરી માટે કંઈક લખો...", "તમારી ભાષામાં પૂછો..."],
@@ -7794,7 +7802,15 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
         return;
       }
       const endpoint = supabaseCfg.url + '/rest/v1/viralbook_state';
-      const headers = { apikey: supabaseCfg.key, Authorization: 'Bearer ' + supabaseCfg.key, 'Content-Type': 'application/json' };
+      const headers = { apikey: supabaseCfg.key, Authorization: 'Bearer ' + (function () {
+                try {
+                  var s1 = JSON.parse(localStorage.getItem('vb_sb_session_v1') || 'null');
+                  if (s1 && s1.access_token) return s1.access_token;
+                  var s2 = JSON.parse(localStorage.getItem('vb_email_otp_session_v1') || 'null');
+                  if (s2 && s2.access_token) return s2.access_token;
+                } catch (_) {}
+                return supabaseCfg.key;
+              })(), 'Content-Type': 'application/json' };
       try {
         if (mode === 'push') {
           const coverUrl = localStorage.getItem('viralbook_cover_url_v1') || '';
@@ -7933,7 +7949,7 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
       { id: 9, tag: 'Story Strategy', title: 'Royal Stories का सही इस्तेमाल करके व्यूज़ दोगुने करें', body: 'हर नई Reel या प्रोडक्ट पोस्ट डालने के तुरंत बाद उसका एक छोटा टीज़र अपनी Story में लगाएं।' },
       { id: 10, tag: 'Creator Chat', title: 'Creator Chat & DM से नए ग्राहकों और कोलैब को जोड़ें', body: 'कमेंट और मैसेज का समय पर जवाब दें और दूसरे क्रिएटर्स के साथ कोलैब करके रीच बढ़ाएं।' },
       { id: 11, tag: 'Promotion', title: 'बिना पैसे खर्च किए पहले 100 एक्टिव यूज़र्स कैसे लाएं', body: 'आसपास के 10–15 लोकल दुकानदारों और नए क्रिएटर्स को फ्री प्रमोशन देकर ऐप पर बुलाएं और रोज़ सोशल मीडिया पर लिंक शेयर करें।' },
-      { id: 12, tag: 'Live Updates', title: 'Owner Panel से नए बैनर और बटन अपडेट करने का आसान तरीका', body: 'छोटे बदलाव के लिए Quick Presets इस्तेमाल करें; बड़े सभी-यूज़र अपडेट्स के लिए server.js या नई index.html Netlify Drop पर अपलोड करें।' }
+      { id: 12, tag: 'Live Updates', title: 'Owner Panel से नए बैनर और बटन अपडेट करने का आसान तरीका', body: 'छोटे बदलाव के लिए Quick Presets इस्तेमाल करें; बड़े सभी-यूज़र अपडेट्स के लिए server.js या नई index.html GitHub Pages पर अपलोड करें।' }
     ];
 
     function renderCreatorGuidesPreview() {
@@ -16483,6 +16499,546 @@ window.vbTogglePostShareRow = function (postId) {
     document.addEventListener('DOMContentLoaded', function () { setTimeout(bootAll, 900); });
   } else {
     setTimeout(bootAll, 900);
+  }
+})();
+</script>
+
+
+<script id="vbCloudAllInOneSync">
+(function () {
+  if (window.__vbCloudAllInOneLoaded) return;
+  window.__vbCloudAllInOneLoaded = true;
+
+  var OWNER_UID = '6b59fac2-72ff-4e30-bad7-1053a8ee809c';
+  var SB_URL_DEFAULT = 'https://zhfiluytbzlmviidigbz.supabase.co';
+  var SB_KEY_DEFAULT = 'sb_publishable_NmC4P6NpcSq-WldggJLSbw_8rJQCh_W';
+
+  function getCfg() {
+    if (typeof supabaseCfg !== 'undefined' && supabaseCfg && supabaseCfg.url && supabaseCfg.key) {
+      return { url: String(supabaseCfg.url).replace(/\/+$/, ''), key: String(supabaseCfg.key) };
+    }
+    return { url: SB_URL_DEFAULT, key: SB_KEY_DEFAULT };
+  }
+
+  function getAnySession() {
+    var keys = ['vb_sb_session_v1', 'vb_email_otp_session_v1'];
+    for (var i = 0; i < keys.length; i++) {
+      try {
+        var s = JSON.parse(localStorage.getItem(keys[i]) || 'null');
+        if (s && s.access_token && s.user && s.user.id) return s;
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  function makeHeaders(useAuth, extra) {
+    var cfg = getCfg();
+    var sess = useAuth ? getAnySession() : null;
+    var h = {
+      'apikey': cfg.key,
+      'Authorization': 'Bearer ' + (sess ? sess.access_token : cfg.key),
+      'Content-Type': 'application/json'
+    };
+    if (extra) {
+      for (var k in extra) h[k] = extra[k];
+    }
+    return h;
+  }
+
+  function toast(msg) {
+    if (typeof showAppToast === 'function') showAppToast(msg);
+  }
+
+  function getTargetProfileUid() {
+    var sess = getAnySession();
+    return (sess && sess.user && sess.user.id) ? sess.user.id : OWNER_UID;
+  }
+
+  async function saveProfileMediaField(fieldName, publicUrl) {
+    if (!publicUrl || !/^https?:\/\//i.test(publicUrl)) return false;
+    var sess = getAnySession();
+    if (!sess) {
+      toast('Photo cloud par sabko dikhane ke liye pehle Login karein!');
+      return false;
+    }
+    var cfg = getCfg();
+    var body = {};
+    body[fieldName] = publicUrl;
+    try {
+      var res = await fetch(
+        cfg.url + '/rest/v1/users?id=eq.' + encodeURIComponent(sess.user.id),
+        { method: 'PATCH', headers: makeHeaders(true, { Prefer: 'return=minimal' }), body: JSON.stringify(body) }
+      );
+      if (res.ok) return true;
+      body.id = sess.user.id;
+      var up = await fetch(
+        cfg.url + '/rest/v1/users',
+        { method: 'POST', headers: makeHeaders(true, { Prefer: 'resolution=merge-duplicates,return=minimal' }), body: JSON.stringify(body) }
+      );
+      return up.ok;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function hydrateCloudProfileMedia() {
+    var cfg = getCfg();
+    var targetUid = getTargetProfileUid();
+    try {
+      var res = await fetch(
+        cfg.url + '/rest/v1/users?id=eq.' + encodeURIComponent(targetUid) + '&select=id,display_name,avatar_url,cover_url',
+        { method: 'GET', headers: makeHeaders(false) }
+      );
+      var rows = res.ok ? await res.json() : [];
+      if (!res.ok) {
+        var res2 = await fetch(
+          cfg.url + '/rest/v1/users?id=eq.' + encodeURIComponent(targetUid) + '&select=id,display_name,avatar_url',
+          { method: 'GET', headers: makeHeaders(false) }
+        );
+        rows = res2.ok ? await res2.json() : [];
+      }
+      var row = rows && rows[0];
+      if (!row) return;
+      if (row.avatar_url && /^https?:\/\//i.test(row.avatar_url)) {
+        var pic = document.getElementById('profilePic');
+        if (pic) pic.src = row.avatar_url;
+        try { localStorage.setItem('viralbook_avatar_url_v1', row.avatar_url); } catch (_) {}
+      }
+      if (row.cover_url && /^https?:\/\//i.test(row.cover_url)) {
+        var cover = document.getElementById('coverBg');
+        if (cover) {
+          cover.style.backgroundImage = "url('" + row.cover_url + "')";
+          cover.classList.remove('bg-gradient-to-br');
+        }
+        try { localStorage.setItem('viralbook_cover_url_v1', row.cover_url); } catch (_) {}
+      }
+      if (typeof renderStoriesBar === 'function') {
+        try { renderStoriesBar(); } catch (_) {}
+      }
+    } catch (_) {}
+  }
+
+  async function fetchCount(table, filterQuery) {
+    var cfg = getCfg();
+    try {
+      var res = await fetch(
+        cfg.url + '/rest/v1/' + table + '?' + filterQuery + '&select=created_at',
+        { method: 'GET', headers: makeHeaders(false, { Prefer: 'count=exact', Range: '0-0' }) }
+      );
+      if (!res.ok) return null;
+      var cr = res.headers.get('content-range') || '';
+      var parts = cr.split('/');
+      if (parts.length === 2 && !isNaN(parseInt(parts[1], 10))) {
+        return parseInt(parts[1], 10);
+      }
+      var rows = await res.json();
+      return Array.isArray(rows) ? rows.length : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function hydrateCloudSocialCounts() {
+    var targetUid = getTargetProfileUid();
+    try {
+      var fCount = await fetchCount('follows', 'following_id=eq.' + encodeURIComponent(targetUid));
+      if (fCount !== null && typeof profileStats !== 'undefined') {
+        profileStats.followers = fCount;
+      }
+      var sCount = await fetchCount('subscriptions', 'creator_id=eq.' + encodeURIComponent(targetUid));
+      if (sCount !== null && typeof profileStats !== 'undefined') {
+        profileStats.subscribers = sCount;
+      }
+      if (typeof syncProfileStatsUI === 'function') syncProfileStatsUI();
+      if (typeof vbUpdateProfileEngagementStats === 'function') vbUpdateProfileEngagementStats();
+    } catch (_) {}
+  }
+
+  async function syncProfileRelation(table, idKey, targetId, isNowActive) {
+    var sess = getAnySession();
+    if (!sess) {
+      toast('Server par save karne ke liye pehle Login karein!');
+      return false;
+    }
+    var cfg = getCfg();
+    var userKey = (table === 'follows') ? 'follower_id' : 'user_id';
+    try {
+      if (isNowActive) {
+        var payload = {};
+        payload[userKey] = sess.user.id;
+        payload[idKey] = targetId;
+        var ins = await fetch(cfg.url + '/rest/v1/' + table, {
+          method: 'POST',
+          headers: makeHeaders(true, { Prefer: 'resolution=ignore-duplicates,return=minimal' }),
+          body: JSON.stringify(payload)
+        });
+        return ins.ok;
+      } else {
+        var del = await fetch(
+          cfg.url + '/rest/v1/' + table + '?' + userKey + '=eq.' + encodeURIComponent(sess.user.id) +
+          '&' + idKey + '=eq.' + encodeURIComponent(targetId),
+          { method: 'DELETE', headers: makeHeaders(true) }
+        );
+        return del.ok;
+      }
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function wrapHandlers() {
+    if (typeof window.changeAvatar === 'function' && !window.changeAvatar.__vbWrapped) {
+      var origAvatar = window.changeAvatar;
+      window.changeAvatar = async function (e) {
+        await origAvatar(e);
+        var url = '';
+        try { url = localStorage.getItem('viralbook_avatar_url_v1') || ''; } catch (_) {}
+        if (/^https?:\/\//i.test(url)) {
+          var saved = await saveProfileMediaField('avatar_url', url);
+          if (saved) toast('☁️ Profile photo cloud par save — sab phones par dikhegi! ✓');
+        }
+      };
+      window.changeAvatar.__vbWrapped = true;
+    }
+
+    if (typeof window.changeCover === 'function' && !window.changeCover.__vbWrapped) {
+      var origCover = window.changeCover;
+      window.changeCover = async function (e) {
+        await origCover(e);
+        var url = '';
+        try { url = localStorage.getItem('viralbook_cover_url_v1') || ''; } catch (_) {}
+        if (/^https?:\/\//i.test(url)) {
+          var saved = await saveProfileMediaField('cover_url', url);
+          if (saved) toast('☁️ Banner photo cloud par save — sab phones par dikhegi! ✓');
+        }
+      };
+      window.changeCover.__vbWrapped = true;
+    }
+
+    if (typeof window.toggleProfileFollow === 'function' && !window.toggleProfileFollow.__vbWrapped) {
+      var origFollow = window.toggleProfileFollow;
+      window.toggleProfileFollow = function () {
+        origFollow();
+        if (typeof profileStats !== 'undefined') {
+          syncProfileRelation('follows', 'following_id', OWNER_UID, !!profileStats.isFollowed).then(function (ok) {
+            if (ok) hydrateCloudSocialCounts();
+          });
+        }
+      };
+      window.toggleProfileFollow.__vbWrapped = true;
+    }
+
+    if (typeof window.toggleProfileSubscribe === 'function' && !window.toggleProfileSubscribe.__vbWrapped) {
+      var origSub = window.toggleProfileSubscribe;
+      window.toggleProfileSubscribe = function () {
+        origSub();
+        if (typeof profileStats !== 'undefined') {
+          syncProfileRelation('subscriptions', 'creator_id', OWNER_UID, !!profileStats.isSubscribed).then(function (ok) {
+            if (ok) hydrateCloudSocialCounts();
+          });
+        }
+      };
+      window.toggleProfileSubscribe.__vbWrapped = true;
+    }
+
+    if (typeof window.vbToggleProfileLike === 'function' && !window.vbToggleProfileLike.__vbWrapped) {
+      var origPLike = window.vbToggleProfileLike;
+      window.vbToggleProfileLike = function () {
+        origPLike();
+        var liked = false;
+        try { liked = localStorage.getItem('viralbook_profile_liked_v1') === '1'; } catch (_) {}
+        syncProfileRelation('profile_likes', 'creator_id', OWNER_UID, liked).then(function (ok) {
+          if (ok) hydrateCloudSocialCounts();
+        });
+      };
+      window.vbToggleProfileLike.__vbWrapped = true;
+    }
+  }
+
+  window.vbCloudAllInOne = {
+    hydrateMedia: hydrateCloudProfileMedia,
+    hydrateCounts: hydrateCloudSocialCounts,
+    saveAvatarUrl: function (u) { return saveProfileMediaField('avatar_url', u); },
+    saveCoverUrl: function (u) { return saveProfileMediaField('cover_url', u); }
+  };
+
+  function boot() {
+    wrapHandlers();
+    hydrateCloudProfileMedia();
+    hydrateCloudSocialCounts();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { setTimeout(boot, 500); });
+  } else {
+    setTimeout(boot, 500);
+  }
+})();
+</script>
+
+
+<style id="vbMonetizationPolicyStyles">
+  #vbMonetizationPolicyCard {
+    margin: 0 0 14px 0;
+    padding: 14px;
+    border-radius: 14px;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    background: rgba(15, 23, 42, 0.06);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .dark #vbMonetizationPolicyCard,
+  html.dark #vbMonetizationPolicyCard,
+  body.dark #vbMonetizationPolicyCard {
+    background: rgba(15, 23, 42, 0.72);
+    border-color: rgba(148, 163, 184, 0.28);
+  }
+  .vb-mp-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 9999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: rgba(16, 185, 129, 0.16);
+    color: #059669;
+    margin-bottom: 8px;
+  }
+  .dark .vb-mp-badge,
+  html.dark .vb-mp-badge { color: #34d399; }
+  .vb-mp-bar-bg {
+    width: 100%;
+    height: 8px;
+    border-radius: 9999px;
+    background: rgba(148, 163, 184, 0.25);
+    overflow: hidden;
+    margin-top: 4px;
+  }
+  .vb-mp-bar-fill {
+    height: 100%;
+    border-radius: 9999px;
+    background: linear-gradient(90deg, #0ea5e9, #10b981);
+    transition: width 0.3s ease;
+  }
+  .vb-mp-row {
+    margin-top: 10px;
+  }
+  .vb-mp-row-top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .vb-mp-status {
+    margin-top: 12px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 700;
+    border: 1px solid rgba(245, 158, 11, 0.4);
+    background: rgba(245, 158, 11, 0.12);
+    color: #b45309;
+  }
+  .dark .vb-mp-status,
+  html.dark .vb-mp-status { color: #fbbf24; }
+  .vb-mp-status.vb-mp-eligible {
+    border-color: rgba(16, 185, 129, 0.45);
+    background: rgba(16, 185, 129, 0.14);
+    color: #047857;
+  }
+  .dark .vb-mp-status.vb-mp-eligible,
+  html.dark .vb-mp-status.vb-mp-eligible { color: #34d399; }
+  .vb-mp-policy {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(148, 163, 184, 0.28);
+    font-size: 12px;
+  }
+  .vb-mp-policy ul {
+    margin: 6px 0 0 18px;
+    padding: 0;
+    list-style: disc;
+  }
+  .vb-mp-policy li { margin-bottom: 4px; }
+</style>
+
+<script id="vbMonetizationPolicyGate">
+(function () {
+  if (window.__vbMonetizationPolicyLoaded) return;
+  window.__vbMonetizationPolicyLoaded = true;
+
+  var SUB_TARGET = 1000;
+  var VIEW_TARGET = 1000;
+
+  function getRealSubscribers() {
+    if (typeof profileStats !== 'undefined' && typeof profileStats.subscribers === 'number') {
+      return Math.max(0, Math.floor(profileStats.subscribers));
+    }
+    var el = document.getElementById('profileSubscribersVal');
+    var n = el ? parseInt(String(el.textContent || '0').replace(/[^0-9]/g, ''), 10) : 0;
+    return isNaN(n) ? 0 : Math.max(0, n);
+  }
+
+  function getRealViews() {
+    var total = 0;
+    try {
+      if (typeof posts !== 'undefined' && Array.isArray(posts)) {
+        for (var i = 0; i < posts.length; i++) {
+          var v = parseInt(posts[i] && posts[i].views, 10);
+          if (!isNaN(v) && v > 0) total += v;
+        }
+      }
+    } catch (_) {}
+    return Math.max(0, total);
+  }
+
+  function isMonetizationActiveByOwner() {
+    try {
+      return (typeof adminSettings !== 'undefined' && adminSettings && adminSettings.monetizationOn === true);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function checkEligibility() {
+    var subs = getRealSubscribers();
+    var views = getRealViews();
+    var eligible = (subs >= SUB_TARGET && views >= VIEW_TARGET);
+    var active = eligible && isMonetizationActiveByOwner();
+    return { subs: subs, views: views, eligible: eligible, active: active };
+  }
+
+  function enforceZeroLockBalances() {
+    var st = checkEligibility();
+    if (!st.active) {
+      // Phase-1 / Locked mode: clear any stale fake test balance (like $52 from old localStorage)
+      try {
+        if (typeof balance !== 'undefined' && balance !== 0) balance = 0.00;
+      } catch (_) {}
+      var gw = document.getElementById('globalWalletBal');
+      if (gw) gw.textContent = '0.00';
+      var pe = document.getElementById('profileEarnedVal');
+      if (pe) pe.textContent = '0.00';
+      var pb = document.getElementById('payoutBalanceVal');
+      if (pb) pb.textContent = '$0.00';
+      var pp = document.getElementById('payoutPendingVal');
+      if (pp) pp.textContent = '$0.00';
+      // Sanitize saved local state so stale $52 never returns on reload
+      try {
+        var raw = localStorage.getItem('viralbook_state_v1');
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object' && parsed.balance && parsed.balance > 0) {
+            parsed.balance = 0;
+            parsed.pendingPayouts = 0;
+            localStorage.setItem('viralbook_state_v1', JSON.stringify(parsed));
+          }
+        }
+      } catch (_) {}
+    }
+  }
+
+  function renderPolicyCard() {
+    var view = document.getElementById('view-payouts');
+    if (!view) return;
+    var st = checkEligibility();
+    var subPct = Math.min(100, Math.round((st.subs / SUB_TARGET) * 100));
+    var viewPct = Math.min(100, Math.round((st.views / VIEW_TARGET) * 100));
+
+    var statusText = st.active
+      ? 'Monetization Active (Owner Approved)'
+      : st.eligible
+        ? 'Eligible for Owner Review (No Auto Payout — Phase 1 Growth)'
+        : 'Locked — Not Eligible Yet (Target poora hone par Review unlock hoga)';
+
+    var card = document.getElementById('vbMonetizationPolicyCard');
+    if (!card) {
+      card = document.createElement('section');
+      card.id = 'vbMonetizationPolicyCard';
+      view.insertBefore(card, view.firstChild);
+    }
+
+    card.innerHTML =
+      '<div class="vb-mp-badge">Phase 1: Creator Growth &bull; Monetization Coming Soon</div>' +
+      '<div style="font-weight:700;font-size:15px;">VIRAL BOOK Creator Monetization &amp; Policy</div>' +
+      '<div style="opacity:0.82;font-size:12px;margin-top:2px;">YouTube / Meta style rules: abhi platform growth stage mein hai. Real ad/sponsor revenue aur Owner review ke baad hi payouts shuru honge.</div>' +
+      '<div class="vb-mp-row">' +
+        '<div class="vb-mp-row-top"><span>Subscribers</span><span>' + st.subs + ' / ' + SUB_TARGET + ' (' + subPct + '%)</span></div>' +
+        '<div class="vb-mp-bar-bg"><div class="vb-mp-bar-fill" style="width:' + subPct + '%"></div></div>' +
+      '</div>' +
+      '<div class="vb-mp-row">' +
+        '<div class="vb-mp-row-top"><span>Total Views</span><span>' + st.views + ' / ' + VIEW_TARGET + ' (' + viewPct + '%)</span></div>' +
+        '<div class="vb-mp-bar-bg"><div class="vb-mp-bar-fill" style="width:' + viewPct + '%"></div></div>' +
+      '</div>' +
+      '<div class="vb-mp-row">' +
+        '<div class="vb-mp-row-top"><span>Original Content &amp; Policy</span><span>Clean Account (0 Strikes) &#10003;</span></div>' +
+      '</div>' +
+      '<div class="vb-mp-status' + (st.eligible ? ' vb-mp-eligible' : '') + '">' + statusText + '</div>' +
+      '<div class="vb-mp-policy">' +
+        '<div style="font-weight:700;">Official Creator Policy (Original Content Only)</div>' +
+        '<ul>' +
+          '<li><strong>Original Content Only:</strong> Sirf apna khud ka banaya video/photo/post — copy-paste, watermarked re-uploads ya copyrighted content monetize nahi hoga.</li>' +
+          '<li><strong>No Fake Activity:</strong> Fake views, bots, paid likes ya sub-for-sub karne par monetization reject/band ho sakta hai.</li>' +
+          '<li><strong>Respect &amp; Safety:</strong> Hate speech, scam, spam ya adult/illegal content allowed nahi hai.</li>' +
+          '<li><strong>Phase 1 Growth Rule:</strong> Abhi sabhi balances $0.00 (Locked) hain. Payouts sirf tab shuru honge jab real revenue aayega aur VIRAL BOOK Team account approve karegi.</li>' +
+        '</ul>' +
+      '</div>';
+  }
+
+  function wrapBalanceAndPayout() {
+    if (typeof window.syncBalances === 'function' && !window.syncBalances.__vbPolicyWrapped) {
+      var origSync = window.syncBalances;
+      window.syncBalances = function () {
+        enforceZeroLockBalances();
+        origSync();
+        enforceZeroLockBalances();
+        renderPolicyCard();
+      };
+      window.syncBalances.__vbPolicyWrapped = true;
+    }
+
+    if (typeof window.submitPayout === 'function' && !window.submitPayout.__vbPolicyWrapped) {
+      var origSubmit = window.submitPayout;
+      window.submitPayout = function () {
+        var st = checkEligibility();
+        if (!st.active) {
+          if (typeof showAppToast === 'function') {
+            showAppToast('Monetization abhi Locked hai (Phase 1: 1,000 Subscribers + 1,000 Views aur Owner Approval zaroori hai).');
+          }
+          return false;
+        }
+        return origSubmit.apply(this, arguments);
+      };
+      window.submitPayout.__vbPolicyWrapped = true;
+    }
+
+    if (typeof window.syncProfileStatsUI === 'function' && !window.syncProfileStatsUI.__vbPolicyWrapped) {
+      var origStats = window.syncProfileStatsUI;
+      window.syncProfileStatsUI = function () {
+        origStats.apply(this, arguments);
+        renderPolicyCard();
+      };
+      window.syncProfileStatsUI.__vbPolicyWrapped = true;
+    }
+  }
+
+  window.vbMonetizationPolicy = {
+    targets: { subscribers: SUB_TARGET, views: VIEW_TARGET },
+    getStatus: checkEligibility,
+    refresh: function () { enforceZeroLockBalances(); renderPolicyCard(); }
+  };
+
+  function boot() {
+    wrapBalanceAndPayout();
+    enforceZeroLockBalances();
+    renderPolicyCard();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { setTimeout(boot, 650); });
+  } else {
+    setTimeout(boot, 650);
   }
 })();
 </script>
