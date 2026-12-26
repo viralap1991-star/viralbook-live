@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://viralap1991-star.github.io/viralbook-live/sitemap.xml
