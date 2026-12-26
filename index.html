@@ -4020,12 +4020,14 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
           }
         }
         if (url.startsWith('http')) {
+          try { localStorage.removeItem('viralbook_cover_local_lock_v1'); } catch (_) {}
           saveAppState();
           if (typeof supabaseCfg !== 'undefined' && supabaseCfg.url && supabaseCfg.key) syncStateToSupabase('push', true);
           showAppToast('☁️ Banner cloud par upload ho gaya!');
         } else if (savedLocal) {
+          try { localStorage.setItem('viralbook_cover_local_lock_v1', '1'); } catch (_) {}
           saveAppState();
-          showAppToast('Banner phone par preview ho gaya — sabko dikhane ke liye Login karein');
+          showAppToast('✅ Banner lag gaya! (Ab refresh par bhi nahi hatega)');
         }
       } finally {
         if (inputEl) { try { inputEl.value = ''; } catch (_) {} }
@@ -4293,6 +4295,7 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
       }
       try {
         localStorage.removeItem('viralbook_cover_url_v1');
+        try { localStorage.removeItem('viralbook_cover_local_lock_v1'); } catch (_) {}
         localStorage.removeItem('viralbook_cover_video_v1');
       } catch (_) {}
       if (typeof saveAppState === 'function') saveAppState();
@@ -4664,7 +4667,7 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
         <article class="bg-dark-surface-container-low/90 border ${isFlagged ? 'border-gold/70' : 'border-dark-outline-variant'} rounded-xl p-gutter-lg flex flex-col gap-gutter-md">
           <div class="vb-post-head flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 min-w-0">
-              <img data-brand-logo="true" src="${(typeof ownerTheme !== 'undefined' && ownerTheme.logoDataUrl) ? ownerTheme.logoDataUrl : p.avatar}" alt="${p.user}" loading="lazy" decoding="async" class="w-9 h-9 rounded-full object-cover object-center border border-amber-400/60 shrink-0" />
+              <img data-vb-profile-avatar="true" src="${(typeof vbSafeAvatarUrl === 'function') ? vbSafeAvatarUrl(p.avatar, (typeof DEFAULT_BRAND_LOGO !== 'undefined' ? DEFAULT_BRAND_LOGO : '')) : p.avatar}" alt="${p.user}" onload="if(typeof vbGuardNoBannerInAvatar==='function')vbGuardNoBannerInAvatar(this)" loading="lazy" decoding="async" class="w-10 h-10 rounded-full object-cover border border-dark-outline-variant" />
               <div class="flex flex-col">
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">${p.user}</span>
@@ -4928,23 +4931,25 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
       const profileAvatarEl = document.getElementById('profilePic');
       const pwaIconEl = document.getElementById('pwaAppIcon');
       const fallbackAvatar = (pwaIconEl && pwaIconEl.href) ? pwaIconEl.href : ((typeof DEFAULT_BRAND_LOGO !== 'undefined') ? DEFAULT_BRAND_LOGO : '');
-      let profilePhoto = (window.__vbLastAvatarUrl || '');
-      if (vbIsCoverMediaUrl(profilePhoto)) profilePhoto = '';
+      let profilePhoto = '';
+      if (profileAvatarEl && profileAvatarEl.src && !/^data:image\/gif/i.test(profileAvatarEl.src) && !vbIsCoverMediaUrl(profileAvatarEl.src)) {
+        profilePhoto = profileAvatarEl.src;
+      }
+      if (!profilePhoto && window.__vbLastAvatarUrl && !vbIsCoverMediaUrl(window.__vbLastAvatarUrl)) {
+        profilePhoto = window.__vbLastAvatarUrl;
+      }
       if (!profilePhoto) {
         try {
           const sa = localStorage.getItem('viralbook_avatar_url_v1') || '';
           if (sa && !vbIsCoverMediaUrl(sa)) profilePhoto = sa;
         } catch (_) {}
       }
-      if (!profilePhoto && profileAvatarEl && profileAvatarEl.src && !vbIsCoverMediaUrl(profileAvatarEl.src)) {
-        profilePhoto = profileAvatarEl.src;
-      }
       const cardPhoto = vbSafeAvatarUrl(profilePhoto, fallbackAvatar);
       const storyMiniBadge = `<span class="absolute -bottom-1 left-1/2 -translate-x-1/2 px-1.5 py-[1px] rounded-full bg-gradient-to-r from-amber-500 via-rose-600 to-cyan-500 text-white text-[8px] font-label font-bold tracking-wider shadow-md border border-amber-200/80 inline-flex items-center gap-0.5 whitespace-nowrap"><span class="material-symbols-outlined text-[9px]" aria-hidden="true">auto_stories</span><span>STORY</span></span>`;
-      const addBtn = `<button type="button" onclick="openAddStoryModal()" class="flex flex-col items-center gap-1.5 shrink-0 pb-1"><div class="relative w-[70px] h-[70px] rounded-full p-[3px] bg-gradient-to-tr from-amber-400 via-rose-500 to-cyan-400 shadow-[0_0_16px_rgba(234,179,8,0.45)] flex items-center justify-center"><div class="w-full h-full rounded-full overflow-hidden border-2 border-dark-surface-container-lowest bg-dark-surface-container"><img data-vb-profile-avatar="true" src="${cardPhoto}" alt="Add Story" class="w-full h-full rounded-full object-cover object-center" /></div><span class="absolute -top-0.5 -right-0.5 w-5 h-5 rounded-full bg-brand-blue text-white border border-white/60 flex items-center justify-center shadow"><span class="material-symbols-outlined text-[13px]" aria-hidden="true">add</span></span>${storyMiniBadge}</div><span data-design-text-token="label-sm" class="font-label text-label-sm text-gold font-bold">+ Add Story</span></button>`;
+      const addBtn = `<button type="button" onclick="openAddStoryModal()" class="flex flex-col items-center gap-1.5 shrink-0 pb-1"><div class="relative w-[70px] h-[70px] rounded-full p-[3px] bg-gradient-to-tr from-amber-400 via-rose-500 to-cyan-400 shadow-[0_0_16px_rgba(234,179,8,0.45)] flex items-center justify-center"><div class="w-full h-full rounded-full overflow-hidden border-2 border-dark-surface-container-lowest bg-dark-surface-container"><img data-vb-profile-avatar="true" src="${cardPhoto}" onload="if(typeof vbGuardNoBannerInAvatar==='function')vbGuardNoBannerInAvatar(this)" alt="Add Story" class="w-full h-full rounded-full object-cover object-center" /></div><span class="absolute -top-0.5 -right-0.5 w-5 h-5 rounded-full bg-brand-blue text-white border border-white/60 flex items-center justify-center shadow"><span class="material-symbols-outlined text-[13px]" aria-hidden="true">add</span></span>${storyMiniBadge}</div><span data-design-text-token="label-sm" class="font-label text-label-sm text-gold font-bold">+ Add Story</span></button>`;
       const items = storiesData.map((s, idx) => {
         const avatarSrc = vbSafeAvatarUrl(cardPhoto || s.avatar, fallbackAvatar);
-        return `<button type="button" onclick="openStory(${idx})" class="flex flex-col items-center gap-1.5 shrink-0 pb-1"><div class="relative w-[70px] h-[70px] rounded-full p-[3px] bg-gradient-to-tr from-amber-400 via-rose-500 to-cyan-400 shadow-[0_0_14px_rgba(234,179,8,0.35)] flex items-center justify-center"><div class="w-full h-full rounded-full overflow-hidden border-2 border-dark-surface-container-lowest bg-dark-surface-container"><img data-vb-profile-avatar="true" src="${avatarSrc}" alt="${s.name}" class="w-full h-full rounded-full object-cover object-center" /></div>${storyMiniBadge}</div><span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">${s.name.split(' ')[0]}</span></button>`;
+        return `<button type="button" onclick="openStory(${idx})" class="flex flex-col items-center gap-1.5 shrink-0 pb-1"><div class="relative w-[70px] h-[70px] rounded-full p-[3px] bg-gradient-to-tr from-amber-400 via-rose-500 to-cyan-400 shadow-[0_0_14px_rgba(234,179,8,0.35)] flex items-center justify-center"><div class="w-full h-full rounded-full overflow-hidden border-2 border-dark-surface-container-lowest bg-dark-surface-container"><img data-vb-profile-avatar="true" src="${avatarSrc}" onload="if(typeof vbGuardNoBannerInAvatar==='function')vbGuardNoBannerInAvatar(this)" alt="${s.name}" class="w-full h-full rounded-full object-cover object-center" /></div>${storyMiniBadge}</div><span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">${s.name.split(' ')[0]}</span></button>`;
       }).join('');
       bar.innerHTML = addBtn + items;
     }
@@ -8036,7 +8041,8 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
             if (pl.adminSettings && typeof pl.adminSettings === 'object') Object.assign(adminSettings, pl.adminSettings);
             if (pl.coverUrl) {
               const curCover = window.__vbLastCoverUrl || (function () { try { return localStorage.getItem('viralbook_cover_url_v1') || ''; } catch (_) { return ''; } })();
-              const lockCover = !!(window.__vbCoverUpdatedAt && (Date.now() - window.__vbCoverUpdatedAt < 120000));
+              const userLocalCoverLocked = (function () { try { return localStorage.getItem('viralbook_cover_local_lock_v1') === '1' && !!localStorage.getItem('viralbook_cover_url_v1'); } catch (_) { return false; } })();
+              const lockCover = userLocalCoverLocked || !!(window.__vbCoverUpdatedAt && (Date.now() - window.__vbCoverUpdatedAt < 120000));
               const isStaleBase64OverCloud = /^https?:\/\//i.test(curCover) && /^data:image\//i.test(pl.coverUrl);
               if (!lockCover && !isStaleBase64OverCloud) {
                 const cover = document.getElementById('coverBg');
@@ -8238,8 +8244,9 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
       try {
         const sc = localStorage.getItem('viralbook_cover_url_v1');
         if (sc) {
+          window.__vbLastCoverUrl = sc;
           const cover = document.getElementById('coverBg');
-          if (cover) { cover.style.backgroundImage = `url('${sc}')`; cover.classList.remove('bg-gradient-to-br'); }
+          if (cover) { cover.style.backgroundImage = `url('${sc}')`; cover.style.backgroundColor = '#070B18'; cover.classList.remove('bg-gradient-to-br'); }
         }
         const sa = localStorage.getItem('viralbook_avatar_url_v1');
         if (sa && !(typeof vbIsCoverMediaUrl === 'function' && vbIsCoverMediaUrl(sa))) {
@@ -16848,7 +16855,9 @@ window.vbTogglePostShareRow = function (postId) {
       var row = rows && rows[0];
       if (!row) return;
       var lockAvatar = !!(window.__vbAvatarUpdatedAt && (Date.now() - window.__vbAvatarUpdatedAt < 120000));
-      var lockCover = !!(window.__vbCoverUpdatedAt && (Date.now() - window.__vbCoverUpdatedAt < 120000));
+      var userLocalCoverLocked = false;
+      try { userLocalCoverLocked = (localStorage.getItem('viralbook_cover_local_lock_v1') === '1' && !!localStorage.getItem('viralbook_cover_url_v1')); } catch (_) {}
+      var lockCover = userLocalCoverLocked || !!(window.__vbCoverUpdatedAt && (Date.now() - window.__vbCoverUpdatedAt < 120000));
       var avatarHydrated = false;
       const rowAvIsCover = !!(row.avatar_url && ((row.cover_url && row.avatar_url === row.cover_url) || (typeof vbIsCoverMediaUrl === 'function' && vbIsCoverMediaUrl(row.avatar_url))));
       if (!lockAvatar && row.avatar_url && /^https?:\/\//i.test(row.avatar_url) && !rowAvIsCover) {
@@ -17379,6 +17388,113 @@ window.vbTogglePostShareRow = function (postId) {
       }
     }).catch(function () {});
   } catch (_) {}
+})();
+</script>
+<script id="vbBannerOnlyInBannerGuard">
+(function () {
+  function getCleanFrontLogo() {
+    var icon = document.getElementById('pwaAppIcon');
+    if (icon && icon.href) return icon.href;
+    if (typeof DEFAULT_BRAND_LOGO !== 'undefined' && DEFAULT_BRAND_LOGO) return DEFAULT_BRAND_LOGO;
+    if (window.__VB_ASSETS && window.__VB_ASSETS.VB_ASSET_0) return window.__VB_ASSETS.VB_ASSET_0;
+    return '';
+  }
+
+  // Pixel aspect-ratio guard: ANY wide banner image (width/height > 1.35) inside a circular Story/Feed avatar
+  // is ALWAYS swapped immediately back to the clean square front VIRAL BOOK logo.
+  // The top Banner (#coverBg) is NEVER touched!
+  window.vbGuardNoBannerInAvatar = function (imgEl) {
+    try {
+      if (!imgEl || imgEl.id === 'coverBg') return;
+      var logo = getCleanFrontLogo();
+      if (!logo) return;
+      var src = imgEl.currentSrc || imgEl.src || '';
+      if (!src || src === logo) return;
+      if (typeof vbIsCoverMediaUrl === 'function' && vbIsCoverMediaUrl(src)) {
+        imgEl.src = logo;
+        return;
+      }
+      var nw = imgEl.naturalWidth || 0;
+      var nh = imgEl.naturalHeight || 0;
+      if (nw > 0 && nh > 0 && (nw / nh) > 1.35) {
+        imgEl.src = logo;
+        try {
+          if (localStorage.getItem('viralbook_avatar_url_v1') === src) {
+            localStorage.removeItem('viralbook_avatar_url_v1');
+          }
+        } catch (_) {}
+        if (window.__vbLastAvatarUrl === src) window.__vbLastAvatarUrl = '';
+      }
+    } catch (_) {}
+  };
+
+  function scrubAllAvatarSlots() {
+    try {
+      var logo = getCleanFrontLogo();
+      if (!logo) return;
+
+      // Clean leaked banner URL from ownerTheme.logoDataUrl if present
+      try {
+        var rawTheme = localStorage.getItem('viralbook_owner_theme_v1');
+        if (rawTheme) {
+          var ot = JSON.parse(rawTheme);
+          if (ot && ot.logoDataUrl && (typeof vbIsCoverMediaUrl === 'function' && vbIsCoverMediaUrl(ot.logoDataUrl))) {
+            ot.logoDataUrl = '';
+            localStorage.setItem('viralbook_owner_theme_v1', JSON.stringify(ot));
+          }
+        }
+      } catch (_) {}
+      if (typeof ownerTheme !== 'undefined' && ownerTheme && ownerTheme.logoDataUrl) {
+        if (typeof vbIsCoverMediaUrl === 'function' && vbIsCoverMediaUrl(ownerTheme.logoDataUrl)) {
+          ownerTheme.logoDataUrl = '';
+        }
+      }
+
+      // Check every Story circle image and Feed/Reel avatar image on screen
+      var imgs = document.querySelectorAll('#storiesBar img, #feedContainer img[data-vb-profile-avatar="true"], #reelsFeedContainer img[data-vb-profile-avatar="true"], img[data-vb-profile-avatar="true"]');
+      for (var i = 0; i < imgs.length; i++) {
+        window.vbGuardNoBannerInAvatar(imgs[i]);
+      }
+    } catch (_) {}
+  }
+
+  // One-time cache clean so old leaked avatar_url from earlier sessions resets cleanly to front logo
+  // (Banner viralbook_cover_url_v1 stays 100% SAFE and UNTOUCHED!)
+  try {
+    if (!localStorage.getItem('vb_story_avatar_reset_v2')) {
+      localStorage.removeItem('viralbook_avatar_url_v1');
+      window.__vbLastAvatarUrl = '';
+      localStorage.setItem('vb_story_avatar_reset_v2', '1');
+      var logo0 = getCleanFrontLogo();
+      if (logo0) {
+        var pp = document.getElementById('profilePic');
+        if (pp) pp.src = logo0;
+        if (Array.isArray(window.storiesData)) {
+          window.storiesData.forEach(function (s) { if (s) s.avatar = logo0; });
+        }
+        if (Array.isArray(window.posts)) {
+          window.posts.forEach(function (p) { if (p) p.avatar = logo0; });
+        }
+      }
+      if (typeof renderStoriesBar === 'function') renderStoriesBar();
+      if (typeof renderFeed === 'function') renderFeed();
+    }
+  } catch (_) {}
+
+  document.addEventListener('DOMContentLoaded', function () {
+    scrubAllAvatarSlots();
+    setTimeout(scrubAllAvatarSlots, 400);
+    setTimeout(scrubAllAvatarSlots, 1200);
+    setTimeout(scrubAllAvatarSlots, 2500);
+  });
+  window.addEventListener('load', function () {
+    scrubAllAvatarSlots();
+    setTimeout(scrubAllAvatarSlots, 600);
+  });
+  if (document.readyState === 'complete' || document.readyState === 'interactive') {
+    setTimeout(scrubAllAvatarSlots, 200);
+    setTimeout(scrubAllAvatarSlots, 1000);
+  }
 })();
 </script>
 </body></html>
