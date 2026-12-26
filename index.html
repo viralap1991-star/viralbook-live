@@ -4040,9 +4040,13 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
           logoSrc = (typeof DEFAULT_BRAND_LOGO !== 'undefined') ? DEFAULT_BRAND_LOGO : '';
           try { localStorage.removeItem('viralbook_avatar_url_v1'); } catch (_) {}
         } else if (opts.logoUrl) {
-          // 3-SLOT LOCK: Profile Photo NEVER modifies ownerTheme.logoDataUrl or fixed Header Brand Logo!
-          logoSrc = opts.logoUrl;
-          try { localStorage.setItem('viralbook_avatar_url_v1', opts.logoUrl); } catch (_) {}
+          // 3-SLOT LOCK: Profile Photo NEVER accepts a Banner/Cover URL or modifies fixed Header Brand Logo!
+          if (typeof vbIsCoverMediaUrl === 'function' && vbIsCoverMediaUrl(opts.logoUrl)) {
+            logoSrc = (typeof DEFAULT_BRAND_LOGO !== 'undefined') ? DEFAULT_BRAND_LOGO : '';
+          } else {
+            logoSrc = opts.logoUrl;
+            try { localStorage.setItem('viralbook_avatar_url_v1', opts.logoUrl); } catch (_) {}
+          }
         } else {
           try { logoSrc = localStorage.getItem('viralbook_avatar_url_v1') || ''; } catch (_) {}
         }
@@ -4062,7 +4066,8 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
           if (Array.isArray(posts)) {
             posts.forEach(function (p) {
               if (!p) return;
-              if (opts.resetLogo || !p.avatar || p.avatar === DEFAULT_BRAND_LOGO || p.avatar === opts.prevLogo || (opts.oldName && p.user === opts.oldName)) {
+              const pIsCover = (typeof vbIsCoverMediaUrl === 'function') && vbIsCoverMediaUrl(p.avatar);
+              if (opts.resetLogo || !p.avatar || pIsCover || p.avatar === DEFAULT_BRAND_LOGO || p.avatar === opts.prevLogo || (opts.oldName && p.user === opts.oldName)) {
                 p.avatar = logoSrc;
               }
             });
@@ -4070,7 +4075,8 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
           if (Array.isArray(storiesData)) {
             storiesData.forEach(function (s) {
               if (!s) return;
-              if (opts.resetLogo || !s.avatar || s.avatar === DEFAULT_BRAND_LOGO || s.avatar === opts.prevLogo || (opts.oldName && s.name === opts.oldName)) {
+              const sIsCover = (typeof vbIsCoverMediaUrl === 'function') && vbIsCoverMediaUrl(s.avatar);
+              if (opts.resetLogo || !s.avatar || sIsCover || s.avatar === DEFAULT_BRAND_LOGO || s.avatar === opts.prevLogo || (opts.oldName && s.name === opts.oldName)) {
                 s.avatar = logoSrc;
               }
             });
@@ -4885,20 +4891,59 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
       showAppToast('प्रोफाइल नाम और सभी कार्ड अपडेट हो गए!');
     }
 
+    function vbIsCoverMediaUrl(url) {
+      if (!url || typeof url !== 'string') return false;
+      const u = url.trim();
+      if (!u) return false;
+      if (/\/storage\/v1\/object\/public\/viralbook-media\/covers\//i.test(u) || /\/covers\/\d+_/i.test(u)) return true;
+      try {
+        const lastCover = (window.__vbLastCoverUrl || '').trim();
+        if (lastCover && u === lastCover) return true;
+        const storedCover = (localStorage.getItem('viralbook_cover_url_v1') || '').trim();
+        if (storedCover && u === storedCover) return true;
+      } catch (_) {}
+      try {
+        const cEl = document.getElementById('coverBg');
+        const bg = (cEl && cEl.style && cEl.style.backgroundImage) ? cEl.style.backgroundImage : '';
+        const m = bg.match(/url\(['"]?([^'")]+)['"]?\)/);
+        if (m && m[1] && m[1].trim() === u) return true;
+      } catch (_) {}
+      try {
+        if (window.__VB_ASSETS && window.__VB_ASSETS.VB_ASSET_1 && u === window.__VB_ASSETS.VB_ASSET_1) return true;
+      } catch (_) {}
+      return false;
+    }
+
+    function vbSafeAvatarUrl(candidate, fallback) {
+      if (candidate && typeof candidate === 'string' && !vbIsCoverMediaUrl(candidate)) return candidate;
+      if (fallback && typeof fallback === 'string' && !vbIsCoverMediaUrl(fallback)) return fallback;
+      const pwaIconEl = document.getElementById('pwaAppIcon');
+      if (pwaIconEl && pwaIconEl.href && !vbIsCoverMediaUrl(pwaIconEl.href)) return pwaIconEl.href;
+      return (typeof DEFAULT_BRAND_LOGO !== 'undefined') ? DEFAULT_BRAND_LOGO : '';
+    }
+
     function renderStoriesBar() {
       const bar = document.getElementById('storiesBar');
       if (!bar) return;
       const profileAvatarEl = document.getElementById('profilePic');
-      let profilePhoto = (window.__vbLastAvatarUrl || '');
-      if (!profilePhoto) { try { profilePhoto = localStorage.getItem('viralbook_avatar_url_v1') || ''; } catch (_) {} }
-      if (!profilePhoto && profileAvatarEl && profileAvatarEl.src) profilePhoto = profileAvatarEl.src;
       const pwaIconEl = document.getElementById('pwaAppIcon');
-      const fallbackAvatar = (pwaIconEl && pwaIconEl.href) ? pwaIconEl.href : profilePhoto;
-      const cardPhoto = profilePhoto || fallbackAvatar;
+      const fallbackAvatar = (pwaIconEl && pwaIconEl.href) ? pwaIconEl.href : ((typeof DEFAULT_BRAND_LOGO !== 'undefined') ? DEFAULT_BRAND_LOGO : '');
+      let profilePhoto = (window.__vbLastAvatarUrl || '');
+      if (vbIsCoverMediaUrl(profilePhoto)) profilePhoto = '';
+      if (!profilePhoto) {
+        try {
+          const sa = localStorage.getItem('viralbook_avatar_url_v1') || '';
+          if (sa && !vbIsCoverMediaUrl(sa)) profilePhoto = sa;
+        } catch (_) {}
+      }
+      if (!profilePhoto && profileAvatarEl && profileAvatarEl.src && !vbIsCoverMediaUrl(profileAvatarEl.src)) {
+        profilePhoto = profileAvatarEl.src;
+      }
+      const cardPhoto = vbSafeAvatarUrl(profilePhoto, fallbackAvatar);
       const storyMiniBadge = `<span class="absolute -bottom-1 left-1/2 -translate-x-1/2 px-1.5 py-[1px] rounded-full bg-gradient-to-r from-amber-500 via-rose-600 to-cyan-500 text-white text-[8px] font-label font-bold tracking-wider shadow-md border border-amber-200/80 inline-flex items-center gap-0.5 whitespace-nowrap"><span class="material-symbols-outlined text-[9px]" aria-hidden="true">auto_stories</span><span>STORY</span></span>`;
       const addBtn = `<button type="button" onclick="openAddStoryModal()" class="flex flex-col items-center gap-1.5 shrink-0 pb-1"><div class="relative w-[70px] h-[70px] rounded-full p-[3px] bg-gradient-to-tr from-amber-400 via-rose-500 to-cyan-400 shadow-[0_0_16px_rgba(234,179,8,0.45)] flex items-center justify-center"><div class="w-full h-full rounded-full overflow-hidden border-2 border-dark-surface-container-lowest bg-dark-surface-container"><img data-vb-profile-avatar="true" src="${cardPhoto}" alt="Add Story" class="w-full h-full rounded-full object-cover object-center" /></div><span class="absolute -top-0.5 -right-0.5 w-5 h-5 rounded-full bg-brand-blue text-white border border-white/60 flex items-center justify-center shadow"><span class="material-symbols-outlined text-[13px]" aria-hidden="true">add</span></span>${storyMiniBadge}</div><span data-design-text-token="label-sm" class="font-label text-label-sm text-gold font-bold">+ Add Story</span></button>`;
       const items = storiesData.map((s, idx) => {
-        const avatarSrc = cardPhoto || s.avatar || fallbackAvatar;
+        const avatarSrc = vbSafeAvatarUrl(cardPhoto || s.avatar, fallbackAvatar);
         return `<button type="button" onclick="openStory(${idx})" class="flex flex-col items-center gap-1.5 shrink-0 pb-1"><div class="relative w-[70px] h-[70px] rounded-full p-[3px] bg-gradient-to-tr from-amber-400 via-rose-500 to-cyan-400 shadow-[0_0_14px_rgba(234,179,8,0.35)] flex items-center justify-center"><div class="w-full h-full rounded-full overflow-hidden border-2 border-dark-surface-container-lowest bg-dark-surface-container"><img data-vb-profile-avatar="true" src="${avatarSrc}" alt="${s.name}" class="w-full h-full rounded-full object-cover object-center" /></div>${storyMiniBadge}</div><span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">${s.name.split(' ')[0]}</span></button>`;
       }).join('');
       bar.innerHTML = addBtn + items;
@@ -7707,7 +7752,7 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
       const prevScroll = box.scrollTop || 0;
       box.innerHTML = reelItems.map((p, idx) => {
         const isActive = ((p.likedByMe || (typeof vbIsPostLiked === 'function' && vbIsPostLiked(p.id))) && (typeof vbIsUserFollowed === 'function' && vbIsUserFollowed(p.user)));
-        const avatarSrc = p.avatar || (window.__VB_ASSETS && window.__VB_ASSETS.VB_ASSET_0) || '';
+        const avatarSrc = (typeof vbSafeAvatarUrl === 'function') ? vbSafeAvatarUrl(p.avatar, (window.__VB_ASSETS && window.__VB_ASSETS.VB_ASSET_0) || '') : (p.avatar || (window.__VB_ASSETS && window.__VB_ASSETS.VB_ASSET_0) || '');
         const safeUser = String(p.user || 'Creator').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         const safeCaption = vbFormatReelCaption(p.text);
         return `
@@ -8003,11 +8048,39 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
               const curAvatar = window.__vbLastAvatarUrl || (function () { try { return localStorage.getItem('viralbook_avatar_url_v1') || ''; } catch (_) { return ''; } })();
               const lockAvatar = !!(window.__vbAvatarUpdatedAt && (Date.now() - window.__vbAvatarUpdatedAt < 120000));
               const isStaleAvatarOverCloud = /^https?:\/\//i.test(curAvatar) && /^data:image\//i.test(pl.avatarUrl);
-              if (!lockAvatar && !isStaleAvatarOverCloud) {
+              const isCoverLeak = (pl.coverUrl && pl.avatarUrl === pl.coverUrl) || (typeof vbIsCoverMediaUrl === 'function' && vbIsCoverMediaUrl(pl.avatarUrl));
+              if (!lockAvatar && !isStaleAvatarOverCloud && !isCoverLeak) {
                 const pic = document.getElementById('profilePic');
                 if (pic) pic.src = pl.avatarUrl;
                 try { localStorage.setItem('viralbook_avatar_url_v1', pl.avatarUrl); } catch (_) {}
+              } else if (isCoverLeak) {
+                try {
+                  const saOld = localStorage.getItem('viralbook_avatar_url_v1') || '';
+                  if (saOld === pl.avatarUrl || (typeof vbIsCoverMediaUrl === 'function' && vbIsCoverMediaUrl(saOld))) {
+                    localStorage.removeItem('viralbook_avatar_url_v1');
+                  }
+                } catch (_) {}
+                const pic = document.getElementById('profilePic');
+                if (pic && typeof vbIsCoverMediaUrl === 'function' && vbIsCoverMediaUrl(pic.src)) {
+                  pic.src = DEFAULT_BRAND_LOGO;
+                }
               }
+            }
+            if (Array.isArray(storiesData)) {
+              const cleanFb = vbSafeAvatarUrl(window.__vbLastAvatarUrl, DEFAULT_BRAND_LOGO);
+              storiesData.forEach(function (s) {
+                if (s && s.avatar && (vbIsCoverMediaUrl(s.avatar) || (pl.coverUrl && s.avatar === pl.coverUrl))) {
+                  s.avatar = cleanFb;
+                }
+              });
+            }
+            if (Array.isArray(posts)) {
+              const cleanFbP = vbSafeAvatarUrl(window.__vbLastAvatarUrl, DEFAULT_BRAND_LOGO);
+              posts.forEach(function (p) {
+                if (p && p.avatar && (vbIsCoverMediaUrl(p.avatar) || (pl.coverUrl && p.avatar === pl.coverUrl))) {
+                  p.avatar = cleanFbP;
+                }
+              });
             }
             syncBalances(); syncGuidelinesUI(); renderStoriesBar(); renderFeed(); renderReelsFeed();
             if (!silent) showAppToast('☁️ Cloud से सभी फोटो और पोस्ट लोड हो गए!');
@@ -8169,9 +8242,13 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
           if (cover) { cover.style.backgroundImage = `url('${sc}')`; cover.classList.remove('bg-gradient-to-br'); }
         }
         const sa = localStorage.getItem('viralbook_avatar_url_v1');
-        if (sa) {
+        if (sa && !(typeof vbIsCoverMediaUrl === 'function' && vbIsCoverMediaUrl(sa))) {
           const pic = document.getElementById('profilePic');
           if (pic) pic.src = sa;
+        } else if (sa) {
+          try { localStorage.removeItem('viralbook_avatar_url_v1'); } catch (_) {}
+          const pic = document.getElementById('profilePic');
+          if (pic && typeof DEFAULT_BRAND_LOGO !== 'undefined') pic.src = DEFAULT_BRAND_LOGO;
         }
       } catch (_) {}
       if (supabaseCfg.url && supabaseCfg.key) {
@@ -16773,7 +16850,8 @@ window.vbTogglePostShareRow = function (postId) {
       var lockAvatar = !!(window.__vbAvatarUpdatedAt && (Date.now() - window.__vbAvatarUpdatedAt < 120000));
       var lockCover = !!(window.__vbCoverUpdatedAt && (Date.now() - window.__vbCoverUpdatedAt < 120000));
       var avatarHydrated = false;
-      if (!lockAvatar && row.avatar_url && /^https?:\/\//i.test(row.avatar_url)) {
+      const rowAvIsCover = !!(row.avatar_url && ((row.cover_url && row.avatar_url === row.cover_url) || (typeof vbIsCoverMediaUrl === 'function' && vbIsCoverMediaUrl(row.avatar_url))));
+      if (!lockAvatar && row.avatar_url && /^https?:\/\//i.test(row.avatar_url) && !rowAvIsCover) {
         window.__vbLastAvatarUrl = row.avatar_url;
         document.querySelectorAll('#profilePic, #detailAvatar, #storyAuthorAvatar, #kycPhotoPreview, img[data-vb-profile-avatar="true"]').forEach(function (el) {
           el.src = row.avatar_url;
@@ -16790,6 +16868,17 @@ window.vbTogglePostShareRow = function (postId) {
           cover.classList.remove('bg-gradient-to-br');
         }
         try { localStorage.setItem('viralbook_cover_url_v1', row.cover_url); } catch (_) {}
+      }
+      if (rowAvIsCover && typeof vbSafeAvatarUrl === 'function') {
+        const cleanLogo = vbSafeAvatarUrl('', (typeof DEFAULT_BRAND_LOGO !== 'undefined') ? DEFAULT_BRAND_LOGO : '');
+        window.__vbLastAvatarUrl = '';
+        try { localStorage.removeItem('viralbook_avatar_url_v1'); } catch (_) {}
+        document.querySelectorAll('#profilePic, #detailAvatar, #storyAuthorAvatar, #kycPhotoPreview, img[data-vb-profile-avatar="true"]').forEach(function (el) {
+          if (el && (el.src === row.avatar_url || (typeof vbIsCoverMediaUrl === 'function' && vbIsCoverMediaUrl(el.src)))) {
+            el.src = cleanLogo;
+          }
+        });
+        avatarHydrated = true;
       }
       if (avatarHydrated && typeof renderStoriesBar === 'function') {
         try { renderStoriesBar(); } catch (_) {}
