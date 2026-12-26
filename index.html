@@ -3858,58 +3858,128 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
       });
     }
 
-    async function uploadImageEverywhere(file, folder = 'uploads', maxW = 900) {
-      if (typeof supabaseCfg !== 'undefined' && supabaseCfg.url && supabaseCfg.key) {
-        try {
-          const ext = (file.name && file.name.includes('.')) ? file.name.split('.').pop().replace(/[^a-zA-Z0-9]/g, '') : 'jpg';
-          const objectPath = `${folder}/${Date.now()}_${Math.random().toString(36).slice(2, 7)}.${ext || 'jpg'}`;
-          const upRes = await fetch(`${supabaseCfg.url}/storage/v1/object/viralbook-media/${objectPath}`, {
-            method: 'POST',
-            headers: {
-              apikey: supabaseCfg.key,
-              Authorization: 'Bearer ' + (function () {
-                try {
-                  var s1 = JSON.parse(localStorage.getItem('vb_sb_session_v1') || 'null');
-                  if (s1 && s1.access_token) return s1.access_token;
-                  var s2 = JSON.parse(localStorage.getItem('vb_email_otp_session_v1') || 'null');
-                  if (s2 && s2.access_token) return s2.access_token;
-                } catch (_) {}
-                return supabaseCfg.key;
-              })(),
-              'Content-Type': file.type || 'image/jpeg',
-              'x-upsert': 'true'
-            },
-            body: file
-          });
-          if (upRes.ok) {
-            return `${supabaseCfg.url}/storage/v1/object/public/viralbook-media/${objectPath}`;
-          }
-        } catch (err) {}
+    function vbGetActiveAccessToken() {
+      try {
+        var s1 = JSON.parse(localStorage.getItem('vb_sb_session_v1') || 'null');
+        if (s1 && s1.access_token) return String(s1.access_token);
+        var s2 = JSON.parse(localStorage.getItem('vb_email_otp_session_v1') || 'null');
+        if (s2 && s2.access_token) return String(s2.access_token);
+      } catch (_) {}
+      return '';
+    }
+
+    function vbDataUrlToBlob(dataUrl) {
+      try {
+        const parts = String(dataUrl || '').split(',');
+        if (parts.length < 2) return null;
+        const mimeMatch = parts[0].match(/:(.*?);/);
+        const mime = mimeMatch ? mimeMatch[1] : 'image/jpeg';
+        const bin = atob(parts[1]);
+        const len = bin.length;
+        const u8 = new Uint8Array(len);
+        for (let i = 0; i < len; i++) u8[i] = bin.charCodeAt(i);
+        return new Blob([u8], { type: mime });
+      } catch (_) {
+        return null;
       }
-      return await compressAndReadImage(file, maxW, 0.82);
+    }
+
+    async function uploadImageEverywhere(file, folder = 'uploads', maxW = 900) {
+      window.__vbLastUploadError = '';
+      if (!file) return '';
+      // Compress first so mobile Chrome never runs out of memory or stalls on huge photos
+      const dataUrl = await compressAndReadImage(file, maxW, folder === 'avatars' ? 0.86 : 0.82);
+      const compactBlob = vbDataUrlToBlob(dataUrl);
+      const uploadBody = compactBlob || file;
+      const contentType = (compactBlob && compactBlob.type) ? compactBlob.type : (file.type || 'image/jpeg');
+
+      if (typeof supabaseCfg !== 'undefined' && supabaseCfg.url && supabaseCfg.key) {
+        const token = vbGetActiveAccessToken();
+        if (!token) {
+          window.__vbLastUploadError = 'not_logged_in';
+          if (typeof showAppToast === 'function') {
+            showAppToast('⚠️ Cloud save ke liye pehle Login karein — abhi sirf phone preview dikhega');
+          }
+        } else {
+          try {
+            const cleanBase = String(supabaseCfg.url).replace(/\/+$/, '');
+            const objectPath = `${folder}/${Date.now()}_${Math.random().toString(36).slice(2, 7)}.jpg`;
+            const upRes = await fetch(`${cleanBase}/storage/v1/object/viralbook-media/${objectPath}`, {
+              method: 'POST',
+              headers: {
+                apikey: supabaseCfg.key,
+                Authorization: 'Bearer ' + token,
+                'Content-Type': contentType,
+                'x-upsert': 'true'
+              },
+              body: uploadBody
+            });
+            if (upRes.ok) {
+              return `${cleanBase}/storage/v1/object/public/viralbook-media/${objectPath}`;
+            }
+            const errTxt = (await upRes.text().catch(() => '')) || '';
+            window.__vbLastUploadError = 'http_' + upRes.status;
+            if (typeof showAppToast === 'function') {
+              if (upRes.status === 401 || upRes.status === 403 || /jwt|expir|policy|unauthor/i.test(errTxt)) {
+                showAppToast('⚠️ Login session expire ho gaya (' + upRes.status + ') — dobara Login karke upload karein!');
+              } else {
+                showAppToast('⚠️ Cloud upload fail (' + upRes.status + ') — dobara koshish karein');
+              }
+            }
+          } catch (err) {
+            window.__vbLastUploadError = 'network';
+            if (typeof showAppToast === 'function') {
+              showAppToast('⚠️ Internet/Server error — upload poora nahi hua, dobara try karein');
+            }
+          }
+        }
+      }
+      return dataUrl || '';
     }
 
     async function changeCover(e) {
-      const file = e.target.files[0];
+      const inputEl = e && e.target ? e.target : null;
+      const file = inputEl && inputEl.files ? inputEl.files[0] : null;
       if (!file) return;
-      const url = await uploadImageEverywhere(file, 'covers', 1000);
-      if (!url) return;
-      const vid = document.getElementById('coverVideoBg');
-      if (vid) {
-        try { vid.pause(); } catch (_) {}
-        vid.removeAttribute('src');
-        vid.classList.add('hidden');
+      try {
+        if (typeof showAppToast === 'function') showAppToast('⏳ Banner upload ho raha hai...');
+        const url = await uploadImageEverywhere(file, 'covers', 1200);
+        if (!url) return;
+        window.__vbLastCoverUrl = url;
+        window.__vbCoverUpdatedAt = Date.now();
+        const vid = document.getElementById('coverVideoBg');
+        if (vid) {
+          try { vid.pause(); } catch (_) {}
+          vid.removeAttribute('src');
+          vid.classList.add('hidden');
+        }
+        try { localStorage.removeItem('viralbook_cover_video_v1'); } catch (_) {}
+        const cover = document.getElementById('coverBg');
+        if (cover) {
+          cover.style.backgroundImage = `url('${url}')`;
+          cover.style.backgroundColor = '#070B18';
+          cover.classList.remove('bg-gradient-to-br');
+        }
+        let savedLocal = true;
+        try {
+          localStorage.setItem('viralbook_cover_url_v1', url);
+        } catch (_) {
+          savedLocal = false;
+          if (!url.startsWith('http') && typeof showAppToast === 'function') {
+            showAppToast('⚠️ Phone memory bhari hai — Login karke upload karein taaki cloud par save ho!');
+          }
+        }
+        if (url.startsWith('http')) {
+          saveAppState();
+          if (typeof supabaseCfg !== 'undefined' && supabaseCfg.url && supabaseCfg.key) syncStateToSupabase('push', true);
+          showAppToast('☁️ Banner cloud par upload ho gaya!');
+        } else if (savedLocal) {
+          saveAppState();
+          showAppToast('Banner phone par preview ho gaya — sabko dikhane ke liye Login karein');
+        }
+      } finally {
+        if (inputEl) { try { inputEl.value = ''; } catch (_) {} }
       }
-      try { localStorage.removeItem('viralbook_cover_video_v1'); } catch (_) {}
-      const cover = document.getElementById('coverBg');
-      if (cover) {
-        cover.style.backgroundImage = `url('${url}')`;
-        cover.classList.remove('bg-gradient-to-br');
-      }
-      try { localStorage.setItem('viralbook_cover_url_v1', url); } catch (_) {}
-      saveAppState();
-      if (typeof supabaseCfg !== 'undefined' && supabaseCfg.url && supabaseCfg.key) syncStateToSupabase('push', true);
-      showAppToast(url.startsWith('http') ? '☁️ कवर फोटो क्लाउड पर सेव — सबको दिखेगी!' : '✅ कवर फोटो सेव हो गई!');
     }
 
     window.vbSyncBrandAndProfileGlobal = function (opts) {
@@ -3979,22 +4049,43 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
     };
 
     async function changeAvatar(e) {
-      const file = e.target.files[0];
+      const inputEl = e && e.target ? e.target : null;
+      const file = inputEl && inputEl.files ? inputEl.files[0] : null;
       if (!file) return;
-      const prevLogo = (typeof getActiveBrandLogo === 'function') ? getActiveBrandLogo() : '';
-      const url = await uploadImageEverywhere(file, 'avatars', 400);
-      if (!url) return;
-      if (typeof window.vbSyncBrandAndProfileGlobal === 'function') {
-        window.vbSyncBrandAndProfileGlobal({ logoUrl: url, prevLogo: prevLogo });
-      } else {
-        const pic = document.getElementById('profilePic');
-        if (pic) pic.src = url;
-        try { localStorage.setItem('viralbook_avatar_url_v1', url); } catch (_) {}
-        renderStoriesBar();
+      try {
+        if (typeof showAppToast === 'function') showAppToast('⏳ Profile photo upload ho rahi hai...');
+        const prevLogo = (typeof getActiveBrandLogo === 'function') ? getActiveBrandLogo() : '';
+        const url = await uploadImageEverywhere(file, 'avatars', 480);
+        if (!url) return;
+        window.__vbLastAvatarUrl = url;
+        window.__vbAvatarUpdatedAt = Date.now();
+        if (typeof window.vbSyncBrandAndProfileGlobal === 'function') {
+          window.vbSyncBrandAndProfileGlobal({ logoUrl: url, prevLogo: prevLogo });
+        } else {
+          const pic = document.getElementById('profilePic');
+          if (pic) pic.src = url;
+          renderStoriesBar();
+        }
+        let savedLocal = true;
+        try {
+          localStorage.setItem('viralbook_avatar_url_v1', url);
+        } catch (_) {
+          savedLocal = false;
+          if (!url.startsWith('http') && typeof showAppToast === 'function') {
+            showAppToast('⚠️ Phone memory bhari hai — Login karke upload karein taaki cloud par save ho!');
+          }
+        }
+        if (url.startsWith('http')) {
+          saveAppState();
+          if (typeof supabaseCfg !== 'undefined' && supabaseCfg.url && supabaseCfg.key) syncStateToSupabase('push', true);
+          showAppToast('☁️ Profile photo cloud par update ho gayi!');
+        } else if (savedLocal) {
+          saveAppState();
+          showAppToast('Profile photo phone par preview ho gayi — sabko dikhane ke liye Login karein');
+        }
+      } finally {
+        if (inputEl) { try { inputEl.value = ''; } catch (_) {} }
       }
-      saveAppState();
-      if (typeof supabaseCfg !== 'undefined' && supabaseCfg.url && supabaseCfg.key) syncStateToSupabase('push', true);
-      showAppToast(url.startsWith('http') ? '☁️ प्रोफाइल फोटो व लोगो क्लाउड पर सब जगह अपडेट!' : '✅ प्रोफाइल फोटो व लोगो सब जगह अपडेट हो गए!');
     }
 
     async function previewPostImage(e) {
@@ -7832,14 +7923,24 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
             if (pl.profileStats && typeof pl.profileStats === 'object') Object.assign(profileStats, pl.profileStats);
             if (pl.adminSettings && typeof pl.adminSettings === 'object') Object.assign(adminSettings, pl.adminSettings);
             if (pl.coverUrl) {
-              const cover = document.getElementById('coverBg');
-              if (cover) { cover.style.backgroundImage = `url('${pl.coverUrl}')`; cover.classList.remove('bg-gradient-to-br'); }
-              try { localStorage.setItem('viralbook_cover_url_v1', pl.coverUrl); } catch (_) {}
+              const curCover = window.__vbLastCoverUrl || (function () { try { return localStorage.getItem('viralbook_cover_url_v1') || ''; } catch (_) { return ''; } })();
+              const lockCover = !!(window.__vbCoverUpdatedAt && (Date.now() - window.__vbCoverUpdatedAt < 120000));
+              const isStaleBase64OverCloud = /^https?:\/\//i.test(curCover) && /^data:image\//i.test(pl.coverUrl);
+              if (!lockCover && !isStaleBase64OverCloud) {
+                const cover = document.getElementById('coverBg');
+                if (cover) { cover.style.backgroundImage = `url('${pl.coverUrl}')`; cover.style.backgroundColor = '#070B18'; cover.classList.remove('bg-gradient-to-br'); }
+                try { localStorage.setItem('viralbook_cover_url_v1', pl.coverUrl); } catch (_) {}
+              }
             }
             if (pl.avatarUrl) {
-              const pic = document.getElementById('profilePic');
-              if (pic) pic.src = pl.avatarUrl;
-              try { localStorage.setItem('viralbook_avatar_url_v1', pl.avatarUrl); } catch (_) {}
+              const curAvatar = window.__vbLastAvatarUrl || (function () { try { return localStorage.getItem('viralbook_avatar_url_v1') || ''; } catch (_) { return ''; } })();
+              const lockAvatar = !!(window.__vbAvatarUpdatedAt && (Date.now() - window.__vbAvatarUpdatedAt < 120000));
+              const isStaleAvatarOverCloud = /^https?:\/\//i.test(curAvatar) && /^data:image\//i.test(pl.avatarUrl);
+              if (!lockAvatar && !isStaleAvatarOverCloud) {
+                const pic = document.getElementById('profilePic');
+                if (pic) pic.src = pl.avatarUrl;
+                try { localStorage.setItem('viralbook_avatar_url_v1', pl.avatarUrl); } catch (_) {}
+              }
             }
             syncBalances(); syncGuidelinesUI(); renderStoriesBar(); renderFeed(); renderReelsFeed();
             if (!silent) showAppToast('☁️ Cloud से सभी फोटो और पोस्ट लोड हो गए!');
@@ -16691,11 +16792,14 @@ window.vbTogglePostShareRow = function (postId) {
       var origAvatar = window.changeAvatar;
       window.changeAvatar = async function (e) {
         await origAvatar(e);
-        var url = '';
-        try { url = localStorage.getItem('viralbook_avatar_url_v1') || ''; } catch (_) {}
+        var url = window.__vbLastAvatarUrl || '';
+        if (!url) {
+          try { url = localStorage.getItem('viralbook_avatar_url_v1') || ''; } catch (_) {}
+        }
         if (/^https?:\/\//i.test(url)) {
           var saved = await saveProfileMediaField('avatar_url', url);
           if (saved) toast('☁️ Profile photo cloud par save — sab phones par dikhegi! ✓');
+          else toast('⚠️ Profile photo users table mein save nahi hui — dobara Login check karein');
         }
       };
       window.changeAvatar.__vbWrapped = true;
@@ -16705,11 +16809,14 @@ window.vbTogglePostShareRow = function (postId) {
       var origCover = window.changeCover;
       window.changeCover = async function (e) {
         await origCover(e);
-        var url = '';
-        try { url = localStorage.getItem('viralbook_cover_url_v1') || ''; } catch (_) {}
+        var url = window.__vbLastCoverUrl || '';
+        if (!url) {
+          try { url = localStorage.getItem('viralbook_cover_url_v1') || ''; } catch (_) {}
+        }
         if (/^https?:\/\//i.test(url)) {
           var saved = await saveProfileMediaField('cover_url', url);
           if (saved) toast('☁️ Banner photo cloud par save — sab phones par dikhegi! ✓');
+          else toast('⚠️ Banner photo users table mein save nahi hui — dobara Login check karein');
         }
       };
       window.changeCover.__vbWrapped = true;
