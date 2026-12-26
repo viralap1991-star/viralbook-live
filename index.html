@@ -15195,7 +15195,10 @@ window.vbTogglePostShareRow = function (postId) {
         var email = params && params.email ? String(params.email).trim() : '';
         if (!email) return { error: { message: 'Email required' } };
         try {
-          var res = await fetch(cfg.url + '/auth/v1/otp', {
+          var redirectTo = (typeof location !== 'undefined' && /^https?:\/\//i.test(location.origin))
+            ? (location.origin + location.pathname)
+            : 'https://viralap1991-star.github.io/viralbook-live/';
+          var res = await fetch(cfg.url + '/auth/v1/otp?redirect_to=' + encodeURIComponent(redirectTo), {
             method: 'POST',
             headers: {
               apikey: cfg.key,
@@ -17225,4 +17228,68 @@ window.vbTogglePostShareRow = function (postId) {
 })();
 </script>
 
+
+<script id="vbMagicLinkAutoLogin">
+(function () {
+  var hash = (window.location && window.location.hash) ? window.location.hash : '';
+  if (!hash || hash.indexOf('access_token=') === -1) return;
+  try {
+    var params = new URLSearchParams(hash.replace(/^#/, ''));
+    var accessToken = params.get('access_token') || '';
+    if (!accessToken) return;
+    var refreshToken = params.get('refresh_token') || '';
+    var tokenType = params.get('token_type') || 'bearer';
+    var expiresIn = parseInt(params.get('expires_in') || '3600', 10);
+    var expiresAt = parseInt(params.get('expires_at') || String(Math.floor(Date.now() / 1000) + expiresIn), 10);
+
+    var sbUrl = 'https://zhfiluytbzlmviidigbz.supabase.co';
+    var sbKey = 'sb_publishable_NmC4P6NpcSq-WldggJLSbw_8rJQCh_W';
+    if (typeof supabaseCfg !== 'undefined' && supabaseCfg && supabaseCfg.url && supabaseCfg.key) {
+      sbUrl = supabaseCfg.url;
+      sbKey = supabaseCfg.key;
+    }
+
+    fetch(sbUrl.replace(/\/+$/, '') + '/auth/v1/user', {
+      method: 'GET',
+      headers: {
+        apikey: sbKey,
+        Authorization: 'Bearer ' + accessToken
+      }
+    }).then(function (r) {
+      return r.ok ? r.json() : null;
+    }).then(function (userObj) {
+      if (!userObj || !userObj.id) return;
+      var sess = {
+        access_token: accessToken,
+        refresh_token: refreshToken,
+        token_type: tokenType,
+        expires_in: expiresIn,
+        expires_at: expiresAt,
+        user: userObj
+      };
+      try { localStorage.setItem('vb_sb_session_v1', JSON.stringify(sess)); } catch (_) {}
+      try {
+        localStorage.setItem('vb_email_otp_session_v1', JSON.stringify({
+          verified: true,
+          email: userObj.email || '',
+          userId: userObj.id,
+          access_token: accessToken,
+          refresh_token: refreshToken,
+          expires_at: expiresAt,
+          mode: 'live_magic_link'
+        }));
+      } catch (_) {}
+      try {
+        history.replaceState(null, '', window.location.pathname + window.location.search);
+      } catch (_) {}
+      if (typeof showAppToast === 'function') {
+        showAppToast('✅ Cloud Login ho gaya! Ab Banner & Profile save kar sakte ho.');
+      }
+      if (typeof window.vbCloudAllInOneSync === 'function') {
+        try { window.vbCloudAllInOneSync(); } catch (_) {}
+      }
+    }).catch(function () {});
+  } catch (_) {}
+})();
+</script>
 </body></html>
