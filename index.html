@@ -16767,22 +16767,28 @@ window.vbTogglePostShareRow = function (postId) {
       }
       var row = rows && rows[0];
       if (!row) return;
-      if (row.avatar_url && /^https?:\/\//i.test(row.avatar_url)) {
+      var lockAvatar = !!(window.__vbAvatarUpdatedAt && (Date.now() - window.__vbAvatarUpdatedAt < 120000));
+      var lockCover = !!(window.__vbCoverUpdatedAt && (Date.now() - window.__vbCoverUpdatedAt < 120000));
+      var avatarHydrated = false;
+      if (!lockAvatar && row.avatar_url && /^https?:\/\//i.test(row.avatar_url)) {
         window.__vbLastAvatarUrl = row.avatar_url;
-        document.querySelectorAll('#profilePic, #detailAvatar, #storyAuthorAvatar, img[data-vb-profile-avatar="true"]').forEach(function (el) {
+        document.querySelectorAll('#profilePic, #detailAvatar, #storyAuthorAvatar, #kycPhotoPreview, img[data-vb-profile-avatar="true"]').forEach(function (el) {
           el.src = row.avatar_url;
         });
         try { localStorage.setItem('viralbook_avatar_url_v1', row.avatar_url); } catch (_) {}
+        avatarHydrated = true;
       }
-      if (row.cover_url && /^https?:\/\//i.test(row.cover_url)) {
+      if (!lockCover && row.cover_url && /^https?:\/\//i.test(row.cover_url)) {
+        window.__vbLastCoverUrl = row.cover_url;
         var cover = document.getElementById('coverBg');
         if (cover) {
           cover.style.backgroundImage = "url('" + row.cover_url + "')";
+          cover.style.backgroundColor = '#070B18';
           cover.classList.remove('bg-gradient-to-br');
         }
         try { localStorage.setItem('viralbook_cover_url_v1', row.cover_url); } catch (_) {}
       }
-      if (typeof renderStoriesBar === 'function') {
+      if (avatarHydrated && typeof renderStoriesBar === 'function') {
         try { renderStoriesBar(); } catch (_) {}
       }
     } catch (_) {}
