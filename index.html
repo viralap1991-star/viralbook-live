@@ -736,7 +736,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     html[data-vb-theme="light"] #appRoot,
     html[data-vb-theme="light"] #vbExpansionHubModal > div,
     html[data-vb-theme="light"] [class*="bg-dark-"]:not(#vbCreatorStudioModal *):not(#view-reels *),
-    html[data-vb-theme="light"] [class*="bg-[#0"]:not(#vbCreatorStudioModal *):not(#view-reels *):not(#vbThemeSwitchFab):not(#vbExpansionHubBtn),
+    html[data-vb-theme="light"] [class*="bg-[#0"]:not(#coverBg):not(#coverVideoBg):not(#vbCreatorStudioModal *):not(#view-reels *):not(#vbThemeSwitchFab):not(#vbExpansionHubBtn),
     html[data-vb-theme="light"] [class*="bg-[#1"]:not(#vbCreatorStudioModal *):not(#view-reels *),
     html[data-vb-theme="light"] [class*="bg-slate-9"]:not(#vbCreatorStudioModal *):not(#view-reels *),
     html[data-vb-theme="light"] [class*="bg-slate-8"]:not(#vbCreatorStudioModal *):not(#view-reels *),
@@ -932,8 +932,11 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     padding: 0 11px !important;
     z-index: 65 !important;
   }
-  main, #view-feed, #view-profile, #view-chat, #view-reels {
+  main, #view-profile, #view-chat, #view-reels {
     padding-bottom: 132px !important;
+  }
+  #view-feed {
+    padding-bottom: 12px !important;
   }
   /* Clean Call Overlay styling */
   #vbCallOverlay {
@@ -3298,7 +3301,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
 
     <!-- CREATOR BLOG & ORIGINAL GUIDES (AdSense Value Section) -->
-    <section id="creatorGuidesSection" class="mt-4 bg-dark-surface-container-low/90 border border-gold/40 rounded-xl p-gutter-lg flex flex-col gap-3">
+    <section id="creatorGuidesSection" class="mt-2 bg-dark-surface-container-low/90 border border-gold/40 rounded-xl p-gutter-lg flex flex-col gap-3">
       <div class="flex items-center justify-between gap-2 flex-wrap">
         <div class="flex items-center gap-2">
           <span class="material-symbols-outlined text-[22px] text-gold" aria-hidden="true">menu_book</span>
@@ -4432,8 +4435,9 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
     }
 
     function getYoutubeEmbedUrl(url) {
-      const m = (url || '').match(/(?:youtube\.com\/(?:watch\?v=|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
-      return m ? `https://www.youtube.com/embed/${m[1]}` : '';
+      const u = String(url || '').trim();
+      const m = u.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/i);
+      return m ? `https://www.youtube.com/embed/${m[1]}?rel=0&modestbranding=1` : '';
     }
 
     function showCreateVideoPreview(srcUrl) {
@@ -7762,14 +7766,16 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
         const safeCaption = vbFormatReelCaption(p.text);
         return `
         <div id="vbReelCard-${p.id}" ondblclick="vbTriggerReelHeart(${p.id}, this)" ontouchend="vbHandleReelTap(event, ${p.id}, this)" class="vb-reel-slide snap-start snap-always shrink-0 h-full w-full relative flex items-center justify-center bg-black overflow-hidden select-none">
-          ${p.video && !getYoutubeEmbedUrl(p.video)
-            ? `<video id="vbReelVid-${p.id}" src="${p.video}" playsinline loop preload="metadata" onclick="event.stopPropagation();vbToggleDirectVideoPlay(this, 'vbReelPlayBtn-${p.id}')" class="w-full h-full object-cover cursor-pointer"></video>
-               <div id="vbReelPlayOverlay-${p.id}" class="vb-video-play-overlay">
-                 <button type="button" id="vbReelPlayBtn-${p.id}" onclick="event.stopPropagation();vbToggleDirectVideoPlay(document.getElementById('vbReelVid-${p.id}'), 'vbReelPlayBtn-${p.id}')" aria-label="Play or Pause Video" class="vb-video-play-btn">
-                   <span class="material-symbols-outlined text-[38px]" style="font-variation-settings:'FILL' 1;" aria-hidden="true">play_arrow</span>
-                 </button>
-               </div>`
-            : (p.img ? `<img src="${p.img}" alt="${safeUser}" loading="lazy" decoding="async" class="w-full h-full object-cover opacity-95 pointer-events-none" />` : `<div class="p-6 text-center text-white text-xl font-bold pointer-events-none">${safeCaption}</div>`)
+          ${p.video && getYoutubeEmbedUrl(p.video)
+            ? `<iframe src="${getYoutubeEmbedUrl(p.video)}" title="Video Reel" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen class="w-full h-[65vh] max-h-full bg-black border-0 z-[2]"></iframe>`
+            : (p.video
+              ? `<video id="vbReelVid-${p.id}" src="${p.video}" playsinline loop preload="metadata" onclick="event.stopPropagation();vbToggleDirectVideoPlay(this, 'vbReelPlayBtn-${p.id}')" class="w-full h-full object-contain bg-black cursor-pointer"></video>
+                 <div id="vbReelPlayOverlay-${p.id}" class="vb-video-play-overlay">
+                   <button type="button" id="vbReelPlayBtn-${p.id}" onclick="event.stopPropagation();vbToggleDirectVideoPlay(document.getElementById('vbReelVid-${p.id}'), 'vbReelPlayBtn-${p.id}')" aria-label="Play or Pause Video" class="vb-video-play-btn">
+                     <span class="material-symbols-outlined text-[38px]" style="font-variation-settings:'FILL' 1;" aria-hidden="true">play_arrow</span>
+                   </button>
+                 </div>`
+              : (p.img ? `<img src="${p.img}" alt="${safeUser}" loading="lazy" decoding="async" class="w-full h-full object-contain bg-black opacity-95 pointer-events-none" />` : `<div class="p-6 text-center text-white text-xl font-bold pointer-events-none">${safeCaption}</div>`))
           }
           <button type="button" onclick="event.stopPropagation();vbOwnerDeletePost(${p.id})" title="Owner Only: Delete Short Video" aria-label="Delete Short Video" class="vb-owner-only-del absolute top-16 right-3 z-20 w-9 h-9 rounded-full bg-rose-600/95 border border-white/45 text-white items-center justify-center shadow-lg active:scale-95">
             <span class="material-symbols-outlined text-[19px]" aria-hidden="true">delete</span>
@@ -7801,10 +7807,7 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
 
           <!-- Lower-Left Creator Info, YouTube-Style Product Tag & Caption -->
           <div class="absolute bottom-4 left-3 right-20 z-10 flex flex-col gap-1.5 text-white pointer-events-none">
-            <button type="button" onclick="event.stopPropagation();vbOpenReelProductDrawer(${p.id})" class="pointer-events-auto self-start inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/75 border border-amber-400/70 text-amber-200 text-[11px] font-bold shadow-lg active:scale-95 hover:bg-black/90">
-              <span class="material-symbols-outlined text-[14px] text-amber-400" aria-hidden="true">shopping_bag</span>
-              <span class="truncate max-w-[165px]">${p.productName ? ('Shop: ' + String(p.productName).replace(/</g, '&lt;').replace(/>/g, '&gt;')) : 'View Products'}</span>
-            </button>
+
             <div class="flex items-center gap-2">
               <img src="${avatarSrc}" alt="${safeUser}" class="w-9 h-9 rounded-full object-cover border-2 border-white/75 shadow-md bg-dark-surface-container shrink-0"  loading="lazy" decoding="async"/>
               <span class="font-extrabold text-[15px] drop-shadow truncate">${safeUser}</span>
@@ -7835,12 +7838,13 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
               <span class="vb-reel-3d-btn vb-reel-3d-share material-symbols-outlined text-[25px] text-white" style="font-variation-settings: 'FILL' 1;">share</span>
             </button>
 
-            <button type="button" onclick="event.stopPropagation();vbOpenReelMoreSheet(${p.id})" title="Video Options (Live, Download, Delete, Report)" aria-label="Video Options" class="w-10 h-10 rounded-full bg-black/60 border border-white/30 text-white flex items-center justify-center active:scale-95 shadow-md">
-              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">more_horiz</span>
+            <button type="button" onclick="event.stopPropagation();vbOpenReelProductDrawer(${p.id})" title="Product" aria-label="Product" class="flex flex-col items-center gap-1 text-white">
+              <span class="vb-reel-3d-btn material-symbols-outlined text-[24px] text-amber-300" style="font-variation-settings: 'FILL' 1;">shopping_bag</span>
+              <span class="text-[10px] font-bold drop-shadow">Product</span>
             </button>
 
-            <button type="button" onclick="event.stopPropagation();vbPlayPauseReelAudio(${p.id})" class="vb-reel-disc flex items-center justify-center cursor-pointer active:scale-95" title="Play / Pause Song">
-              <span class="material-symbols-outlined text-[18px] text-white/95" aria-hidden="true">music_note</span>
+            <button type="button" onclick="event.stopPropagation();vbOpenReelMoreSheet(${p.id})" title="More Options" aria-label="More Options" class="w-9 h-9 rounded-full bg-black/65 border border-white/30 text-white flex items-center justify-center active:scale-95 shadow-md">
+              <span class="material-symbols-outlined text-[19px]" aria-hidden="true">more_horiz</span>
             </button>
           </div>
         </div>
@@ -9918,33 +9922,74 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
         window.navigateTo = wrappedNav;
       }
 
-      // 2. Real Supabase Storage Video/Media Upload helper (bucket: viralbook-media)
-      window.vbUploadMediaToSupabase = async function(file) {
+      // 2. Real Supabase Storage Video/Photo Upload helper (bucket: viralbook-media, v4 fixed auth + errors)
+      window.vbUploadMediaToSupabase = async function(file, folder) {
         if (!file) return null;
         const urlEl = document.getElementById('supabaseUrlInput');
         const keyEl = document.getElementById('supabaseKeyInput');
         const base = ((urlEl && urlEl.value) || (typeof DEFAULT_SUPABASE_URL !== 'undefined' ? DEFAULT_SUPABASE_URL : '')).trim().replace(/\/$/, '');
         const key = ((keyEl && keyEl.value) || (typeof DEFAULT_SUPABASE_KEY !== 'undefined' ? DEFAULT_SUPABASE_KEY : '')).trim();
-        if (!base || !key) return null;
-        const ext = (file.name && file.name.includes('.')) ? file.name.split('.').pop().toLowerCase().replace(/[^a-z0-9]/g, '') : 'mp4';
-        const objectPath = 'vb_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7) + '.' + (ext || 'mp4');
+        if (!base || !key) {
+          if (typeof showAppToast === 'function') showAppToast('Cloud config missing hai — upload nahi hua.');
+          return null;
+        }
+        let sess = null;
+        try { sess = JSON.parse(localStorage.getItem('vb_sb_session_v1') || 'null'); } catch (_) {}
+        if (!sess || !sess.access_token || !sess.user || !sess.user.id) {
+          if (typeof showAppToast === 'function') showAppToast('Public Cloud upload ke liye pehle Login karein!');
+          return null;
+        }
+        // Supabase Free Storage single-file limit safety check (50 MB)
+        if (file.size && file.size > 50 * 1024 * 1024) {
+          if (typeof showAppToast === 'function') showAppToast('File 50 MB se badi hai — badi (4-6 hr) video ke liye Link button se YouTube/Drive link daalein!');
+          return null;
+        }
+        const mime = (file.type || '').toLowerCase();
+        let ext = '';
+        if (file.name && file.name.includes('.')) {
+          ext = file.name.split('.').pop().toLowerCase().replace(/[^a-z0-9]/g, '');
+        }
+        if (!ext) {
+          if (mime.includes('jpeg') || mime.includes('jpg')) ext = 'jpg';
+          else if (mime.includes('png')) ext = 'png';
+          else if (mime.includes('webp')) ext = 'webp';
+          else if (mime.includes('gif')) ext = 'gif';
+          else if (mime.includes('webm')) ext = 'webm';
+          else if (mime.includes('quicktime') || mime.includes('mov')) ext = 'mov';
+          else if (mime.includes('video/')) ext = 'mp4';
+          else if (mime.includes('image/')) ext = 'jpg';
+          else ext = 'bin';
+        }
+        const safeFolder = String(folder || 'reels').replace(/[^a-z0-9_-]/gi, '') || 'reels';
+        const objectPath = sess.user.id + '/' + safeFolder + '/vb_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7) + '.' + ext;
+        const isImg = mime.startsWith('image/') || ['jpg','jpeg','png','webp','gif'].includes(ext);
         try {
-          if (typeof showAppToast === 'function') showAppToast('Uploading video to Cloud...');
+          if (typeof showAppToast === 'function') showAppToast(isImg ? 'Photo Cloud par upload ho raha hai...' : 'Video Cloud par upload ho raha hai...');
           const res = await fetch(base + '/storage/v1/object/viralbook-media/' + objectPath, {
             method: 'POST',
             headers: {
               'apikey': key,
-              'Authorization': 'Bearer ' + key,
-              'Content-Type': file.type || 'application/octet-stream',
+              'Authorization': 'Bearer ' + sess.access_token,
+              'Content-Type': file.type || (isImg ? 'image/jpeg' : 'video/mp4'),
               'x-upsert': 'true'
             },
             body: file
           });
-          if (!res.ok) return null;
+          if (!res.ok) {
+            if (res.status === 413) {
+              if (typeof showAppToast === 'function') showAppToast('File limit se badi hai — chhoti video ya Link option use karein.');
+            } else if (res.status === 401 || res.status === 403) {
+              if (typeof showAppToast === 'function') showAppToast('Login session expire ho gaya — dobara Login karein!');
+            } else {
+              if (typeof showAppToast === 'function') showAppToast('Upload fail (HTTP ' + res.status + ') — internet check karein.');
+            }
+            return null;
+          }
           const pubUrl = base + '/storage/v1/object/public/viralbook-media/' + objectPath;
-          if (typeof showAppToast === 'function') showAppToast('Video Cloud par save ho gaya! Share ready.');
+          if (typeof showAppToast === 'function') showAppToast(isImg ? 'Photo Cloud par save ho gaya!' : 'Video Cloud par save ho gaya!');
           return pubUrl;
         } catch (e) {
+          if (typeof showAppToast === 'function') showAppToast('Network error — upload nahi ho saka.');
           return null;
         }
       };
@@ -10119,7 +10164,7 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
     .vb-cam-shutter:active { transform: scale(0.88); }
     #vbCamFlashOverlay { pointer-events: none; transition: opacity 0.22s ease; }
   </style>
-  <div id="vbCreatorStudioModal" class="hidden fixed inset-0 w-full max-w-full h-[100dvh] z-[96] bg-black flex flex-col overflow-hidden" style="left:0;right:0;top:0;bottom:0;width:100vw;height:100dvh;overflow:hidden;">
+  <div id="vbCreatorStudioModal" class="hidden fixed inset-0 w-full max-w-full h-[100dvh] bg-black flex flex-col overflow-hidden" style="position:fixed;left:0;right:0;top:0;bottom:0;width:100%;max-width:100%;height:100dvh;max-height:100dvh;z-index:9990;overflow:hidden;overscroll-behavior:contain;touch-action:none;background:#000;">
     <!-- FULL-SCREEN LIVE CAMERA STAGE -->
     <div class="relative flex-1 w-full bg-black overflow-hidden flex items-center justify-center">
       <video id="vbStudioVideo" autoplay playsinline muted onclick="vbToggleDirectVideoPlay(this)" class="hidden w-full h-full object-cover cursor-pointer"></video>
@@ -10160,12 +10205,37 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
 
       <!-- RIGHT-SIDE FLOATING SETTINGS RAIL (FACEBOOK/INSTAGRAM STYLE) -->
       <div id="vbStudioRightRail" class="absolute right-2 top-16 z-30 flex flex-col items-center gap-2">
+        <!-- ALWAYS-VISIBLE NATIVE PHONE VIDEO CAMERA (opens Phone's real Video Recorder!) -->
+        <div class="flex flex-col items-center gap-0.5">
+          <label class="vb-cam-rail-btn cursor-pointer" title="Open Phone Video Camera (HD/4K + Flash + Zoom)" style="background:rgba(225,29,72,0.92);border-color:rgba(255,255,255,0.65);">
+            <span class="material-symbols-outlined text-[21px] text-white" aria-hidden="true">videocam</span>
+            <input type="file" id="vbNativePhoneVideoCamInput" accept="video/*" capture="environment" class="sr-only" onchange="vbToggleStudioDrawer('close');vbLoadStudioVideoFile(event)">
+          </label>
+          <span class="text-[9px] font-extrabold text-rose-200 drop-shadow">Video Cam</span>
+        </div>
+
+        <!-- IN-APP LIVE REC TOGGLE -->
+        <div class="flex flex-col items-center gap-0.5">
+          <button type="button" id="vbStudioRailRecBtn" onclick="vbToggleStudioDrawer('close');vbToggleVideoRecording()" title="Start / Stop In-App Live Recording" aria-label="Record Video" class="vb-cam-rail-btn" style="background:rgba(15,23,42,0.85);border-color:rgba(244,63,94,0.75);">
+            <span class="material-symbols-outlined text-[18px] text-rose-400" aria-hidden="true">fiber_manual_record</span>
+          </button>
+          <span class="text-[9px] font-bold text-rose-200 drop-shadow">REC</span>
+        </div>
+
         <!-- SINGLE COMBINED BACK ⇄ FRONT CAMERA BUTTON -->
         <div class="flex flex-col items-center gap-0.5">
           <button type="button" id="vbStudioSingleCamToggle" onclick="vbSmartToggleStudioCamera()" title="1st tap Back / 2nd tap Front" aria-label="Switch Back or Front Camera" class="vb-cam-rail-btn">
             <span class="material-symbols-outlined text-[22px]" aria-hidden="true">flip_camera_android</span>
           </button>
           <span id="vbStudioSingleCamLabel" class="text-[10px] font-bold text-white drop-shadow">Front⇄Back</span>
+        </div>
+
+        <!-- REAL FLASH / TORCH BUTTON (LED on back cam, screen-flash on front cam) -->
+        <div class="flex flex-col items-center gap-0.5">
+          <button type="button" id="vbStudioFlashBtn" onclick="vbToggleStudioFlash()" title="Flash / Torch On-Off" aria-label="Toggle Flash" class="vb-cam-rail-btn">
+            <span id="vbStudioFlashIcon" class="material-symbols-outlined text-[22px] text-amber-200" aria-hidden="true">flash_off</span>
+          </button>
+          <span id="vbStudioFlashLabel" class="text-[9.5px] font-bold text-white drop-shadow">Flash</span>
         </div>
 
         <!-- FILTERS TOGGLE -->
@@ -10191,6 +10261,14 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
             <input type="file" accept="image/*,video/*" class="sr-only" onchange="vbLoadStudioAnyMedia(event)">
           </label>
           <span class="text-[9.5px] font-bold text-white drop-shadow">Gallery</span>
+        </div>
+
+        <!-- LONG VIDEO LINK (4-6+ HOUR YOUTUBE / MP4) -->
+        <div class="flex flex-col items-center gap-0.5">
+          <button type="button" id="vbStudioLinkBtn" onclick="vbToggleStudioDrawer('link')" title="Long Video Link (4-6 hr YouTube/MP4)" aria-label="Paste Long Video Link" class="vb-cam-rail-btn">
+            <span class="material-symbols-outlined text-[21px] text-cyan-300" aria-hidden="true">link</span>
+          </button>
+          <span class="text-[9.5px] font-bold text-white drop-shadow">Link</span>
         </div>
 
         <!-- SHOP / PRODUCT TAG -->
@@ -10223,7 +10301,10 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
       <div id="vbStudioSongDrawer" class="hidden absolute inset-x-0 bottom-0 z-30 max-h-[62dvh] overflow-y-auto rounded-t-3xl bg-[#0b1120]/96 border-t border-fuchsia-400/50 p-3 flex-col gap-2 shadow-2xl backdrop-blur-md">
         <div class="flex items-center justify-between pb-1 border-b border-white/10">
           <span class="text-xs font-extrabold text-white">♪ Global Songs</span>
-          <button type="button" onclick="vbToggleStudioDrawer('close')" class="px-2.5 py-0.5 rounded-full bg-white/15 text-white text-[11px] font-bold">Done</button>
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="vbStopMusicBtn" onclick="vbClearStudioSong()" class="px-2.5 py-0.5 rounded-full bg-rose-600 text-white text-[11px] font-extrabold active:scale-95">■ Stop Music</button>
+            <button type="button" onclick="vbToggleStudioDrawer('close')" class="px-2.5 py-0.5 rounded-full bg-white/15 text-white text-[11px] font-bold">Done</button>
+          </div>
         </div>
         <div id="vbStudioPanelSong" class="hidden flex-col gap-2.5">
           <div class="flex items-center gap-1.5">
@@ -10247,7 +10328,10 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
           <div id="vbSongSearchResults" class="flex flex-col gap-1.5 max-h-[160px] overflow-y-auto"></div>
 
           <div class="flex flex-col gap-1.5 pt-1 border-t border-white/10">
-            <span class="text-[11px] font-bold text-white/80">Free Built-in Beats (No Copyright • Offline):</span>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold text-white/80">Simple Demo Beats (Offline):</span>
+              <button type="button" onclick="vbClearStudioSong()" class="px-2 py-0.5 rounded-full bg-rose-500/85 text-white text-[10px] font-bold">■ Band Karein</button>
+            </div>
             <div class="grid grid-cols-2 gap-1.5">
               <button type="button" onclick="vbSelectStudioBeat('Lo-Fi Chill', 78)" class="py-1.5 px-2.5 rounded-xl bg-white/10 text-white text-[11px] font-bold text-left">🎧 Lo-Fi Chill</button>
               <button type="button" onclick="vbSelectStudioBeat('Desi Dhol Beat', 112)" class="py-1.5 px-2.5 rounded-xl bg-white/10 text-white text-[11px] font-bold text-left">🥁 Desi Beat</button>
@@ -10281,6 +10365,23 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
             <input type="text" id="vbStudioProdPrice" placeholder="₹ Price" class="bg-white/10 border border-white/15 rounded-lg px-2.5 py-1.5 text-[11px] text-white placeholder-white/50 outline-none">
           </div>
           <input type="url" id="vbStudioProdUrl" placeholder="Affiliate / Store Link (https://...)" class="w-full bg-white/10 border border-white/15 rounded-lg px-2.5 py-1.5 text-[11px] text-white placeholder-white/50 outline-none">
+        </div>
+      </div>
+
+      <!-- SLIDE-UP DRAWER: LONG VIDEO LINK (4-6+ HOURS, ₹0 UNLIMITED) -->
+      <div id="vbStudioLinkDrawer" class="hidden absolute inset-x-0 bottom-0 z-30 rounded-t-3xl bg-[#0b1120]/96 border-t border-cyan-400/50 p-3 flex-col gap-2 shadow-2xl backdrop-blur-md">
+        <div class="flex items-center justify-between pb-1 border-b border-white/10">
+          <span class="text-xs font-extrabold text-cyan-300">🔗 Badi Video Link (4–6+ Ghante Free)</span>
+          <button type="button" onclick="vbToggleStudioDrawer('close')" class="px-2.5 py-0.5 rounded-full bg-white/15 text-white text-[11px] font-bold">Done</button>
+        </div>
+        <div class="rounded-xl bg-white/5 border border-cyan-400/35 p-2.5 flex flex-col gap-2">
+          <p class="text-[10.5px] text-white/80 leading-snug">4, 5 ya 6 ghante ka bada video YouTube par daal kar yahan link paste karein — sabhi users bina size limit ke VIRAL BOOK par dekh payenge.</p>
+          <input type="url" id="vbStudioExternalVideoUrl" placeholder="https://youtube.com/watch?v=... ya MP4 link" class="w-full bg-white/10 border border-white/20 rounded-lg px-3 py-2 text-[11.5px] text-white placeholder-white/50 outline-none focus:border-cyan-400">
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="vbApplyStudioExternalLink()" class="flex-1 py-2 rounded-lg bg-cyan-500 text-slate-950 text-[11.5px] font-extrabold active:scale-95">Link Attach Karein</button>
+            <button type="button" onclick="vbClearStudioExternalLink()" class="px-3 py-2 rounded-lg bg-white/10 text-rose-300 text-[11px] font-bold">Clear</button>
+          </div>
+          <div id="vbStudioExternalLinkStatus" class="hidden text-[10.5px] text-emerald-300 font-bold"></div>
         </div>
       </div>
     </div>
@@ -10362,6 +10463,13 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
           studioStream.getTracks().forEach((t) => t.stop());
           studioStream = null;
         }
+        window.__vbStudioFlashOn = false;
+        const flOv = document.getElementById('vbCamFlashOverlay');
+        if (flOv) flOv.style.opacity = '0';
+        const flIc = document.getElementById('vbStudioFlashIcon');
+        if (flIc) { flIc.textContent = 'flash_off'; flIc.className = 'material-symbols-outlined text-[22px] text-amber-200'; }
+        const flLb = document.getElementById('vbStudioFlashLabel');
+        if (flLb) flLb.textContent = 'Flash';
         const fp = document.getElementById('vbStudioCamFlipPill');
         if (fp) fp.classList.add('hidden');
       }
@@ -10412,9 +10520,19 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
         }
         try {
           try {
-            studioStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: studioFacing } }, audio: false });
-          } catch (firstErr) {
-            studioStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+            studioStream = await navigator.mediaDevices.getUserMedia({
+              video: { facingMode: { ideal: studioFacing }, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } },
+              audio: false
+            });
+          } catch (hdErr) {
+            try {
+              studioStream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: { ideal: studioFacing }, width: { ideal: 1280 }, height: { ideal: 720 } },
+                audio: false
+              });
+            } catch (firstErr) {
+              studioStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+            }
           }
           vid.srcObject = studioStream;
           vid.muted = true;
@@ -10471,7 +10589,7 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
           ctx.scale(-1, 1);
         }
         ctx.drawImage(vid, 0, 0, c.width, c.height);
-        studioCapturedDataUrl = c.toDataURL('image/jpeg', 0.9);
+        studioCapturedDataUrl = c.toDataURL('image/jpeg', 0.95);
         img.src = studioCapturedDataUrl;
         img.style.filter = 'none';
         img.classList.remove('hidden');
@@ -10523,9 +10641,10 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
         studioSongTitle = '';
         studioSongUrl = '';
         const aud = document.getElementById('vbStudioAudioPreview');
-        if (aud) { aud.pause(); aud.classList.add('hidden'); }
+        if (aud) { aud.pause(); aud.currentTime = 0; aud.classList.add('hidden'); }
         const pill = document.getElementById('vbStudioSelectedSongPill');
         if (pill) pill.classList.add('hidden');
+        if (typeof showAppToast === 'function') showAppToast('Music / Beat band kar diya.');
       };
 
       window.vbSearchGlobalSongs = async function() {
@@ -10577,6 +10696,10 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
       };
 
       window.vbSelectStudioBeat = function(name, bpm) {
+        if (beatTimer && studioSongTitle === name + ' (Free Beat)') {
+          window.vbClearStudioSong();
+          return;
+        }
         stopBeat();
         showSelectedSong(name + ' (Free Beat)', '');
         try {
@@ -10637,36 +10760,63 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
         if (!studioCapturedDataUrl && !cap) {
           return showAppToast && showAppToast('Pehle photo capture karo ya caption likho!');
         }
-        const finalImg = await bakeFilteredImage(studioCapturedDataUrl, studioFilter);
-        const myName = (document.getElementById('profileDisplayName') || {}).innerText || 'Viral Patel';
-        const songSuffix = studioSongTitle ? ('  •  ♪ ' + studioSongTitle) : '';
-        const newPost = {
-          id: Date.now(),
-          user: myName.trim(),
-          avatar: (window.__VB_ASSETS && window.__VB_ASSETS.VB_ASSET_0) || '',
-          time: 'Just now',
-          text: (cap || 'VIRAL BOOK Studio Post') + songSuffix,
-          img: finalImg || '',
-          video: '',
-          audioUrl: studioSongUrl || '',
-          audioTitle: studioSongTitle || '',
-          format: 'reel',
-          likes: 0,
-          earned: 0,
-          comments: []
-        };
-        if (typeof posts !== 'undefined' && Array.isArray(posts)) {
-          posts.unshift(newPost);
-          if (typeof saveAppState === 'function') saveAppState();
-          if (typeof renderFeed === 'function') renderFeed();
-          if (typeof renderReelsFeed === 'function') renderReelsFeed();
+        const btn = document.getElementById('vbStudioUploadReelBtn');
+        if (btn) btn.disabled = true;
+        try {
+          const finalImgData = await bakeFilteredImage(studioCapturedDataUrl, studioFilter);
+          let publicImgUrl = '';
+          if (finalImgData && /^data:image\//i.test(finalImgData) && typeof vbUploadMediaToSupabase === 'function') {
+            try {
+              const bRes = await fetch(finalImgData);
+              const imgBlob = await bRes.blob();
+              const uploadedImg = await vbUploadMediaToSupabase(imgBlob, 'reels');
+              if (uploadedImg) publicImgUrl = uploadedImg;
+            } catch (_) {}
+          }
+          const myName = (document.getElementById('profileDisplayName') || {}).innerText || 'Viral Patel';
+          const songSuffix = studioSongTitle ? ('  •  ♪ ' + studioSongTitle) : '';
+          const newPost = {
+            id: Date.now(),
+            user: myName.trim(),
+            avatar: (window.__VB_ASSETS && window.__VB_ASSETS.VB_ASSET_0) || '',
+            time: 'Just now',
+            text: (cap || 'VIRAL BOOK Studio Post') + songSuffix,
+            img: publicImgUrl || finalImgData || '',
+            video: '',
+            audioUrl: studioSongUrl || '',
+            audioTitle: studioSongTitle || '',
+            format: publicImgUrl ? 'image' : 'reel',
+            likes: 0,
+            earned: 0,
+            comments: []
+          };
+          if (typeof posts !== 'undefined' && Array.isArray(posts)) {
+            posts.unshift(newPost);
+            if (typeof saveAppState === 'function') saveAppState();
+            if (typeof renderFeed === 'function') renderFeed();
+            if (typeof renderReelsFeed === 'function') renderReelsFeed();
+          }
+          // Public DB sync (so ALL users see the photo/post)
+          let savedLive = null;
+          if (window.vbLiveBridge && typeof window.vbLiveBridge.pushPost === 'function' && (publicImgUrl || !finalImgData)) {
+            savedLive = await window.vbLiveBridge.pushPost(newPost);
+            if (savedLive && typeof saveAppState === 'function') saveAppState();
+          }
+          studioCapturedDataUrl = '';
+          const ci = document.getElementById('vbStudioCaptionInput');
+          if (ci) ci.value = '';
+          vbCloseCreatorStudio();
+          if (savedLive) {
+            if (typeof showAppToast === 'function') showAppToast('Photo Reel public VIRAL BOOK par live ho gaya!');
+          } else if (finalImgData && !publicImgUrl) {
+            if (typeof showAppToast === 'function') showAppToast('Phone mein dikh raha hai — sabko dikhane ke liye pehle Login karein.');
+          } else {
+            if (typeof showAppToast === 'function') showAppToast('Studio Post VIRAL BOOK par live ho gaya!');
+          }
+          if (typeof navigateTo === 'function') navigateTo('reels');
+        } finally {
+          if (btn) btn.disabled = false;
         }
-        studioCapturedDataUrl = '';
-        const ci = document.getElementById('vbStudioCaptionInput');
-        if (ci) ci.value = '';
-        vbCloseCreatorStudio();
-        if (typeof showAppToast === 'function') showAppToast('Studio Post VIRAL BOOK par live ho gaya!');
-        if (typeof navigateTo === 'function') navigateTo('reels');
       };
     })();
   </script>
@@ -10730,15 +10880,25 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
 
         recChunks = [];
         recSeconds = 0;
-        try {
-          mediaRecorder = new MediaRecorder(stream);
-        } catch (e) {
-          if (typeof showAppToast === 'function') showAppToast('Phone Video button use karke video banao!');
-          return;
+        const preferredMimes = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+        let chosenMime = '';
+        if (typeof MediaRecorder.isTypeSupported === 'function') {
+          chosenMime = preferredMimes.find((m) => { try { return MediaRecorder.isTypeSupported(m); } catch (_) { return false; } }) || '';
         }
+        try {
+          mediaRecorder = chosenMime ? new MediaRecorder(stream, { mimeType: chosenMime, videoBitsPerSecond: 4000000 }) : new MediaRecorder(stream);
+        } catch (e) {
+          try {
+            mediaRecorder = new MediaRecorder(stream);
+          } catch (e2) {
+            if (typeof showAppToast === 'function') showAppToast('Phone Video button use karke video banao!');
+            return;
+          }
+        }
+        const finalRecType = (mediaRecorder && mediaRecorder.mimeType) || chosenMime || 'video/webm';
         mediaRecorder.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) recChunks.push(ev.data); };
         mediaRecorder.onstop = () => {
-          const blob = new Blob(recChunks, { type: 'video/webm' });
+          const blob = new Blob(recChunks, { type: finalRecType });
           studioRecordedVideoUrl = URL.createObjectURL(blob);
           window.__vbPendingStudioVideo = studioRecordedVideoUrl;
           window.__vbPendingStudioVideoBlob = blob;
@@ -10802,10 +10962,21 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
           const pUrlRaw = ((document.getElementById('vbStudioProdUrl') || {}).value || '').trim();
           const pUrl = (typeof vbNormalizeAffiliateUrl === 'function' && pUrlRaw) ? vbNormalizeAffiliateUrl(pUrlRaw) : (pUrlRaw.startsWith('http') ? pUrlRaw : '');
 
-          let cloudVideoUrl = window.__vbPendingStudioVideo || '';
-          if (window.__vbPendingStudioVideoBlob && typeof vbUploadMediaToSupabase === 'function') {
-            const uploaded = await vbUploadMediaToSupabase(window.__vbPendingStudioVideoBlob);
-            if (uploaded) cloudVideoUrl = uploaded;
+          const extUrl = String(window.__vbPendingStudioExternalUrl || '').trim();
+          let cloudVideoUrl = extUrl || window.__vbPendingStudioVideo || '';
+          let isPublicHttps = /^https?:\/\//i.test(extUrl);
+          const upBtn = document.getElementById('vbStudioUploadReelBtn');
+          if (!extUrl && window.__vbPendingStudioVideoBlob && typeof vbUploadMediaToSupabase === 'function') {
+            if (upBtn) upBtn.disabled = true;
+            try {
+              const uploaded = await vbUploadMediaToSupabase(window.__vbPendingStudioVideoBlob, 'reels');
+              if (uploaded) {
+                cloudVideoUrl = uploaded;
+                isPublicHttps = true;
+              }
+            } finally {
+              if (upBtn) upBtn.disabled = false;
+            }
           }
 
           if (cloudVideoUrl) {
@@ -10818,7 +10989,7 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
               user: myName.trim(),
               avatar: (window.__VB_ASSETS && window.__VB_ASSETS.VB_ASSET_0) || '',
               time: 'Just now',
-              text: cap || 'VIRAL BOOK Video Reel',
+              text: cap || (extUrl ? 'VIRAL BOOK Video' : 'VIRAL BOOK Video Reel'),
               img: '',
               video: cloudVideoUrl,
               audioUrl: songLbl && songLbl !== 'No Song' ? songUrl : '',
@@ -10837,10 +11008,29 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
               if (typeof renderFeed === 'function') renderFeed();
               if (typeof renderReelsFeed === 'function') renderReelsFeed();
             }
+            // Public DB sync (so ALL users see the video/reel/long-video-link!)
+            let savedLive = null;
+            if (isPublicHttps && window.vbLiveBridge && typeof window.vbLiveBridge.pushPost === 'function') {
+              savedLive = await window.vbLiveBridge.pushPost(newPost);
+              if (savedLive && typeof saveAppState === 'function') saveAppState();
+            }
             window.__vbPendingStudioVideo = '';
             window.__vbPendingStudioVideoBlob = null;
+            window.__vbPendingStudioExternalUrl = '';
+            const extIn = document.getElementById('vbStudioExternalVideoUrl');
+            if (extIn) extIn.value = '';
+            const extSt = document.getElementById('vbStudioExternalLinkStatus');
+            if (extSt) extSt.classList.add('hidden');
+            const ci = document.getElementById('vbStudioCaptionInput');
+            if (ci) ci.value = '';
             if (typeof vbCloseCreatorStudio === 'function') vbCloseCreatorStudio();
-            if (typeof showAppToast === 'function') showAppToast('Video Reel + Product VIRAL BOOK par live ho gaya!');
+            if (savedLive) {
+              if (typeof showAppToast === 'function') showAppToast('Video public VIRAL BOOK par live ho gaya! Sabko dikhega.');
+            } else if (!isPublicHttps) {
+              if (typeof showAppToast === 'function') showAppToast('Phone mein save hua — sabko dikhane ke liye pehle Login karein (ya 50MB se chhoti file / Link use karein).');
+            } else {
+              if (typeof showAppToast === 'function') showAppToast('Video add hua — DB sync ke liye Login check karein.');
+            }
             if (typeof navigateTo === 'function') navigateTo('reels');
             return;
           }
@@ -11060,6 +11250,7 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
       window.vbClearStudioDraft = function() {
         window.__vbPendingStudioVideo = '';
         window.__vbPendingStudioVideoBlob = null;
+        window.__vbPendingStudioExternalUrl = '';
         const vid = document.getElementById('vbStudioVideo');
         const img = document.getElementById('vbStudioImgPreview');
         const emp = document.getElementById('vbStudioEmptyState');
@@ -11200,15 +11391,86 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
     window.vbToggleStudioDrawer = function(which) {
       const songD = document.getElementById('vbStudioSongDrawer');
       const prodD = document.getElementById('vbStudioProdDrawer');
+      const linkD = document.getElementById('vbStudioLinkDrawer');
       const songP = document.getElementById('vbStudioPanelSong');
       if (songD) { songD.classList.add('hidden'); songD.classList.remove('flex'); }
       if (prodD) { prodD.classList.add('hidden'); prodD.classList.remove('flex'); }
+      if (linkD) { linkD.classList.add('hidden'); linkD.classList.remove('flex'); }
       if (which === 'song' && songD) {
         songD.classList.remove('hidden'); songD.classList.add('flex');
         if (songP) { songP.classList.remove('hidden'); songP.classList.add('flex'); }
       } else if (which === 'prod' && prodD) {
         prodD.classList.remove('hidden'); prodD.classList.add('flex');
+      } else if (which === 'link' && linkD) {
+        linkD.classList.remove('hidden'); linkD.classList.add('flex');
       }
+    };
+
+    // Real Flash / Torch Controller (LED torch on Back Camera, screen-flash on Front Camera)
+    window.__vbStudioFlashOn = false;
+    window.vbToggleStudioFlash = async function() {
+      window.__vbStudioFlashOn = !window.__vbStudioFlashOn;
+      const on = window.__vbStudioFlashOn;
+      const icon = document.getElementById('vbStudioFlashIcon');
+      const lbl = document.getElementById('vbStudioFlashLabel');
+      const overlay = document.getElementById('vbCamFlashOverlay');
+      const vid = document.getElementById('vbStudioVideo');
+      const stream = vid && vid.srcObject;
+      let usedTorch = false;
+      if (stream && typeof stream.getVideoTracks === 'function') {
+        const track = stream.getVideoTracks()[0];
+        if (track && typeof track.getCapabilities === 'function' && typeof track.applyConstraints === 'function') {
+          try {
+            const caps = track.getCapabilities();
+            if (caps && caps.torch) {
+              await track.applyConstraints({ advanced: [{ torch: on }] });
+              usedTorch = true;
+            }
+          } catch (_) {}
+        }
+      }
+      if (!usedTorch && overlay) {
+        overlay.style.opacity = on ? '0.42' : '0';
+      }
+      if (icon) {
+        icon.textContent = on ? 'flash_on' : 'flash_off';
+        icon.className = 'material-symbols-outlined text-[22px] ' + (on ? 'text-yellow-300' : 'text-amber-200');
+      }
+      if (lbl) lbl.textContent = on ? 'Flash ON' : 'Flash';
+      if (typeof showAppToast === 'function') {
+        if (on) showAppToast(usedTorch ? 'LED Torch ON!' : 'Screen Flash ON!');
+        else showAppToast('Flash OFF');
+      }
+    };
+
+    window.vbApplyStudioExternalLink = function() {
+      const inp = document.getElementById('vbStudioExternalVideoUrl');
+      const st = document.getElementById('vbStudioExternalLinkStatus');
+      const raw = ((inp && inp.value) || '').trim();
+      if (!/^https?:\/\//i.test(raw)) {
+        if (typeof showAppToast === 'function') showAppToast('Sahi https:// video link paste karein!');
+        return;
+      }
+      window.__vbPendingStudioExternalUrl = raw;
+      window.__vbPendingStudioVideo = '';
+      window.__vbPendingStudioVideoBlob = null;
+      if (st) {
+        const isYt = (typeof getYoutubeEmbedUrl === 'function' && getYoutubeEmbedUrl(raw));
+        st.textContent = isYt ? '✓ YouTube Video Link ready! Ab Upload Reel dabao.' : '✓ Direct Video Link ready! Ab Upload Reel dabao.';
+        st.classList.remove('hidden');
+      }
+      const clr = document.getElementById('vbStudioClearDraftBtn');
+      if (clr) clr.classList.remove('hidden');
+      if (typeof showAppToast === 'function') showAppToast('Badi Video Link attach ho gaya! Ab Upload Reel dabao.');
+    };
+
+    window.vbClearStudioExternalLink = function() {
+      window.__vbPendingStudioExternalUrl = '';
+      const inp = document.getElementById('vbStudioExternalVideoUrl');
+      if (inp) inp.value = '';
+      const st = document.getElementById('vbStudioExternalLinkStatus');
+      if (st) st.classList.add('hidden');
+      if (typeof showAppToast === 'function') showAppToast('Video Link hata diya.');
     };
     window.vbInstantSnapOrFallback = function() {
       const vid = document.getElementById('vbStudioVideo');
@@ -15442,7 +15704,7 @@ window.vbTogglePostShareRow = function (postId) {
           id: liveId,
           _sbId: r.id,
           user: r.author_name || 'Creator',
-          avatar: (document.getElementById('profilePic') && document.getElementById('profilePic').src) || '',
+          avatar: (typeof vbSafeAvatarUrl === 'function') ? vbSafeAvatarUrl((document.getElementById('profilePic') && document.getElementById('profilePic').src) || '', (window.__VB_ASSETS && window.__VB_ASSETS.VB_ASSET_0) || '') : ((window.__VB_ASSETS && window.__VB_ASSETS.VB_ASSET_0) || ''),
           text: r.caption || '',
           img: r.media_type === 'image' ? (r.media_url || '') : '',
           video: (r.media_type === 'video' || r.media_type === 'reel') ? (r.media_url || '') : '',
@@ -17497,4 +17759,1444 @@ window.vbTogglePostShareRow = function (postId) {
   }
 })();
 </script>
+
+<!-- VIRALBOOK PRO VIDEO & REELS STUDIO v6 (Additive, Zero Breaking Changes) -->
+<style id="vbProStudioV6Styles">
+  .vbv6-grad { background: linear-gradient(135deg, #f97316 0%, #ec4899 52%, #9333ea 100%); }
+  .vbv6-border { border: 1px solid rgba(255,255,255,0.16); }
+  #vbv6CatBar {
+    position: absolute; top: 62px; left: 0; right: 48px; z-index: 19;
+    display: flex; gap: 6px; overflow-x: auto; padding: 4px 10px;
+    background: transparent; pointer-events: none;
+    scrollbar-width: none;
+  }
+  #vbv6CatBar::-webkit-scrollbar { display: none; }
+  .vbv6-cat-chip {
+    pointer-events: auto;
+    flex: 0 0 auto; padding: 4px 11px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    color: #f1f5f9; background: rgba(15,23,42,0.78); border: 1px solid rgba(255,255,255,0.22);
+    backdrop-filter: blur(8px); cursor: pointer; transition: transform .15s, background .15s;
+  }
+  .vbv6-cat-chip.is-active {
+    background: linear-gradient(135deg, #f97316, #ec4899, #9333ea);
+    border-color: rgba(255,255,255,0.55); color: #fff;
+  }
+  #vbv6PlayerBar {
+    position: fixed; left: 10px; right: 10px; bottom: 72px; z-index: 38;
+    background: rgba(5,7,14,0.92); border: 1px solid rgba(236,72,153,0.45);
+    border-radius: 16px; padding: 7px 10px; display: none; flex-direction: column; gap: 5px;
+    backdrop-filter: blur(12px); color: #fff; box-shadow: 0 10px 30px rgba(0,0,0,0.65);
+  }
+  #vbv6PlayerBar.is-visible { display: flex; }
+  #vbv6ProBtn {
+    position: absolute; left: 10px; top: 64px; z-index: 32;
+    padding: 6px 12px; border-radius: 999px; font-size: 11px; font-weight: 800; color: #fff;
+    background: linear-gradient(135deg, #f97316, #ec4899, #9333ea);
+    border: 1px solid rgba(255,255,255,0.45); box-shadow: 0 4px 16px rgba(236,72,153,0.4);
+    cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+  }
+  #vbv6ProDrawer {
+    position: fixed; inset: auto 0 0 0; z-index: 9995; max-height: 76dvh; overflow-y: auto;
+    background: #07090f; color: #f8fafc; border-top: 2px solid #ec4899;
+    border-radius: 22px 22px 0 0; padding: 12px 14px 20px;
+    box-shadow: 0 -16px 48px rgba(0,0,0,0.88); display: none; flex-direction: column; gap: 10px;
+  }
+  #vbv6ProDrawer.is-open { display: flex; }
+  .vbv6-tab {
+    flex: 1; padding: 7px 6px; border-radius: 10px; font-size: 11px; font-weight: 800;
+    background: rgba(255,255,255,0.08); color: #cbd5e1; border: 1px solid rgba(255,255,255,0.12);
+    cursor: pointer;
+  }
+  .vbv6-tab.is-active { background: linear-gradient(135deg, #f97316, #ec4899, #9333ea); color: #fff; border-color: transparent; }
+  .vbv6-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+  .vbv6-chip {
+    padding: 6px 9px; border-radius: 10px; font-size: 11px; font-weight: 700;
+    background: rgba(255,255,255,0.08); color: #f8fafc; border: 1px solid rgba(255,255,255,0.16);
+    cursor: pointer;
+  }
+  .vbv6-chip.is-active { background: rgba(236,72,153,0.32); border-color: #ec4899; color: #fff; }
+  .vbv6-input {
+    width: 100%; background: rgba(255,255,255,0.08); color: #fff;
+    border: 1px solid rgba(255,255,255,0.2); border-radius: 10px; padding: 7px 10px; font-size: 12px;
+    outline: none;
+  }
+  .vbv6-label { font-size: 11px; font-weight: 700; color: #cbd5e1; display: flex; justify-content: space-between; }
+  #vbv6CountdownOverlay {
+    position: fixed; inset: 0; z-index: 9998; display: none; align-items: center; justify-content: center;
+    background: rgba(0,0,0,0.45); color: #fff; font-size: 92px; font-weight: 900; pointer-events: none;
+    text-shadow: 0 6px 32px rgba(236,72,153,0.9);
+  }
+  #vbv6TextOverlayPreview {
+    position: absolute; left: 50%; top: 34%; transform: translate(-50%,-50%); z-index: 18;
+    max-width: 82%; text-align: center; font-weight: 900; font-size: 20px; pointer-events: none;
+    text-shadow: 0 2px 10px rgba(0,0,0,0.9); display: none; padding: 4px 10px; border-radius: 8px;
+  }
+  #vbv6UploadProgressBox {
+    position: fixed; top: 14px; left: 12px; right: 12px; z-index: 9999; display: none;
+    background: #0b0f1a; border: 1px solid #ec4899; border-radius: 14px; padding: 10px 12px;
+    color: #fff; box-shadow: 0 12px 32px rgba(0,0,0,0.8);
+  }
+  #vbv6AdminVideoCard {
+    margin-top: 14px; padding: 14px; border-radius: 16px;
+    background: #070a12; border: 1px solid rgba(236,72,153,0.45); color: #f8fafc;
+  }
+</style>
+
+<script id="vbProStudioV6Script">
+(function() {
+  if (window.__vbProStudioV6Loaded) return;
+  window.__vbProStudioV6Loaded = true;
+
+  const ADMIN_CFG_KEY = 'vb_admin_video_cfg_v1';
+  const CATEGORIES = [
+    'All', 'Trending', 'For You', 'Following', 'Comedy', 'Entertainment',
+    'Education', 'Gaming', 'Music', 'News', 'Technology', 'Lifestyle',
+    'Long Videos', 'Short Videos'
+  ];
+  const PRO_FILTERS = [
+    { name: 'Natural', css: 'none' },
+    { name: 'Beauty', css: 'brightness(1.08) contrast(0.96) saturate(1.12)' },
+    { name: 'Smooth Skin', css: 'brightness(1.1) contrast(0.92) saturate(1.06) blur(0.4px)' },
+    { name: 'Vintage', css: 'sepia(0.55) contrast(0.95) brightness(1.02)' },
+    { name: 'Cinematic', css: 'contrast(1.22) saturate(1.18) brightness(0.95) hue-rotate(-8deg)' },
+    { name: 'B&W', css: 'grayscale(1) contrast(1.22)' },
+    { name: 'Warm', css: 'sepia(0.28) saturate(1.32) brightness(1.04)' },
+    { name: 'Cool', css: 'hue-rotate(18deg) saturate(1.18) brightness(1.03)' },
+    { name: 'HDR Style', css: 'contrast(1.32) saturate(1.38) brightness(1.04)' },
+    { name: 'Portrait', css: 'brightness(1.06) contrast(1.08) saturate(1.1)' },
+    { name: 'Retro', css: 'sepia(0.42) hue-rotate(-14deg) saturate(1.45) contrast(1.05)' }
+  ];
+  const STICKERS = ['🔥','😂','❤️','🎉','⭐','🎵','💎','🚀','💯','👏','✨','😍'];
+
+  const state = {
+    category: 'All',
+    activeTab: 'cam',
+    presetFilter: 'none',
+    brightness: 100,
+    contrast: 100,
+    saturation: 100,
+    exposure: 100,
+    sharpness: 100,
+    blur: 0,
+    flipH: false,
+    rotateDeg: 0,
+    cropMode: 'cover',
+    speed: 1,
+    countdownSec: 0,
+    resolution: '1080p',
+    orientation: 'portrait',
+    micOn: true,
+    zoom: 1,
+    overlayText: '',
+    overlayColor: '#ffffff',
+    overlaySticker: '',
+    trimStart: 0,
+    trimEnd: 0,
+    musicVol: 0.7,
+    origVol: 1.0,
+    voBlob: null,
+    voUrl: '',
+    voRecorder: null,
+    activeXhr: null,
+    lastUploadFile: null,
+    lastUploadFolder: 'reels',
+    meta: {
+      title: '', description: '', hashtags: '', category: 'For You',
+      visibility: 'public', allowDownload: true, thumbnailUrl: ''
+    },
+    downloadsCount: 0
+  };
+  window.__vbProStudioState = state;
+
+  function loadAdminCfg() {
+    const def = { maxDurationHrs: 6, maxSizeMb: 50, allowDownloadsGlobal: true, defaultQuality: '1080p' };
+    try { return Object.assign(def, JSON.parse(localStorage.getItem(ADMIN_CFG_KEY) || '{}')); } catch (_) { return def; }
+  }
+  function saveAdminCfg(cfg) {
+    try { localStorage.setItem(ADMIN_CFG_KEY, JSON.stringify(cfg)); } catch (_) {}
+  }
+
+  function toast(msg) {
+    if (typeof window.showAppToast === 'function') window.showAppToast(msg);
+    else console.log('[ViralBook Pro]', msg);
+  }
+
+  // ---------- 1. REAL COMPOSITE FILTER & TRANSFORM ENGINE ----------
+  function buildFilterCss() {
+    const parts = [];
+    if (state.presetFilter && state.presetFilter !== 'none') parts.push(state.presetFilter);
+    const bright = (state.brightness / 100) * (state.exposure / 100);
+    const contr = (state.contrast / 100) * (1 + (state.sharpness - 100) / 250);
+    if (Math.abs(bright - 1) > 0.01) parts.push('brightness(' + bright.toFixed(2) + ')');
+    if (Math.abs(contr - 1) > 0.01) parts.push('contrast(' + Math.max(0.2, contr).toFixed(2) + ')');
+    if (state.saturation !== 100) parts.push('saturate(' + (state.saturation / 100).toFixed(2) + ')');
+    if (state.blur > 0) parts.push('blur(' + state.blur + 'px)');
+    return parts.length ? parts.join(' ') : 'none';
+  }
+
+  function applyVisualsToStudio() {
+    const css = buildFilterCss();
+    const tr = (state.flipH ? 'scaleX(-1) ' : '') + 'rotate(' + state.rotateDeg + 'deg)';
+    const vid = document.getElementById('vbStudioVideo');
+    const img = document.getElementById('vbStudioImgPreview');
+    [vid, img].forEach((el) => {
+      if (!el) return;
+      el.style.filter = css;
+      el.style.transform = tr;
+      el.style.objectFit = state.cropMode;
+    });
+    if (vid && !vid.srcObject) {
+      try { vid.playbackRate = state.speed; vid.volume = state.origVol; } catch (_) {}
+    }
+    const aud = document.getElementById('vbStudioAudioPreview');
+    if (aud) { try { aud.volume = state.musicVol; } catch (_) {} }
+    let ov = document.getElementById('vbv6TextOverlayPreview');
+    const modal = document.getElementById('vbCreatorStudioModal');
+    if (!ov && modal) {
+      ov = document.createElement('div');
+      ov.id = 'vbv6TextOverlayPreview';
+      modal.appendChild(ov);
+    }
+    if (ov) {
+      const content = [state.overlaySticker, state.overlayText].filter(Boolean).join(' ');
+      ov.textContent = content;
+      ov.style.color = state.overlayColor;
+      ov.style.display = content ? 'block' : 'none';
+    }
+  }
+
+  // ---------- 2. REAL XHR UPLOAD WITH PROGRESS, CANCEL & RETRY ----------
+  function ensureProgressBox() {
+    let box = document.getElementById('vbv6UploadProgressBox');
+    if (box) return box;
+    box = document.createElement('div');
+    box.id = 'vbv6UploadProgressBox';
+    box.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;margin-bottom:6px;">' +
+        '<span id="vbv6UpLabel">Uploading...</span>' +
+        '<span id="vbv6UpPct">0%</span>' +
+      '</div>' +
+      '<div style="width:100%;height:7px;background:rgba(255,255,255,0.14);border-radius:99px;overflow:hidden;">' +
+        '<div id="vbv6UpFill" style="width:0%;height:100%;background:linear-gradient(90deg,#f97316,#ec4899,#9333ea);transition:width .12s;"></div>' +
+      '</div>' +
+      '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:7px;">' +
+        '<button type="button" id="vbv6UpCancelBtn" style="padding:3px 10px;border-radius:99px;background:#e11d48;color:#fff;font-size:11px;font-weight:700;border:0;cursor:pointer;">Cancel</button>' +
+        '<button type="button" id="vbv6UpRetryBtn" style="display:none;padding:3px 10px;border-radius:99px;background:#0284c7;color:#fff;font-size:11px;font-weight:700;border:0;cursor:pointer;">Retry</button>' +
+        '<button type="button" id="vbv6UpCloseBtn" style="display:none;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,0.18);color:#fff;font-size:11px;font-weight:700;border:0;cursor:pointer;">Close</button>' +
+      '</div>';
+    document.body.appendChild(box);
+    box.querySelector('#vbv6UpCancelBtn').onclick = () => {
+      if (state.activeXhr) { state.activeXhr.abort(); state.activeXhr = null; }
+      box.querySelector('#vbv6UpLabel').textContent = 'Upload canceled';
+      box.querySelector('#vbv6UpCancelBtn').style.display = 'none';
+      box.querySelector('#vbv6UpRetryBtn').style.display = 'inline-block';
+      box.querySelector('#vbv6UpCloseBtn').style.display = 'inline-block';
+      toast('Upload cancel kar diya.');
+    };
+    box.querySelector('#vbv6UpRetryBtn').onclick = () => {
+      if (state.lastUploadFile) window.vbUploadMediaToSupabase(state.lastUploadFile, state.lastUploadFolder);
+    };
+    box.querySelector('#vbv6UpCloseBtn').onclick = () => { box.style.display = 'none'; };
+    return box;
+  }
+
+  window.vbUploadMediaToSupabase = function(file, folder) {
+    return new Promise((resolve) => {
+      if (!file) return resolve(null);
+      state.lastUploadFile = file;
+      state.lastUploadFolder = folder || 'reels';
+
+      const urlEl = document.getElementById('supabaseUrlInput');
+      const keyEl = document.getElementById('supabaseKeyInput');
+      const base = ((urlEl && urlEl.value) || (typeof DEFAULT_SUPABASE_URL !== 'undefined' ? DEFAULT_SUPABASE_URL : '')).trim().replace(/\/$/, '');
+      const key = ((keyEl && keyEl.value) || (typeof DEFAULT_SUPABASE_KEY !== 'undefined' ? DEFAULT_SUPABASE_KEY : '')).trim();
+      if (!base || !key) { toast('Cloud config missing hai.'); return resolve(null); }
+
+      let sess = null;
+      try { sess = JSON.parse(localStorage.getItem('vb_sb_session_v1') || 'null'); } catch (_) {}
+      if (!sess || !sess.access_token || !sess.user || !sess.user.id) {
+        toast('Public Cloud upload ke liye pehle Login karein!');
+        return resolve(null);
+      }
+
+      const cfg = loadAdminCfg();
+      const maxBytes = (Number(cfg.maxSizeMb) || 50) * 1024 * 1024;
+      if (file.size && file.size > maxBytes) {
+        toast('File ' + (cfg.maxSizeMb || 50) + ' MB limit se badi hai — 6 ghante tak ki video ke liye Link button use karein!');
+        return resolve(null);
+      }
+
+      const mime = (file.type || '').toLowerCase();
+      let ext = (file.name && file.name.includes('.')) ? file.name.split('.').pop().toLowerCase().replace(/[^a-z0-9]/g, '') : '';
+      if (!ext) {
+        if (mime.includes('jpeg') || mime.includes('jpg')) ext = 'jpg';
+        else if (mime.includes('png')) ext = 'png';
+        else if (mime.includes('webp')) ext = 'webp';
+        else if (mime.includes('webm')) ext = 'webm';
+        else if (mime.includes('quicktime') || mime.includes('mov')) ext = 'mov';
+        else if (mime.includes('video/')) ext = 'mp4';
+        else ext = 'jpg';
+      }
+      const safeFolder = String(folder || 'reels').replace(/[^a-z0-9_-]/gi, '') || 'reels';
+      const objectPath = sess.user.id + '/' + safeFolder + '/vb_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7) + '.' + ext;
+
+      const box = ensureProgressBox();
+      const lbl = box.querySelector('#vbv6UpLabel');
+      const pct = box.querySelector('#vbv6UpPct');
+      const fill = box.querySelector('#vbv6UpFill');
+      const cBtn = box.querySelector('#vbv6UpCancelBtn');
+      const rBtn = box.querySelector('#vbv6UpRetryBtn');
+      const xBtn = box.querySelector('#vbv6UpCloseBtn');
+      box.style.display = 'block';
+      lbl.textContent = 'Cloud par upload ho raha hai...';
+      pct.textContent = '0%';
+      fill.style.width = '0%';
+      cBtn.style.display = 'inline-block';
+      rBtn.style.display = 'none';
+      xBtn.style.display = 'none';
+
+      const xhr = new XMLHttpRequest();
+      state.activeXhr = xhr;
+      xhr.open('POST', base + '/storage/v1/object/viralbook-media/' + objectPath, true);
+      xhr.setRequestHeader('apikey', key);
+      xhr.setRequestHeader('Authorization', 'Bearer ' + sess.access_token);
+      xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
+      xhr.setRequestHeader('x-upsert', 'true');
+
+      xhr.upload.onprogress = function(ev) {
+        if (ev.lengthComputable && ev.total > 0) {
+          const p = Math.min(100, Math.round((ev.loaded / ev.total) * 100));
+          pct.textContent = p + '%';
+          fill.style.width = p + '%';
+        }
+      };
+      xhr.onload = function() {
+        state.activeXhr = null;
+        cBtn.style.display = 'none';
+        if (xhr.status >= 200 && xhr.status < 300) {
+          pct.textContent = '100%';
+          fill.style.width = '100%';
+          lbl.textContent = 'Upload complete! Public ready.';
+          xBtn.style.display = 'inline-block';
+          setTimeout(() => { if (box.style.display !== 'none' && pct.textContent === '100%') box.style.display = 'none'; }, 2400);
+          toast('Cloud par save ho gaya!');
+          resolve(base + '/storage/v1/object/public/viralbook-media/' + objectPath);
+        } else {
+          lbl.textContent = 'Upload failed (HTTP ' + xhr.status + ')';
+          rBtn.style.display = 'inline-block';
+          xBtn.style.display = 'inline-block';
+          toast(xhr.status === 413 ? 'File bahut badi hai — Link button use karein.' : (xhr.status === 401 || xhr.status === 403 ? 'Dobara Login karein!' : 'Upload fail (HTTP ' + xhr.status + ')'));
+          resolve(null);
+        }
+      };
+      xhr.onerror = function() {
+        state.activeXhr = null;
+        cBtn.style.display = 'none';
+        lbl.textContent = 'Network error';
+        rBtn.style.display = 'inline-block';
+        xBtn.style.display = 'inline-block';
+        toast('Network error — upload nahi hua.');
+        resolve(null);
+      };
+      xhr.onabort = function() {
+        state.activeXhr = null;
+        resolve(null);
+      };
+      xhr.send(file);
+    });
+  };
+
+  // ---------- 3. PRO STUDIO DRAWER UI (4 REAL TABS) ----------
+  function ensureProDrawer() {
+    let d = document.getElementById('vbv6ProDrawer');
+    if (d) return d;
+    d = document.createElement('div');
+    d.id = 'vbv6ProDrawer';
+    d.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+        '<div style="font-size:14px;font-weight:900;background:linear-gradient(90deg,#fb923c,#f472b6,#c084fc);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">ViralBook Pro Studio</div>' +
+        '<button type="button" id="vbv6CloseDrawerBtn" class="vbv6-chip">Done</button>' +
+      '</div>' +
+      '<div style="display:flex;gap:6px;">' +
+        '<button type="button" class="vbv6-tab is-active" data-tab="cam">Camera</button>' +
+        '<button type="button" class="vbv6-tab" data-tab="flt">Filters</button>' +
+        '<button type="button" class="vbv6-tab" data-tab="edit">Edit & Voice</button>' +
+        '<button type="button" class="vbv6-tab" data-tab="meta">Upload</button>' +
+      '</div>' +
+      '<div id="vbv6TabBody" style="display:flex;flex-direction:column;gap:10px;"></div>';
+    document.body.appendChild(d);
+
+    d.querySelector('#vbv6CloseDrawerBtn').onclick = () => d.classList.remove('is-open');
+    d.querySelectorAll('.vbv6-tab').forEach((btn) => {
+      btn.onclick = () => {
+        state.activeTab = btn.dataset.tab;
+        d.querySelectorAll('.vbv6-tab').forEach((b) => b.classList.toggle('is-active', b === btn));
+        renderProTab();
+      };
+    });
+    return d;
+  }
+
+  function renderProTab() {
+    const body = document.getElementById('vbv6TabBody');
+    if (!body) return;
+
+    if (state.activeTab === 'cam') {
+      body.innerHTML =
+        '<div class="vbv6-label"><span>Camera Zoom</span><span id="vbv6ZoomVal">' + state.zoom.toFixed(1) + 'x</span></div>' +
+        '<input type="range" id="vbv6ZoomRange" min="1" max="4" step="0.1" value="' + state.zoom + '">' +
+        '<div class="vbv6-grid">' +
+          '<button type="button" id="vbv6MicBtn" class="vbv6-chip ' + (state.micOn ? 'is-active' : '') + '">Mic: ' + (state.micOn ? 'ON' : 'OFF') + '</button>' +
+          '<button type="button" id="vbv6ResBtn" class="vbv6-chip is-active">Quality: ' + state.resolution + '</button>' +
+          '<button type="button" id="vbv6OrientBtn" class="vbv6-chip">' + (state.orientation === 'portrait' ? '9:16 Portrait' : '16:9 Landscape') + '</button>' +
+          '<button type="button" id="vbv6CdRecBtn" class="vbv6-chip vbv6-grad" style="color:#fff;">Start w/ Timer</button>' +
+        '</div>' +
+        '<div class="vbv6-label"><span>Countdown Timer</span><span>' + (state.countdownSec ? state.countdownSec + 's' : 'Off') + '</span></div>' +
+        '<div style="display:flex;gap:6px;">' +
+          [0,3,5,10].map((s) => '<button type="button" data-cd="' + s + '" class="vbv6-chip ' + (state.countdownSec === s ? 'is-active' : '') + '" style="flex:1;">' + (s ? s + 's' : 'Off') + '</button>').join('') +
+        '</div>';
+
+      body.querySelector('#vbv6ZoomRange').oninput = async (e) => {
+        state.zoom = Number(e.target.value);
+        body.querySelector('#vbv6ZoomVal').textContent = state.zoom.toFixed(1) + 'x';
+        const vid = document.getElementById('vbStudioVideo');
+        const track = vid && vid.srcObject && vid.srcObject.getVideoTracks ? vid.srcObject.getVideoTracks()[0] : null;
+        let used = false;
+        if (track && track.getCapabilities && track.applyConstraints) {
+          try {
+            const caps = track.getCapabilities();
+            if (caps && caps.zoom) {
+              const clamped = Math.max(caps.zoom.min, Math.min(caps.zoom.max, state.zoom));
+              await track.applyConstraints({ advanced: [{ zoom: clamped }] });
+              used = true;
+            }
+          } catch (_) {}
+        }
+        if (!used && vid) vid.style.transform = (state.flipH ? 'scaleX(-1) ' : '') + 'scale(' + state.zoom + ') rotate(' + state.rotateDeg + 'deg)';
+      };
+      body.querySelector('#vbv6MicBtn').onclick = () => {
+        state.micOn = !state.micOn;
+        const vid = document.getElementById('vbStudioVideo');
+        if (vid && vid.srcObject && vid.srcObject.getAudioTracks) {
+          vid.srcObject.getAudioTracks().forEach((t) => { t.enabled = state.micOn; });
+        }
+        toast('Microphone ' + (state.micOn ? 'ON' : 'OFF'));
+        renderProTab();
+      };
+      body.querySelector('#vbv6ResBtn').onclick = () => {
+        state.resolution = state.resolution === '1080p' ? '720p' : '1080p';
+        toast('Camera target: ' + state.resolution);
+        renderProTab();
+      };
+      body.querySelector('#vbv6OrientBtn').onclick = () => {
+        state.orientation = state.orientation === 'portrait' ? 'landscape' : 'portrait';
+        const vid = document.getElementById('vbStudioVideo');
+        if (vid) vid.style.objectFit = state.orientation === 'portrait' ? 'cover' : 'contain';
+        renderProTab();
+      };
+      body.querySelectorAll('[data-cd]').forEach((b) => {
+        b.onclick = () => { state.countdownSec = Number(b.dataset.cd); renderProTab(); };
+      });
+      body.querySelector('#vbv6CdRecBtn').onclick = () => {
+        document.getElementById('vbv6ProDrawer').classList.remove('is-open');
+        runCountdownAndRecord();
+      };
+    } else if (state.activeTab === 'flt') {
+      body.innerHTML =
+        '<div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;">' +
+          PRO_FILTERS.map((f) => '<button type="button" data-pflt="' + f.css.replace(/"/g,'') + '" class="vbv6-chip ' + (state.presetFilter === f.css ? 'is-active' : '') + '" style="flex:0 0 auto;">' + f.name + '</button>').join('') +
+        '</div>' +
+        [
+          ['brightness','Brightness',50,150,'%'],
+          ['contrast','Contrast',50,180,'%'],
+          ['saturation','Saturation',0,220,'%'],
+          ['exposure','Exposure',50,150,'%'],
+          ['sharpness','Sharpness',50,200,'%'],
+          ['blur','Blur Effect',0,12,'px']
+        ].map(([k,lbl,mn,mx,unit]) =>
+          '<div><div class="vbv6-label"><span>' + lbl + '</span><span id="vbv6v_' + k + '">' + state[k] + unit + '</span></div>' +
+          '<input type="range" data-sl="' + k + '" data-unit="' + unit + '" min="' + mn + '" max="' + mx + '" value="' + state[k] + '" style="width:100%;"></div>'
+        ).join('') +
+        '<button type="button" id="vbv6ResetFltBtn" class="vbv6-chip">Reset All Filters</button>';
+
+      body.querySelectorAll('[data-pflt]').forEach((b) => {
+        b.onclick = () => { state.presetFilter = b.dataset.pflt; applyVisualsToStudio(); renderProTab(); };
+      });
+      body.querySelectorAll('[data-sl]').forEach((inp) => {
+        inp.oninput = (e) => {
+          const k = inp.dataset.sl;
+          state[k] = Number(e.target.value);
+          body.querySelector('#vbv6v_' + k).textContent = state[k] + inp.dataset.unit;
+          applyVisualsToStudio();
+        };
+      });
+      body.querySelector('#vbv6ResetFltBtn').onclick = () => {
+        Object.assign(state, { presetFilter: 'none', brightness: 100, contrast: 100, saturation: 100, exposure: 100, sharpness: 100, blur: 0 });
+        applyVisualsToStudio(); renderProTab();
+      };
+    } else if (state.activeTab === 'edit') {
+      body.innerHTML =
+        '<div class="vbv6-grid">' +
+          '<button type="button" id="vbv6FlipBtn" class="vbv6-chip ' + (state.flipH ? 'is-active' : '') + '">Flip Horizontal</button>' +
+          '<button type="button" id="vbv6RotBtn" class="vbv6-chip">Rotate: ' + state.rotateDeg + '°</button>' +
+          '<button type="button" id="vbv6CropBtn" class="vbv6-chip">Crop: ' + (state.cropMode === 'cover' ? 'Fill 9:16' : 'Fit Full') + '</button>' +
+          '<button type="button" id="vbv6SpdBtn" class="vbv6-chip">Speed: ' + state.speed + 'x</button>' +
+        '</div>' +
+        '<div class="vbv6-label"><span>Add Text Overlay</span><span>Color</span></div>' +
+        '<div style="display:flex;gap:6px;">' +
+          '<input id="vbv6OvTxt" class="vbv6-input" placeholder="Text / Caption on video..." value="' + state.overlayText.replace(/"/g,'&quot;') + '">' +
+          '<input id="vbv6OvCol" type="color" value="' + state.overlayColor + '" style="width:42px;height:36px;border:0;background:transparent;">' +
+        '</div>' +
+        '<div style="display:flex;gap:6px;overflow-x:auto;">' +
+          STICKERS.map((em) => '<button type="button" data-stk="' + em + '" class="vbv6-chip ' + (state.overlaySticker === em ? 'is-active' : '') + '">' + em + '</button>').join('') +
+          '<button type="button" data-stk="" class="vbv6-chip">No Sticker</button>' +
+        '</div>' +
+        '<div class="vbv6-grid">' +
+          '<div><div class="vbv6-label"><span>Original Sound</span><span>' + Math.round(state.origVol*100) + '%</span></div><input id="vbv6OrigVol" type="range" min="0" max="1" step="0.05" value="' + state.origVol + '" style="width:100%;"></div>' +
+          '<div><div class="vbv6-label"><span>Music Volume</span><span>' + Math.round(state.musicVol*100) + '%</span></div><input id="vbv6MusVol" type="range" min="0" max="1" step="0.05" value="' + state.musicVol + '" style="width:100%;"></div>' +
+        '</div>' +
+        '<div style="display:flex;gap:8px;align-items:center;">' +
+          '<button type="button" id="vbv6VoBtn" class="vbv6-chip" style="flex:1;">' + (state.voRecorder && state.voRecorder.state === 'recording' ? 'Stop Voice-Over' : 'Record Voice-Over') + '</button>' +
+          (state.voUrl ? '<audio controls src="' + state.voUrl + '" style="height:30px;flex:1;"></audio>' : '') +
+        '</div>';
+
+      body.querySelector('#vbv6FlipBtn').onclick = () => { state.flipH = !state.flipH; applyVisualsToStudio(); renderProTab(); };
+      body.querySelector('#vbv6RotBtn').onclick = () => { state.rotateDeg = (state.rotateDeg + 90) % 360; applyVisualsToStudio(); renderProTab(); };
+      body.querySelector('#vbv6CropBtn').onclick = () => { state.cropMode = state.cropMode === 'cover' ? 'contain' : 'cover'; applyVisualsToStudio(); renderProTab(); };
+      body.querySelector('#vbv6SpdBtn').onclick = () => {
+        const spds = [0.25, 0.5, 1, 1.5, 2];
+        state.speed = spds[(spds.indexOf(state.speed) + 1) % spds.length];
+        applyVisualsToStudio(); renderProTab();
+      };
+      body.querySelector('#vbv6OvTxt').oninput = (e) => { state.overlayText = e.target.value; applyVisualsToStudio(); };
+      body.querySelector('#vbv6OvCol').oninput = (e) => { state.overlayColor = e.target.value; applyVisualsToStudio(); };
+      body.querySelectorAll('[data-stk]').forEach((b) => {
+        b.onclick = () => { state.overlaySticker = b.dataset.stk; applyVisualsToStudio(); renderProTab(); };
+      });
+      body.querySelector('#vbv6OrigVol').oninput = (e) => { state.origVol = Number(e.target.value); applyVisualsToStudio(); };
+      body.querySelector('#vbv6MusVol').oninput = (e) => { state.musicVol = Number(e.target.value); applyVisualsToStudio(); };
+      body.querySelector('#vbv6VoBtn').onclick = toggleVoiceOver;
+    } else {
+      body.innerHTML =
+        '<input id="vbv6Title" class="vbv6-input" placeholder="Video Title" value="' + state.meta.title.replace(/"/g,'&quot;') + '">' +
+        '<input id="vbv6Desc" class="vbv6-input" placeholder="Description" value="' + state.meta.description.replace(/"/g,'&quot;') + '">' +
+        '<input id="vbv6Tags" class="vbv6-input" placeholder="#hashtags (e.g. #comedy #viral)" value="' + state.meta.hashtags.replace(/"/g,'&quot;') + '">' +
+        '<div class="vbv6-grid">' +
+          '<select id="vbv6CatSel" class="vbv6-input">' + CATEGORIES.filter((c)=>c!=='All').map((c)=>'<option value="'+c+'" '+(state.meta.category===c?'selected':'')+'>'+c+'</option>').join('') + '</select>' +
+          '<select id="vbv6VisSel" class="vbv6-input">' +
+            '<option value="public" '+(state.meta.visibility==='public'?'selected':'')+'>Public (Sabko dikhe)</option>' +
+            '<option value="followers" '+(state.meta.visibility==='followers'?'selected':'')+'>Followers Only</option>' +
+            '<option value="private" '+(state.meta.visibility==='private'?'selected':'')+'>Private (Sirf Mujhe)</option>' +
+          '</select>' +
+        '</div>' +
+        '<label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;cursor:pointer;">' +
+          '<input id="vbv6AllowDl" type="checkbox" '+(state.meta.allowDownload?'checked':'')+'> Allow other users to Download this video' +
+        '</label>' +
+        '<label class="vbv6-chip" style="text-align:center;">Select Custom Thumbnail<input id="vbv6ThumbFile" type="file" accept="image/*" style="display:none;"></label>';
+
+      body.querySelector('#vbv6Title').oninput = (e) => state.meta.title = e.target.value;
+      body.querySelector('#vbv6Desc').oninput = (e) => state.meta.description = e.target.value;
+      body.querySelector('#vbv6Tags').oninput = (e) => state.meta.hashtags = e.target.value;
+      body.querySelector('#vbv6CatSel').onchange = (e) => state.meta.category = e.target.value;
+      body.querySelector('#vbv6VisSel').onchange = (e) => state.meta.visibility = e.target.value;
+      body.querySelector('#vbv6AllowDl').onchange = (e) => state.meta.allowDownload = e.target.checked;
+      body.querySelector('#vbv6ThumbFile').onchange = async (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        const u = await window.vbUploadMediaToSupabase(f, 'thumbnails');
+        if (u) { state.meta.thumbnailUrl = u; toast('Thumbnail uploaded!'); }
+      };
+    }
+  }
+
+  async function toggleVoiceOver() {
+    if (state.voRecorder && state.voRecorder.state === 'recording') {
+      state.voRecorder.stop();
+      return;
+    }
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const chunks = [];
+      const mr = new MediaRecorder(s);
+      mr.ondataavailable = (ev) => { if (ev.data && ev.data.size) chunks.push(ev.data); };
+      mr.onstop = () => {
+        s.getTracks().forEach((t) => t.stop());
+        state.voBlob = new Blob(chunks, { type: mr.mimeType || 'audio/webm' });
+        state.voUrl = URL.createObjectURL(state.voBlob);
+        state.voRecorder = null;
+        toast('Voice-Over ready!');
+        renderProTab();
+      };
+      state.voRecorder = mr;
+      mr.start();
+      toast('Voice-Over recording...');
+      renderProTab();
+    } catch (_) {
+      toast('Mic permission allow karein Voice-Over ke liye.');
+    }
+  }
+
+  function runCountdownAndRecord() {
+    if (typeof window.vbToggleVideoRecording !== 'function') return;
+    if (!state.countdownSec) { window.vbToggleVideoRecording(); return; }
+    let ov = document.getElementById('vbv6CountdownOverlay');
+    if (!ov) { ov = document.createElement('div'); ov.id = 'vbv6CountdownOverlay'; document.body.appendChild(ov); }
+    let left = state.countdownSec;
+    ov.style.display = 'flex';
+    ov.textContent = left;
+    const t = setInterval(() => {
+      left--;
+      if (left <= 0) {
+        clearInterval(t);
+        ov.style.display = 'none';
+        window.vbToggleVideoRecording();
+      } else {
+        ov.textContent = left;
+      }
+    }, 1000);
+  }
+
+  // ---------- 4. REELS CATEGORIES BAR + PRO PLAYER CONTROLS ----------
+  function mountReelsExtras() {
+    const viewReels = document.getElementById('view-reels');
+    if (viewReels && !document.getElementById('vbv6CatBar')) {
+      const bar = document.createElement('div');
+      bar.id = 'vbv6CatBar';
+      bar.innerHTML = CATEGORIES.map((c) => '<button type="button" data-cat="' + c + '" class="vbv6-cat-chip ' + (state.category === c ? 'is-active' : '') + '">' + c + '</button>').join('');
+      viewReels.appendChild(bar);
+      bar.querySelectorAll('.vbv6-cat-chip').forEach((b) => {
+        b.onclick = (ev) => {
+          ev.stopPropagation();
+          state.category = b.dataset.cat;
+          bar.querySelectorAll('.vbv6-cat-chip').forEach((x) => x.classList.toggle('is-active', x === b));
+          filterReelsDomByCategory();
+        };
+      });
+    }
+
+    if (!document.getElementById('vbv6PlayerBar')) {
+      const pb = document.createElement('div');
+      pb.id = 'vbv6PlayerBar';
+      pb.innerHTML =
+        '<div style="display:flex;align-items:center;gap:6px;">' +
+          '<button type="button" id="vbv6Back10" class="vbv6-chip" style="padding:3px 7px;">-10s</button>' +
+          '<button type="button" id="vbv6PlayBtn" class="vbv6-chip is-active" style="padding:3px 9px;">Play</button>' +
+          '<button type="button" id="vbv6Fwd10" class="vbv6-chip" style="padding:3px 7px;">+10s</button>' +
+          '<button type="button" id="vbv6SpdPb" class="vbv6-chip" style="padding:3px 7px;">1x</button>' +
+          '<button type="button" id="vbv6MutePb" class="vbv6-chip" style="padding:3px 7px;">Mute</button>' +
+          '<button type="button" id="vbv6FsPb" class="vbv6-chip" style="padding:3px 7px;">Full</button>' +
+          '<button type="button" id="vbv6DlPb" class="vbv6-chip" style="padding:3px 7px;">DL</button>' +
+        '</div>' +
+        '<div style="display:flex;align-items:center;gap:6px;font-size:10px;color:#cbd5e1;">' +
+          '<span id="vbv6CurTime">0:00</span>' +
+          '<input id="vbv6Seek" type="range" min="0" max="100" value="0" style="flex:1;">' +
+          '<span id="vbv6DurTime">0:00</span>' +
+        '</div>';
+      document.body.appendChild(pb);
+
+      function getActiveVid() {
+        return Array.from(document.querySelectorAll('#view-reels video')).find((v) => {
+          const r = v.getBoundingClientRect();
+          return r.bottom > 80 && r.top < window.innerHeight - 80;
+        }) || document.querySelector('#view-reels video');
+      }
+      function fmt(s) {
+        if (!isFinite(s) || s < 0) return '0:00';
+        const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = Math.floor(s % 60);
+        return h ? (h + ':' + String(m).padStart(2,'0') + ':' + String(sec).padStart(2,'0')) : (m + ':' + String(sec).padStart(2,'0'));
+      }
+      pb.querySelector('#vbv6Back10').onclick = () => { const v = getActiveVid(); if (v) v.currentTime = Math.max(0, v.currentTime - 10); };
+      pb.querySelector('#vbv6Fwd10').onclick = () => { const v = getActiveVid(); if (v) v.currentTime = Math.min(v.duration || 1e9, v.currentTime + 10); };
+      pb.querySelector('#vbv6PlayBtn').onclick = () => {
+        const v = getActiveVid(); if (!v) return;
+        if (v.paused) { v.play().catch(()=>{}); pb.querySelector('#vbv6PlayBtn').textContent = 'Pause'; }
+        else { v.pause(); pb.querySelector('#vbv6PlayBtn').textContent = 'Play'; }
+      };
+      pb.querySelector('#vbv6SpdPb').onclick = () => {
+        const v = getActiveVid(); if (!v) return;
+        const arr = [0.25, 0.5, 1, 1.5, 2];
+        const next = arr[(arr.indexOf(Number(v.playbackRate)) + 1) % arr.length];
+        v.playbackRate = next; pb.querySelector('#vbv6SpdPb').textContent = next + 'x';
+      };
+      pb.querySelector('#vbv6MutePb').onclick = () => {
+        const v = getActiveVid(); if (!v) return;
+        v.muted = !v.muted; pb.querySelector('#vbv6MutePb').textContent = v.muted ? 'Unmute' : 'Mute';
+      };
+      pb.querySelector('#vbv6FsPb').onclick = () => {
+        const v = getActiveVid(); if (!v) return;
+        if (v.requestFullscreen) v.requestFullscreen().catch(()=>{});
+        else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen();
+      };
+      pb.querySelector('#vbv6DlPb').onclick = () => {
+        const v = getActiveVid();
+        const cfg = loadAdminCfg();
+        if (!cfg.allowDownloadsGlobal) { toast('Admin ne downloads band kiye hain.'); return; }
+        if (!v || !v.src) { toast('Is video ka direct download available nahi.'); return; }
+        const idStr = (v.id || '').replace('vbReelVid-', '');
+        const post = (typeof posts !== 'undefined' && Array.isArray(posts)) ? posts.find((p) => String(p.id) === idStr) : null;
+        if (post && (post.visibility === 'private' || post.allowDownload === false)) {
+          toast('Creator ne is video ka download band rakha hai.');
+          return;
+        }
+        const a = document.createElement('a');
+        a.href = v.src; a.download = 'viralbook_video.mp4'; a.target = '_blank';
+        document.body.appendChild(a); a.click(); a.remove();
+        state.downloadsCount++;
+        toast('Download start ho gaya!');
+      };
+      pb.querySelector('#vbv6Seek').oninput = (e) => {
+        const v = getActiveVid();
+        if (v && isFinite(v.duration) && v.duration > 0) v.currentTime = (Number(e.target.value) / 100) * v.duration;
+      };
+      setInterval(() => {
+        const vr = document.getElementById('view-reels');
+        const vis = vr && !vr.classList.contains('hidden') && vr.offsetParent !== null;
+        pb.classList.toggle('is-visible', Boolean(vis && getActiveVid()));
+        if (!vis) return;
+        const v = getActiveVid();
+        if (!v) return;
+        pb.querySelector('#vbv6CurTime').textContent = fmt(v.currentTime);
+        pb.querySelector('#vbv6DurTime').textContent = fmt(v.duration);
+        pb.querySelector('#vbv6PlayBtn').textContent = v.paused ? 'Play' : 'Pause';
+        if (isFinite(v.duration) && v.duration > 0) pb.querySelector('#vbv6Seek').value = Math.round((v.currentTime / v.duration) * 100);
+      }, 600);
+    }
+  }
+
+  function filterReelsDomByCategory() {
+    const slides = document.querySelectorAll('#view-reels .vb-reel-slide');
+    const c = state.category;
+    if (!slides.length) return;
+    if (c === 'All' || c === 'For You' || c === 'Trending') {
+      slides.forEach((s) => { s.style.display = ''; });
+      return;
+    }
+    const kw = c.toLowerCase().replace(' videos','').replace('short','reel');
+    let shown = 0;
+    slides.forEach((s) => {
+      const id = (s.id || '').replace('vbReelCard-','');
+      const p = (typeof posts !== 'undefined' && Array.isArray(posts)) ? posts.find((x) => String(x.id) === id) : null;
+      const hay = (JSON.stringify(p || {}) || '').toLowerCase();
+      const match = c === 'Long Videos' ? /youtube|youtu\.be|long/i.test(hay)
+        : (c === 'Short Videos' ? !/youtube|youtu\.be/i.test(hay) : hay.includes(kw));
+      s.style.display = match ? '' : 'none';
+      if (match) shown++;
+    });
+    if (shown === 0) toast('"' + c + '" category mein abhi video nahi — All dikha rahe hain.');
+  }
+
+  // ---------- 5. MOUNT "PRO TOOLS" BUTTON INSIDE CREATOR STUDIO ----------
+  function mountStudioProButton() {
+    const modal = document.getElementById('vbCreatorStudioModal');
+    if (modal && !document.getElementById('vbv6ProBtn')) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'vbv6ProBtn';
+      btn.textContent = 'Pro Studio';
+      btn.onclick = () => {
+        ensureProDrawer().classList.add('is-open');
+        renderProTab();
+      };
+      modal.appendChild(btn);
+    }
+  }
+
+  // ---------- 6. OWNER ADMIN VIDEO CONTROL PANEL (STRICTLY INSIDE EXISTING HIDDEN OWNER PANEL) ----------
+  function mountAdminVideoPanel() {
+    const ownerPanel = document.getElementById('vbOwnerMasterPanel');
+    if (!ownerPanel || document.getElementById('vbv6AdminVideoCard')) return;
+    const cfg = loadAdminCfg();
+    const list = (typeof posts !== 'undefined' && Array.isArray(posts)) ? posts : [];
+    const vids = list.filter((p) => p && (p.video || p.format === 'reel'));
+    const totalLikes = vids.reduce((a,b) => a + (Number(b.likes)||0), 0);
+    const totalViews = vids.reduce((a,b) => a + (Number(b.views)||0), 0);
+
+    const card = document.createElement('div');
+    card.id = 'vbv6AdminVideoCard';
+    card.innerHTML =
+      '<div style="font-size:14px;font-weight:900;color:#f472b6;margin-bottom:8px;">Video & Reels Admin Controls</div>' +
+      '<div class="vbv6-grid" style="margin-bottom:10px;font-size:12px;">' +
+        '<div>Total Videos: <strong>' + vids.length + '</strong></div>' +
+        '<div>Total Likes: <strong>' + totalLikes + '</strong></div>' +
+        '<div>Total Views: <strong>' + totalViews + '</strong></div>' +
+        '<div>Downloads: <strong>' + state.downloadsCount + '</strong></div>' +
+      '</div>' +
+      '<div class="vbv6-grid" style="margin-bottom:10px;">' +
+        '<label style="font-size:11px;">Max Duration (Hours)<input id="vbv6AdmHrs" type="number" min="1" max="12" value="' + cfg.maxDurationHrs + '" class="vbv6-input" style="margin-top:3px;"></label>' +
+        '<label style="font-size:11px;">Max Direct Upload (MB)<input id="vbv6AdmMb" type="number" min="5" max="500" value="' + cfg.maxSizeMb + '" class="vbv6-input" style="margin-top:3px;"></label>' +
+      '</div>' +
+      '<label style="display:flex;align-items:center;gap:8px;font-size:12px;margin-bottom:10px;cursor:pointer;">' +
+        '<input id="vbv6AdmDl" type="checkbox" ' + (cfg.allowDownloadsGlobal ? 'checked' : '') + '> Global Downloads Allowed' +
+      '</label>' +
+      '<button type="button" id="vbv6AdmSave" class="vbv6-chip vbv6-grad" style="width:100%;color:#fff;">Save Video Limits</button>';
+    ownerPanel.appendChild(card);
+
+    card.querySelector('#vbv6AdmSave').onclick = () => {
+      const next = {
+        maxDurationHrs: Math.max(1, Number(card.querySelector('#vbv6AdmHrs').value) || 6),
+        maxSizeMb: Math.max(5, Number(card.querySelector('#vbv6AdmMb').value) || 50),
+        allowDownloadsGlobal: card.querySelector('#vbv6AdmDl').checked,
+        defaultQuality: '1080p'
+      };
+      saveAdminCfg(next);
+      toast('Owner Video Limits save ho gaye!');
+    };
+  }
+
+  function initV6() {
+    mountStudioProButton();
+    mountReelsExtras();
+    mountAdminVideoPanel();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initV6);
+  else initV6();
+  setTimeout(initV6, 600);
+  // Reels auto-play active video + clear error fallback for expired blob/local links
+  function attachReelsAutoPlay() {
+    const vids = document.querySelectorAll('#view-reels video');
+    if (!vids.length) return;
+    vids.forEach((v) => {
+      if (v.__vbErrBound) return;
+      v.__vbErrBound = true;
+      v.onerror = () => {
+        if (/^blob:/i.test(v.src || '')) {
+          toast('Yeh purani local video thi — Login karke dobara upload karein.');
+        }
+      };
+    });
+    if (typeof IntersectionObserver !== 'function') return;
+    if (window.__vbReelObs) window.__vbReelObs.disconnect();
+    window.__vbReelObs = new IntersectionObserver((entries) => {
+      entries.forEach((en) => {
+        const v = en.target;
+        if (en.isIntersecting && en.intersectionRatio >= 0.55) {
+          v.preload = 'auto';
+          if (v.paused) {
+            v.muted = true;
+            v.play().catch(() => {});
+          }
+        } else {
+          if (!v.paused) v.pause();
+        }
+      });
+    }, { threshold: [0.55] });
+    vids.forEach((v) => window.__vbReelObs.observe(v));
+  }
+  setInterval(attachReelsAutoPlay, 1500);
+  setTimeout(attachReelsAutoPlay, 800);
+
+  // Friendly warning when opened from local file/content:// URI
+  setTimeout(() => {
+    const proto = String(location.protocol || '').toLowerCase();
+    if (proto === 'content:' || proto === 'file:') {
+      toast('Camera & Cloud Upload ke liye live link (https://viralap1991-star.github.io/viralbook-live/) kholein!');
+    }
+  }, 1200);
+})();
+</script>
+
+
+<!-- VIRALBOOK v9: ULTRA-CLEAN INSTAGRAM/SHORTS LAYOUT & RATIO LOCK -->
+<style id="vbCleanUiV9Styles">
+  /* 1. True aspect-ratio framing (zero crop, zero zoom shake, locked inside frame) */
+  #view-reels .vb-reel-slide {
+    background: #000 !important;
+    overflow: hidden !important;
+    touch-action: pan-y !important;
+  }
+  #view-reels video,
+  #view-reels img.vb-reel-natural,
+  #vbStudioVideo,
+  #vbStudioImgPreview {
+    object-fit: contain !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    background: #000 !important;
+  }
+  /* 2. Hide cluttered floating overlays on Reels (keep only 4 right buttons + More) */
+  #vbv6PlayerBar,
+  #vbv6CatBar {
+    display: none !important;
+  }
+  /* 3. Clean Creator Studio: hide crowded right rail & duplicate bottom Delete Draft button */
+  #vbStudioRightRail,
+  #vbv6ProBtn,
+  #vbStudioDeleteDraftBtn,
+  #vbStudioFilterWrap {
+    display: none !important;
+  }
+  #vbStudioPanelCam {
+    padding-top: 8px !important;
+    padding-bottom: 10px !important;
+    background: linear-gradient(to top, rgba(0,0,0,0.92), rgba(0,0,0,0.45), transparent) !important;
+  }
+  #vbv9TopBar {
+    position: absolute; top: 12px; left: 12px; right: 12px; z-index: 35;
+    display: flex; justify-content: space-between; align-items: center; pointer-events: none;
+  }
+  .vbv9-icon-btn {
+    pointer-events: auto;
+    width: 38px; height: 38px; border-radius: 999px;
+    background: rgba(0,0,0,0.62); border: 1px solid rgba(255,255,255,0.28);
+    color: #fff; display: inline-flex; align-items: center; justify-content: center;
+    backdrop-filter: blur(8px); cursor: pointer;
+  }
+  #vbv9CleanDock {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 4px 10px 6px;
+  }
+  .vbv9-shutter-photo {
+    width: 58px; height: 58px; border-radius: 999px;
+    background: #ffffff; border: 3px solid #ec4899; color: #0f172a;
+    display: inline-flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 18px rgba(236,72,153,0.45); cursor: pointer;
+  }
+  .vbv9-shutter-video {
+    width: 58px; height: 58px; border-radius: 999px;
+    background: #e11d48; border: 3px solid #fb923c; color: #ffffff;
+    display: inline-flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 18px rgba(225,29,72,0.5); cursor: pointer;
+  }
+  .vbv9-side-btn {
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    color: #f8fafc; font-size: 10.5px; font-weight: 700; cursor: pointer;
+    background: transparent; border: 0; min-width: 54px;
+  }
+  .vbv9-side-box {
+    width: 42px; height: 42px; border-radius: 12px;
+    background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.28);
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  #vbv9ToolsSheet {
+    position: fixed; inset: auto 0 0 0; z-index: 9994; display: none;
+    background: #07090f; border-top: 2px solid #ec4899; border-radius: 22px 22px 0 0;
+    padding: 14px 14px 22px; color: #fff; box-shadow: 0 -14px 40px rgba(0,0,0,0.88);
+  }
+  #vbv9ToolsSheet.is-open { display: block; }
+  .vbv9-tools-grid {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px;
+  }
+  .vbv9-tool-tile {
+    padding: 12px 6px; border-radius: 14px; background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.16); color: #f8fafc;
+    display: flex; flex-direction: column; align-items: center; gap: 5px;
+    font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+  /* Hide old cramped shutter row so ONLY the clean v9 dock shows */
+  #vbStudioPanelCam > div.flex.items-center.justify-around.gap-3 {
+    display: none !important;
+  }
+  #vbStudioUploadReelBtn {
+    grid-column: span 2 / span 2 !important;
+  }
+  #vbStudioOwnerDeleteNotice {
+    display: none !important;
+  }
+</style>
+
+<script id="vbCleanUiV9Script">
+(function() {
+  if (window.__vbCleanUiV9Loaded) return;
+  window.__vbCleanUiV9Loaded = true;
+
+  function buildToolsSheet() {
+    let sh = document.getElementById('vbv9ToolsSheet');
+    if (sh) return sh;
+    sh = document.createElement('div');
+    sh.id = 'vbv9ToolsSheet';
+    sh.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+        '<span style="font-size:14px;font-weight:900;background:linear-gradient(90deg,#fb923c,#f472b6,#c084fc);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Studio Tools</span>' +
+        '<button type="button" id="vbv9CloseTools" style="padding:4px 12px;border-radius:99px;background:rgba(255,255,255,0.14);color:#fff;font-size:11px;font-weight:700;border:0;cursor:pointer;">Done</button>' +
+      '</div>' +
+      '<div class="vbv9-tools-grid">' +
+        '<button type="button" class="vbv9-tool-tile" data-act="song"><span class="material-symbols-outlined text-pink-300">music_note</span><span>Songs</span></button>' +
+        '<button type="button" class="vbv9-tool-tile" data-act="flt"><span class="material-symbols-outlined text-fuchsia-300">auto_awesome</span><span>Filters</span></button>' +
+        '<button type="button" class="vbv9-tool-tile" data-act="link"><span class="material-symbols-outlined text-cyan-300">link</span><span>4-6h Link</span></button>' +
+        '<button type="button" class="vbv9-tool-tile" data-act="prod"><span class="material-symbols-outlined text-amber-300">shopping_bag</span><span>Product</span></button>' +
+        '<button type="button" class="vbv9-tool-tile" data-act="rec"><span class="material-symbols-outlined text-rose-400">fiber_manual_record</span><span>In-App REC</span></button>' +
+        '<button type="button" class="vbv9-tool-tile" data-act="pro"><span class="material-symbols-outlined text-orange-300">tune</span><span>Pro Edit</span></button>' +
+      '</div>';
+    document.body.appendChild(sh);
+    sh.querySelector('#vbv9CloseTools').onclick = () => sh.classList.remove('is-open');
+    sh.querySelectorAll('.vbv9-tool-tile').forEach((tile) => {
+      tile.onclick = () => {
+        sh.classList.remove('is-open');
+        const a = tile.dataset.act;
+        if (a === 'song' && typeof vbToggleStudioDrawer === 'function') vbToggleStudioDrawer('song');
+        else if (a === 'link' && typeof vbToggleStudioDrawer === 'function') vbToggleStudioDrawer('link');
+        else if (a === 'prod' && typeof vbToggleStudioDrawer === 'function') vbToggleStudioDrawer('prod');
+        else if (a === 'rec' && typeof vbToggleVideoRecording === 'function') vbToggleVideoRecording();
+        else if (a === 'flt' || a === 'pro') {
+          const d = document.getElementById('vbv6ProDrawer');
+          if (d) {
+            const tabBtn = d.querySelector('[data-tab="' + (a === 'flt' ? 'flt' : 'edit') + '"]');
+            if (tabBtn) tabBtn.click();
+            d.classList.add('is-open');
+          }
+        }
+      };
+    });
+    return sh;
+  }
+
+  function mountCleanStudio() {
+    const modal = document.getElementById('vbCreatorStudioModal');
+    const panel = document.getElementById('vbStudioPanelCam');
+    if (!modal || !panel) return;
+
+    // Minimal top bar: ONLY Flip + Flash on right (existing Close button stays top-left)
+    if (!document.getElementById('vbv9TopBar')) {
+      const tb = document.createElement('div');
+      tb.id = 'vbv9TopBar';
+      tb.innerHTML =
+        '<span></span>' +
+        '<div style="display:flex;gap:8px;align-items:center;">' +
+          '<button type="button" class="vbv9-icon-btn" id="vbv9FlipBtn" title="Flip Camera" aria-label="Flip Camera"><span class="material-symbols-outlined text-[20px]">flip_camera_android</span></button>' +
+          '<button type="button" class="vbv9-icon-btn" id="vbv9FlashBtn" title="Flash" aria-label="Flash"><span class="material-symbols-outlined text-[20px] text-amber-200">flash_auto</span></button>' +
+        '</div>';
+      modal.appendChild(tb);
+      tb.querySelector('#vbv9FlipBtn').onclick = () => { if (typeof vbSmartToggleStudioCamera === 'function') vbSmartToggleStudioCamera(); };
+      tb.querySelector('#vbv9FlashBtn').onclick = () => { if (typeof vbToggleStudioFlash === 'function') vbToggleStudioFlash(); };
+    }
+
+    // Minimal single bottom dock: Gallery | Photo Cam + Video Cam | Tools
+    if (!document.getElementById('vbv9CleanDock')) {
+      const dock = document.createElement('div');
+      dock.id = 'vbv9CleanDock';
+      dock.innerHTML =
+        '<label class="vbv9-side-btn" title="Gallery Photo / Video">' +
+          '<span class="vbv9-side-box"><span class="material-symbols-outlined text-[22px] text-emerald-300">photo_library</span></span>' +
+          '<span>Gallery</span>' +
+          '<input type="file" accept="image/*,video/*" class="sr-only" onchange="vbLoadStudioAnyMedia(event)">' +
+        '</label>' +
+        '<div style="display:flex;align-items:center;gap:14px;">' +
+          '<div style="display:flex;flex-direction:column;align-items:center;gap:3px;">' +
+            '<button type="button" id="vbv9PhotoCamBtn" class="vbv9-shutter-photo" title="Photo Camera" aria-label="Photo Camera"><span class="material-symbols-outlined text-[26px]">photo_camera</span></button>' +
+            '<span style="font-size:10px;font-weight:800;color:#fff;">Photo Cam</span>' +
+          '</div>' +
+          '<div style="display:flex;flex-direction:column;align-items:center;gap:3px;">' +
+            '<label class="vbv9-shutter-video" title="Video Camera (HD)" aria-label="Video Camera">' +
+              '<span class="material-symbols-outlined text-[26px]">videocam</span>' +
+              '<input type="file" id="vbv9VideoCamInput" accept="video/*" capture="environment" class="sr-only" onchange="vbLoadStudioVideoFile(event)">' +
+            '</label>' +
+            '<span style="font-size:10px;font-weight:800;color:#fecdd3;">Video Cam</span>' +
+          '</div>' +
+        '</div>' +
+        '<button type="button" id="vbv9ToolsBtn" class="vbv9-side-btn" title="Studio Tools">' +
+          '<span class="vbv9-side-box"><span class="material-symbols-outlined text-[22px] text-pink-300">tune</span></span>' +
+          '<span>Tools</span>' +
+        '</button>';
+      panel.insertBefore(dock, panel.firstChild);
+      dock.querySelector('#vbv9PhotoCamBtn').onclick = () => { if (typeof vbInstantSnapOrFallback === 'function') vbInstantSnapOrFallback(); };
+      dock.querySelector('#vbv9ToolsBtn').onclick = () => { buildToolsSheet().classList.add('is-open'); };
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountCleanStudio);
+  else mountCleanStudio();
+  setTimeout(mountCleanStudio, 700);
+})();
+</script>
+
+
+<style id="vbStudioFixV11Styles">
+  /* 1. Light Mode banner protection fallback */
+  html[data-vb-theme="light"] #coverBg {
+    background-color: #0b0e17 !important;
+    background-repeat: no-repeat !important;
+    background-position: center !important;
+  }
+
+  /* 2. Full-screen Studio Lock: ZERO background bleed-through, ZERO scroll wobble */
+  html.vb-studio-open,
+  body.vb-studio-open {
+    overflow: hidden !important;
+    overscroll-behavior: none !important;
+    touch-action: none !important;
+  }
+  body.vb-studio-open nav.fixed.bottom-0,
+  body.vb-studio-open #vbBottomNav,
+  body.vb-studio-open .vb-bottom-nav,
+  body.vb-studio-open #vbExpansionHubBtn,
+  body.vb-studio-open #vbThemeSwitchFab {
+    visibility: hidden !important;
+    pointer-events: none !important;
+    opacity: 0 !important;
+  }
+  #vbCreatorStudioModal {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 9990 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    overflow: hidden !important;
+    overscroll-behavior: contain !important;
+    background: #000000 !important;
+  }
+  #vbStudioPanelCam {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+    padding-top: 8px !important;
+    padding-bottom: max(14px, env(safe-area-inset-bottom)) !important;
+    background: linear-gradient(to top, #000000 68%, rgba(0,0,0,0.68) 88%, transparent) !important;
+  }
+
+  /* 3. Compact single-row Upload Bar: [Caption...] [Settings] [Small Upload] */
+  #vbv11UploadRow {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    width: 100% !important;
+    margin-top: 4px !important;
+  }
+  #vbv11UploadRow #vbStudioCaptionInput {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    width: auto !important;
+    height: 38px !important;
+    padding: 0 12px !important;
+    border-radius: 12px !important;
+    background: rgba(255,255,255,0.10) !important;
+    border: 1px solid rgba(255,255,255,0.22) !important;
+    color: #ffffff !important;
+    font-size: 12px !important;
+    outline: none !important;
+  }
+  #vbv11UploadRow #vbStudioCaptionInput:focus {
+    border-color: #38bdf8 !important;
+  }
+  #vbv11UploadSettingsBtn {
+    flex: 0 0 38px !important;
+    width: 38px !important;
+    height: 38px !important;
+    border-radius: 12px !important;
+    background: rgba(255,255,255,0.12) !important;
+    border: 1px solid rgba(255,255,255,0.24) !important;
+    color: #ffffff !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+  }
+  #vbv11UploadSettingsBtn:active { transform: scale(0.92); }
+  #vbv11UploadRow #vbStudioUploadReelBtn {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: 78px !important;
+    height: 38px !important;
+    padding: 0 14px !important;
+    border-radius: 12px !important;
+    grid-column: auto !important;
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    background: linear-gradient(135deg, #10b981, #0ea5e9) !important;
+    border: 1px solid rgba(255,255,255,0.32) !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 14px rgba(14,165,233,0.32) !important;
+    white-space: nowrap !important;
+  }
+  .vbv11-hidden-old-grid { display: none !important; }
+
+  /* 4. YouTube-style Upload Details Sheet */
+  #vbv11UploadBackdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 9994;
+    display: none;
+    background: rgba(0,0,0,0.68);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+  #vbv11UploadBackdrop.is-open { display: block; }
+  #vbv11UploadSheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 9995;
+    display: none;
+    max-height: 84dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    background: #10131c;
+    border-top: 1.5px solid rgba(236,72,153,0.55);
+    border-radius: 22px 22px 0 0;
+    padding: 14px 16px max(20px, env(safe-area-inset-bottom));
+    color: #f8fafc;
+    box-shadow: 0 -18px 44px rgba(0,0,0,0.88);
+    box-sizing: border-box;
+  }
+  #vbv11UploadSheet.is-open { display: block; }
+  .vbv11-handle {
+    width: 38px; height: 4px; border-radius: 999px;
+    background: rgba(255,255,255,0.28); margin: 0 auto 10px;
+  }
+  .vbv11-sheet-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .vbv11-field { margin-bottom: 10px; }
+  .vbv11-label {
+    display: block; font-size: 11px; font-weight: 700; color: #cbd5e1;
+    margin-bottom: 4px;
+  }
+  .vbv11-input, .vbv11-textarea, .vbv11-select {
+    width: 100%; box-sizing: border-box;
+    border-radius: 10px; background: #191f2e;
+    border: 1px solid rgba(255,255,255,0.16);
+    color: #ffffff; font-size: 12.5px; padding: 8px 10px; outline: none;
+  }
+  .vbv11-input:focus, .vbv11-textarea:focus, .vbv11-select:focus {
+    border-color: #ec4899;
+  }
+  .vbv11-textarea { min-height: 62px; resize: vertical; }
+  .vbv11-row2 {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px;
+  }
+  .vbv11-toggle-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 2px; border-bottom: 1px solid rgba(255,255,255,0.08);
+    font-size: 12.5px; font-weight: 600; color: #e2e8f0;
+  }
+  .vbv11-switch {
+    position: relative; display: inline-block; width: 42px; height: 24px; flex: 0 0 42px;
+  }
+  .vbv11-switch input { opacity: 0; width: 0; height: 0; }
+  .vbv11-slider {
+    position: absolute; cursor: pointer; inset: 0;
+    background: #334155; border-radius: 999px; transition: background 0.2s ease;
+  }
+  .vbv11-slider::before {
+    content: ""; position: absolute; height: 18px; width: 18px; left: 3px; bottom: 3px;
+    background: #ffffff; border-radius: 50%; transition: transform 0.2s ease;
+  }
+  .vbv11-switch input:checked + .vbv11-slider { background: #10b981; }
+  .vbv11-switch input:checked + .vbv11-slider::before { transform: translateX(18px); }
+  .vbv11-actions {
+    display: flex; align-items: center; justify-content: flex-end; gap: 10px;
+    margin-top: 14px;
+  }
+  .vbv11-btn-cancel {
+    padding: 9px 16px; border-radius: 999px;
+    background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.18);
+    color: #e2e8f0; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .vbv11-btn-upload {
+    padding: 9px 20px; border-radius: 999px;
+    background: linear-gradient(135deg, #ec4899, #8b5cf6);
+    border: 1px solid rgba(255,255,255,0.32);
+    color: #ffffff; font-size: 12.5px; font-weight: 800; cursor: pointer;
+    box-shadow: 0 6px 18px rgba(236,72,153,0.38);
+  }
+</style>
+
+<script id="vbStudioFixV11Script">
+(function() {
+  if (window.__vbStudioFixV11Loaded) return;
+  window.__vbStudioFixV11Loaded = true;
+
+  function syncStudioScrollLock() {
+    const modal = document.getElementById('vbCreatorStudioModal');
+    const isOpen = !!(modal && !modal.classList.contains('hidden'));
+    document.documentElement.classList.toggle('vb-studio-open', isOpen);
+    document.body.classList.toggle('vb-studio-open', isOpen);
+    if (!isOpen) closeUploadSheet();
+  }
+
+  function closeUploadSheet() {
+    const bd = document.getElementById('vbv11UploadBackdrop');
+    const sh = document.getElementById('vbv11UploadSheet');
+    if (bd) bd.classList.remove('is-open');
+    if (sh) sh.classList.remove('is-open');
+  }
+
+  function buildUploadSheet() {
+    let sh = document.getElementById('vbv11UploadSheet');
+    if (sh) return sh;
+
+    const bd = document.createElement('div');
+    bd.id = 'vbv11UploadBackdrop';
+    bd.onclick = closeUploadSheet;
+    document.body.appendChild(bd);
+
+    sh = document.createElement('div');
+    sh.id = 'vbv11UploadSheet';
+    sh.innerHTML =
+      '<div class="vbv11-handle"></div>' +
+      '<div class="vbv11-sheet-head">' +
+        '<span style="font-size:15px;font-weight:800;color:#fff;">Upload Details</span>' +
+        '<button type="button" id="vbv11CloseSheetBtn" aria-label="Close" style="width:32px;height:32px;border-radius:999px;background:rgba(255,255,255,0.1);border:0;color:#fff;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;"><span class="material-symbols-outlined text-[18px]">close</span></button>' +
+      '</div>' +
+      '<div class="vbv11-field">' +
+        '<label class="vbv11-label" for="vbv11Title">Title</label>' +
+        '<input type="text" id="vbv11Title" class="vbv11-input" maxlength="100" placeholder="Enter video title...">' +
+      '</div>' +
+      '<div class="vbv11-field">' +
+        '<label class="vbv11-label" for="vbv11Description">Description</label>' +
+        '<textarea id="vbv11Description" class="vbv11-textarea" maxlength="1000" placeholder="Add description..."></textarea>' +
+      '</div>' +
+      '<div class="vbv11-field">' +
+        '<label class="vbv11-label" for="vbv11Hashtags">Hashtags</label>' +
+        '<input type="text" id="vbv11Hashtags" class="vbv11-input" placeholder="#reels #viral #trending">' +
+      '</div>' +
+      '<div class="vbv11-row2">' +
+        '<div>' +
+          '<label class="vbv11-label" for="vbv11Category">Category</label>' +
+          '<select id="vbv11Category" class="vbv11-select">' +
+            '<option value="Entertainment">Entertainment</option>' +
+            '<option value="Comedy">Comedy</option>' +
+            '<option value="Music">Music</option>' +
+            '<option value="Gaming">Gaming</option>' +
+            '<option value="Tech">Tech</option>' +
+            '<option value="Education">Education</option>' +
+            '<option value="Vlogs">Vlogs</option>' +
+            '<option value="Lifestyle">Lifestyle</option>' +
+            '<option value="Sports">Sports</option>' +
+            '<option value="News">News</option>' +
+            '<option value="Other">Other</option>' +
+          '</select>' +
+        '</div>' +
+        '<div>' +
+          '<label class="vbv11-label" for="vbv11Visibility">Visibility</label>' +
+          '<select id="vbv11Visibility" class="vbv11-select">' +
+            '<option value="public">Public</option>' +
+            '<option value="unlisted">Unlisted</option>' +
+            '<option value="private">Private</option>' +
+          '</select>' +
+        '</div>' +
+      '</div>' +
+      '<div class="vbv11-toggle-row"><span>Comments</span><label class="vbv11-switch"><input type="checkbox" id="vbv11CommentsOn" checked><span class="vbv11-slider"></span></label></div>' +
+      '<div class="vbv11-toggle-row"><span>Allow Download</span><label class="vbv11-switch"><input type="checkbox" id="vbv11AllowDownload" checked><span class="vbv11-slider"></span></label></div>' +
+      '<div class="vbv11-toggle-row" style="border-bottom:0;"><span>Made for Kids</span><label class="vbv11-switch"><input type="checkbox" id="vbv11MadeForKids"><span class="vbv11-slider"></span></label></div>' +
+      '<div class="vbv11-actions">' +
+        '<button type="button" id="vbv11CancelBtn" class="vbv11-btn-cancel">Cancel</button>' +
+        '<button type="button" id="vbv11SubmitBtn" class="vbv11-btn-upload">Upload Now</button>' +
+      '</div>';
+
+    document.body.appendChild(sh);
+    sh.querySelector('#vbv11CloseSheetBtn').onclick = closeUploadSheet;
+    sh.querySelector('#vbv11CancelBtn').onclick = closeUploadSheet;
+    sh.querySelector('#vbv11SubmitBtn').onclick = function() {
+      const title = (document.getElementById('vbv11Title')?.value || '').trim();
+      const desc = (document.getElementById('vbv11Description')?.value || '').trim();
+      const tags = (document.getElementById('vbv11Hashtags')?.value || '').trim();
+      const category = document.getElementById('vbv11Category')?.value || 'Entertainment';
+      const visibility = document.getElementById('vbv11Visibility')?.value || 'public';
+      const commentsOn = !!document.getElementById('vbv11CommentsOn')?.checked;
+      const allowDownload = !!document.getElementById('vbv11AllowDownload')?.checked;
+      const madeForKids = !!document.getElementById('vbv11MadeForKids')?.checked;
+
+      window.__vbv11UploadMeta = { title, description: desc, hashtags: tags, category, visibility, commentsOn, allowDownload, madeForKids };
+      const capEl = document.getElementById('vbStudioCaptionInput');
+      const parts = [title, desc, tags].filter(Boolean);
+      if (capEl && parts.length) capEl.value = parts.join(' — ');
+      // Sync to v6 Pro Studio fields if present
+      const v6Cat = document.getElementById('vbv6MetaCategory');
+      const v6Vis = document.getElementById('vbv6MetaVisibility');
+      const v6Dl = document.getElementById('vbv6AllowDownload');
+      if (v6Cat) v6Cat.value = category;
+      if (v6Vis) v6Vis.value = visibility;
+      if (v6Dl) v6Dl.checked = allowDownload;
+
+      closeUploadSheet();
+      if (typeof window.vbPostFromStudio === 'function') window.vbPostFromStudio();
+    };
+    return sh;
+  }
+
+  window.vbOpenUploadDetailsSheet = function() {
+    const sh = buildUploadSheet();
+    const bd = document.getElementById('vbv11UploadBackdrop');
+    const capEl = document.getElementById('vbStudioCaptionInput');
+    const titleEl = document.getElementById('vbv11Title');
+    if (capEl && titleEl && !titleEl.value.trim() && capEl.value.trim()) {
+      titleEl.value = capEl.value.trim();
+    }
+    if (bd) bd.classList.add('is-open');
+    sh.classList.add('is-open');
+  };
+
+  function setupCompactUploadBar() {
+    const panel = document.getElementById('vbStudioPanelCam');
+    const capEl = document.getElementById('vbStudioCaptionInput');
+    const upBtn = document.getElementById('vbStudioUploadReelBtn');
+    if (!panel || !capEl || !upBtn) return;
+
+    if (!document.getElementById('vbv11UploadRow')) {
+      const oldGrid = upBtn.parentElement;
+      const row = document.createElement('div');
+      row.id = 'vbv11UploadRow';
+
+      capEl.placeholder = 'Caption or title...';
+      row.appendChild(capEl);
+
+      const settingsBtn = document.createElement('button');
+      settingsBtn.type = 'button';
+      settingsBtn.id = 'vbv11UploadSettingsBtn';
+      settingsBtn.title = 'Upload Details & Settings';
+      settingsBtn.setAttribute('aria-label', 'Upload Details & Settings');
+      settingsBtn.innerHTML = '<span class="material-symbols-outlined text-[19px]">tune</span>';
+      settingsBtn.onclick = window.vbOpenUploadDetailsSheet;
+      row.appendChild(settingsBtn);
+
+      const labelSpan = upBtn.querySelector('span:last-child');
+      if (labelSpan) labelSpan.textContent = 'Upload';
+      upBtn.setAttribute('title', 'Upload Reel');
+      upBtn.setAttribute('aria-label', 'Upload');
+      row.appendChild(upBtn);
+
+      panel.appendChild(row);
+      if (oldGrid && oldGrid !== panel && oldGrid !== row) {
+        oldGrid.classList.add('vbv11-hidden-old-grid');
+      }
+    }
+
+    // Observe modal open/close to lock background scrolling & hide bottom nav
+    const modal = document.getElementById('vbCreatorStudioModal');
+    if (modal && !window.__vbv11ModalObs) {
+      window.__vbv11ModalObs = new MutationObserver(syncStudioScrollLock);
+      window.__vbv11ModalObs.observe(modal, { attributes: true, attributeFilter: ['class'] });
+    }
+    syncStudioScrollLock();
+  }
+
+  // Gently enrich vbPostFromStudio with metadata from Upload Details sheet
+  function wrapPostMeta() {
+    if (window.__vbv11PostWrapped || typeof window.vbPostFromStudio !== 'function') return;
+    window.__vbv11PostWrapped = true;
+    const prevPost = window.vbPostFromStudio;
+    window.vbPostFromStudio = async function() {
+      const meta = window.__vbv11UploadMeta || null;
+      const res = await prevPost.apply(this, arguments);
+      if (meta && window.state && Array.isArray(window.state.posts) && window.state.posts[0]) {
+        const p = window.state.posts[0];
+        if (!p.uploadMeta) {
+          p.uploadMeta = meta;
+          if (meta.category) p.category = meta.category;
+          if (meta.visibility) p.visibility = meta.visibility;
+          if (typeof meta.commentsOn === 'boolean') p.commentsDisabled = !meta.commentsOn;
+          if (typeof meta.allowDownload === 'boolean') p.allowDownload = meta.allowDownload;
+          if (typeof meta.madeForKids === 'boolean') p.madeForKids = meta.madeForKids;
+        }
+      }
+      window.__vbv11UploadMeta = null;
+      return res;
+    };
+  }
+
+  function initV11() {
+    setupCompactUploadBar();
+    wrapPostMeta();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initV11);
+  else initV11();
+  setTimeout(initV11, 800);
+})();
+</script>
+
 </body></html>
