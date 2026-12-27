@@ -3741,7 +3741,15 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
           adminSettings: { ...adminSettings }
         };
         localStorage.setItem(VIRALBOOK_STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {}
+      } catch (e) {
+        try {
+          const slimPosts = Array.isArray(posts)
+            ? posts.map(p => (p && typeof p.img === 'string' && p.img.startsWith('data:') && p.img.length > 200000) ? Object.assign({}, p, { img: '' }) : p)
+            : [];
+          const slimState = Object.assign({}, state, { posts: slimPosts });
+          localStorage.setItem(VIRALBOOK_STORAGE_KEY, JSON.stringify(slimState));
+        } catch (_) {}
+      }
     }
 
     function loadAppState() {
@@ -15757,13 +15765,27 @@ window.vbTogglePostShareRow = function (postId) {
         headers: Object.assign({}, authHeaders(true), { Prefer: 'return=representation' }),
         body: JSON.stringify(payload)
       });
-      if (!res.ok) return null;
+      if (!res.ok) {
+        var errTxt = '';
+        try { errTxt = await res.text(); } catch (_) {}
+        window.__vbLastDbError = 'POST /posts HTTP ' + res.status + (errTxt ? ': ' + errTxt.slice(0, 140) : '');
+        liveState.lastError = window.__vbLastDbError;
+        if (typeof showAppToast === 'function') {
+          showAppToast('Cloud Save Fail (HTTP ' + res.status + '): ' + (res.status === 401 ? 'Dobara Login karein!' : (res.status === 403 ? 'RLS Permission blocked (SQL check karein)' : 'Database error')));
+        }
+        return null;
+      }
       var created = await res.json();
       if (Array.isArray(created) && created[0] && created[0].id) {
         postObj._sbId = created[0].id;
+        window.__vbLastDbError = '';
+        setTimeout(function () { try { fetchLiveFeed(); } catch (_) {} }, 500);
         return created[0];
       }
-    } catch (_) {}
+    } catch (e) {
+      window.__vbLastDbError = (e && e.message) || 'Network error';
+      if (typeof showAppToast === 'function') showAppToast('Cloud Network Error — internet check karein.');
+    }
     return null;
   }
 
@@ -18085,7 +18107,10 @@ window.vbTogglePostShareRow = function (postId) {
           lbl.textContent = 'Upload failed (HTTP ' + xhr.status + ')';
           rBtn.style.display = 'inline-block';
           xBtn.style.display = 'inline-block';
-          toast(xhr.status === 413 ? 'File bahut badi hai — Link button use karein.' : (xhr.status === 401 || xhr.status === 403 ? 'Dobara Login karein!' : 'Upload fail (HTTP ' + xhr.status + ')'));
+          let detail = '';
+          try { detail = String(xhr.responseText || '').slice(0, 90); } catch (_) {}
+          window.__vbLastUploadError = 'Storage HTTP ' + xhr.status + (detail ? ': ' + detail : '');
+          toast(xhr.status === 413 ? 'File bahut badi hai — Link button use karein.' : (xhr.status === 401 ? 'Session expire — Dobara Login karein!' : (xhr.status === 403 ? 'Storage permission blocked (403) — SQL policy check karein!' : 'Upload fail (HTTP ' + xhr.status + ')')));
           resolve(null);
         }
       };
@@ -19198,5 +19223,1241 @@ window.vbTogglePostShareRow = function (postId) {
   setTimeout(initV11, 800);
 })();
 </script>
+
+
+<style id="vbReelsBlackoutFixV12Styles">
+  /* Hide non-Reel sections (Creator Guides / Footer) inside Reels fullscreen tab */
+  body.vb-reels-fullscreen #creatorGuidesSection,
+  body.vb-reels-fullscreen footer {
+    display: none !important;
+  }
+  body.vb-reels-fullscreen #view-reels {
+    min-height: calc(100dvh - 66px) !important;
+    background: #000000 !important;
+  }
+  #reelsSwipeContainer {
+    background: #07090f !important;
+  }
+  .vb-reel-err-box {
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 24px;
+    text-align: center;
+    background: radial-gradient(circle at center, #141926, #07090f);
+    color: #e2e8f0;
+  }
+</style>
+
+<script id="vbReelsBlackoutFixV12Script">
+(function() {
+  if (window.__vbReelsBlackoutFixV12Loaded) return;
+  window.__vbReelsBlackoutFixV12Loaded = true;
+
+  function renderFallbackEmpty(box, msg) {
+    if (!box) return;
+    box.innerHTML =
+      '<div class="vb-reel-err-box">' +
+        '<span class="material-symbols-outlined text-[42px] text-pink-400">smart_display</span>' +
+        '<div style="font-size:14px;font-weight:800;color:#fff;">' + (msg || 'अभी कोई Reel नहीं है — अपना पहला वीडियो अपलोड करें!') + '</div>' +
+        '<div style="font-size:12px;color:#94a3b8;max-width:260px;">वीडियो सबको दिखाने और चलाने के लिए पहले नीचे <b>Login</b> करें, फिर नया Reel अपलोड करें।</div>' +
+        '<div style="display:flex;gap:10px;margin-top:6px;">' +
+          '<button type="button" onclick="if(typeof vbOpenCreatorStudio===\'function\')vbOpenCreatorStudio()" style="padding:9px 18px;border-radius:999px;background:linear-gradient(135deg,#ec4899,#8b5cf6);border:0;color:#fff;font-size:12px;font-weight:800;cursor:pointer;">+ New Reel</button>' +
+          '<button type="button" onclick="if(typeof navigateTo===\'function\')navigateTo(\'feed\')" style="padding:9px 16px;border-radius:999px;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.22);color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Feed Par Jayein</button>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function attachVideoErrorGuards() {
+    const box = document.getElementById('reelsSwipeContainer');
+    if (!box) return;
+    box.querySelectorAll('video').forEach(function(vid) {
+      if (vid.__vbErrGuarded) return;
+      vid.__vbErrGuarded = true;
+      vid.addEventListener('error', function() {
+        const slide = vid.closest('.vb-reel-slide');
+        if (!slide || slide.querySelector('.vb-reel-err-box')) return;
+        const ov = document.createElement('div');
+        ov.className = 'vb-reel-err-box';
+        ov.innerHTML =
+          '<span class="material-symbols-outlined text-[40px] text-amber-400">error</span>' +
+          '<div style="font-size:13.5px;font-weight:800;color:#fff;">यह वीडियो लोड नहीं हो सका</div>' +
+          '<div style="font-size:11.5px;color:#94a3b8;max-width:250px;">अगर आपने बिना Login अपलोड किया था, तो लोकल वीडियो रिफ्रेश के बाद बंद हो जाता है। पहले Login करके फिर अपलोड करें।</div>' +
+          '<button type="button" onclick="if(typeof vbOpenCreatorStudio===\'function\')vbOpenCreatorStudio()" style="padding:8px 16px;border-radius:999px;background:#ec4899;border:0;color:#fff;font-size:12px;font-weight:800;cursor:pointer;">+ New Reel</button>';
+        slide.appendChild(ov);
+      });
+    });
+  }
+
+  function safeEnsureReelsRendered() {
+    const box = document.getElementById('reelsSwipeContainer');
+    if (!box) return;
+    try {
+      if (typeof window.renderReelsFeed === 'function') {
+        window.renderReelsFeed();
+      }
+      if (!box.children || box.children.length === 0) {
+        renderFallbackEmpty(box);
+      } else {
+        attachVideoErrorGuards();
+      }
+    } catch (err) {
+      console.warn('[VB Reels v12]', err);
+      renderFallbackEmpty(box, 'Reels लोड करने में दिक्कत आई — दोबारा प्रयास करें');
+    }
+  }
+
+  // Wrap navigateTo so Reels ALWAYS renders immediately when opened
+  function wrapNavForReels() {
+    if (typeof window.navigateTo !== 'function' || window.navigateTo.__vbv12ReelsFix) return;
+    const prevNav = window.navigateTo;
+    const nextNav = function(view) {
+      prevNav.apply(this, arguments);
+      if (view === 'reels') {
+        document.body.classList.add('vb-reels-fullscreen');
+        safeEnsureReelsRendered();
+        setTimeout(attachVideoErrorGuards, 250);
+      }
+    };
+    nextNav.__vbv12ReelsFix = true;
+    window.navigateTo = nextNav;
+  }
+
+  function initV12() {
+    wrapNavForReels();
+    const box = document.getElementById('reelsSwipeContainer');
+    if (box && (!box.children || box.children.length === 0)) {
+      safeEnsureReelsRendered();
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initV12);
+  else initV12();
+  setTimeout(initV12, 450);
+  setTimeout(wrapNavForReels, 1200);
+})();
+</script>
+
+
+<script id="vbAuthSessionV14Script">
+(function() {
+  if (window.__vbAuthSessionV14Loaded) return;
+  window.__vbAuthSessionV14Loaded = true;
+
+  var SES_KEY = 'vb_sb_session_v1';
+  var REFRESH_BUFFER_SEC = 180; // Refresh token if expiring within 3 minutes
+  var inFlightRefresh = null;
+
+  function getSupaCfg() {
+    try {
+      var uEl = document.getElementById('supabaseUrlInput');
+      var kEl = document.getElementById('supabaseKeyInput');
+      var url = ((uEl && uEl.value) || (typeof DEFAULT_SUPABASE_URL !== 'undefined' ? DEFAULT_SUPABASE_URL : 'https://zhfiluytbzlmviidigbz.supabase.co')).trim().replace(/\/$/, '');
+      var key = ((kEl && kEl.value) || (typeof DEFAULT_SUPABASE_KEY !== 'undefined' ? DEFAULT_SUPABASE_KEY : 'sb_publishable_NmC4P6NpcSq-WldggJLSbw_8rJQCh_W')).trim();
+      return { url: url, key: key };
+    } catch (_) {
+      return { url: 'https://zhfiluytbzlmviidigbz.supabase.co', key: 'sb_publishable_NmC4P6NpcSq-WldggJLSbw_8rJQCh_W' };
+    }
+  }
+
+  function decodeJwtExp(token) {
+    try {
+      var parts = String(token || '').split('.');
+      if (parts.length !== 3) return 0;
+      var payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
+      return Number(payload && payload.exp) || 0;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  function readSession() {
+    try {
+      var s = JSON.parse(localStorage.getItem(SES_KEY) || 'null');
+      return (s && s.access_token && s.user && s.user.id) ? s : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function writeSession(s) {
+    try {
+      if (s && s.access_token) localStorage.setItem(SES_KEY, JSON.stringify(s));
+    } catch (_) {}
+  }
+
+  function isExpiringSoon(sess) {
+    if (!sess) return false;
+    var nowSec = Math.floor(Date.now() / 1000);
+    var exp = Number(sess.expires_at) || decodeJwtExp(sess.access_token);
+    if (!exp) return false;
+    return (exp - nowSec) <= REFRESH_BUFFER_SEC;
+  }
+
+  window.vbEnsureFreshSession = function(forceRefresh) {
+    var sess = readSession();
+    if (!sess) return Promise.resolve(null);
+    if (!forceRefresh && !isExpiringSoon(sess)) return Promise.resolve(sess);
+    if (!sess.refresh_token) return Promise.resolve(sess);
+    if (inFlightRefresh) return inFlightRefresh;
+
+    var cfg = getSupaCfg();
+    inFlightRefresh = fetch(cfg.url + '/auth/v1/token?grant_type=refresh_token', {
+      method: 'POST',
+      headers: { 'apikey': cfg.key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh_token: sess.refresh_token })
+    })
+      .then(function(res) {
+        if (!res.ok) throw new Error('Refresh HTTP ' + res.status);
+        return res.json();
+      })
+      .then(function(data) {
+        if (data && data.access_token && data.user && data.user.id) {
+          var nextSess = Object.assign({}, sess, {
+            access_token: data.access_token,
+            refresh_token: data.refresh_token || sess.refresh_token,
+            expires_at: data.expires_at || (Math.floor(Date.now() / 1000) + (Number(data.expires_in) || 3600)),
+            user: data.user
+          });
+          writeSession(nextSess);
+          window.__vbLastSessionRefresh = Date.now();
+          return nextSess;
+        }
+        return sess;
+      })
+      .catch(function(err) {
+        window.__vbLastRefreshError = (err && err.message) || 'Refresh failed';
+        return sess;
+      })
+      .finally(function() {
+        inFlightRefresh = null;
+      });
+    return inFlightRefresh;
+  };
+
+  // Wrap vbUploadMediaToSupabase to ALWAYS ensure a fresh JWT before uploading
+  function wrapUploadWithRefresh() {
+    if (typeof window.vbUploadMediaToSupabase !== 'function' || window.vbUploadMediaToSupabase.__vbv14Wrapped) return;
+    var origUp = window.vbUploadMediaToSupabase;
+    var nextUp = async function() {
+      try { await window.vbEnsureFreshSession(false); } catch (_) {}
+      return origUp.apply(this, arguments);
+    };
+    nextUp.__vbv14Wrapped = true;
+    window.vbUploadMediaToSupabase = nextUp;
+  }
+
+  // Wrap vbLiveBridge.pushPost with pre-flight refresh + 1 retry if HTTP 401
+  function wrapBridgePushWithRefresh() {
+    if (!window.vbLiveBridge || typeof window.vbLiveBridge.pushPost !== 'function' || window.vbLiveBridge.pushPost.__vbv14Wrapped) return;
+    var origPush = window.vbLiveBridge.pushPost;
+    var nextPush = async function(postObj) {
+      try { await window.vbEnsureFreshSession(false); } catch (_) {}
+      var out = await origPush.apply(this, arguments);
+      if (!out && String(window.__vbLastDbError || '').indexOf('HTTP 401') >= 0) {
+        try {
+          var renewed = await window.vbEnsureFreshSession(true);
+          if (renewed && renewed.access_token) {
+            out = await origPush.apply(this, arguments);
+          }
+        } catch (_) {}
+      }
+      return out;
+    };
+    nextPush.__vbv14Wrapped = true;
+    window.vbLiveBridge.pushPost = nextPush;
+  }
+
+  function initV14() {
+    wrapUploadWithRefresh();
+    wrapBridgePushWithRefresh();
+    window.vbEnsureFreshSession(false);
+  }
+
+  // Keep Android backgrounded tabs fresh on return & every 15 minutes
+  document.addEventListener('visibilitychange', function() {
+    if (document.visibilityState === 'visible') {
+      window.vbEnsureFreshSession(false);
+    }
+  });
+  setInterval(function() {
+    if (document.visibilityState === 'visible') {
+      window.vbEnsureFreshSession(false);
+    }
+  }, 15 * 60 * 1000);
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initV14);
+  else initV14();
+  setTimeout(initV14, 1000);
+})();
+</script>
+
+
+<style id="vbSuiteV15toV25Styles">
+  .vb-v15-modal {
+    position: fixed; inset: 0; z-index: 9985; display: none;
+    background: rgba(0,0,0,0.72); backdrop-filter: blur(4px);
+    align-items: center; justify-content: center; padding: 14px;
+  }
+  .vb-v15-modal.is-open { display: flex; }
+  .vb-v15-card {
+    width: 100%; max-width: 420px; max-height: 82dvh; overflow-y: auto;
+    background: #10141f; border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 18px; padding: 16px; color: #f8fafc;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.75);
+  }
+  .vb-v16-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; padding: 6px 10px; margin: 6px 0;
+    border-radius: 12px; background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.12);
+  }
+  .vb-v16-btn {
+    padding: 6px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+    background: linear-gradient(135deg, #0ea5e9, #8b5cf6); color: #fff;
+    border: 0; cursor: pointer; white-space: nowrap;
+  }
+  .vb-v17-chip {
+    padding: 6px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+    background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.18);
+    color: #e2e8f0; cursor: pointer; white-space: nowrap;
+  }
+  .vb-v17-chip.active {
+    background: #ec4899; border-color: #f472b6; color: #fff;
+  }
+  .vb-v21-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px;
+  }
+  .vb-v21-stat {
+    background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 12px; padding: 10px; text-align: center;
+  }
+  .vb-v21-num { font-size: 20px; font-weight: 900; color: #38bdf8; }
+  .vb-v21-lbl { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+  html[data-vb-theme="light"] .vb-v16-bar {
+    background: #f1f5f9; border-color: #e2e8f0; color: #0f172a;
+  }
+</style>
+
+<script id="vbSuiteV15toV25Script">
+(function() {
+  if (window.__vbSuiteV15toV25Loaded) return;
+  window.__vbSuiteV15toV25Loaded = true;
+
+  var DRAFTS_KEY = 'viralbook_drafts_v20';
+  var FOLLOWS_KEY = 'viralbook_follows_v15';
+  var NOTIF_KEY = 'viralbook_notifs_v18';
+  var activeReelFilter = { query: '', cat: 'All' };
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
+      return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c];
+    });
+  }
+
+  function toast(msg) {
+    if (typeof window.showAppToast === 'function') window.showAppToast(msg);
+  }
+
+  function loadJson(k, fb) {
+    try { return JSON.parse(localStorage.getItem(k) || 'null') || fb; } catch (_) { return fb; }
+  }
+  function saveJson(k, v) {
+    try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {}
+  }
+
+  function ensureModal(id) {
+    var m = document.getElementById(id);
+    if (m) return m;
+    m = document.createElement('div');
+    m.id = id;
+    m.className = 'vb-v15-modal';
+    m.onclick = function(e) { if (e.target === m) m.classList.remove('is-open'); };
+    document.body.appendChild(m);
+    return m;
+  }
+
+  // === v15: Global Creator Profile Modal & Follow Sync ===
+  window.vbOpenCreatorProfile = function(name) {
+    var target = String(name || 'Creator').trim();
+    var all = (typeof posts !== 'undefined' && Array.isArray(posts)) ? posts : [];
+    var userPosts = all.filter(function(p) { return p && String(p.user || '').trim() === target; });
+    var totalLikes = userPosts.reduce(function(sum, p) { return sum + (Number(p.likes) || 0); }, 0);
+    var follows = loadJson(FOLLOWS_KEY, {});
+    var isFollowing = !!follows[target];
+
+    var m = ensureModal('vbv15ProfileModal');
+    m.innerHTML =
+      '<div class="vb-v15-card">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
+          '<b style="font-size:15px;">' + esc(target) + '</b>' +
+          '<button type="button" onclick="document.getElementById(\'vbv15ProfileModal\').classList.remove(\'is-open\')" style="background:rgba(255,255,255,0.1);border:0;color:#fff;width:30px;height:30px;border-radius:999px;cursor:pointer;">✕</button>' +
+        '</div>' +
+        '<div class="vb-v21-grid">' +
+          '<div class="vb-v21-stat"><div class="vb-v21-num">' + userPosts.length + '</div><div class="vb-v21-lbl">Posts &amp; Reels</div></div>' +
+          '<div class="vb-v21-stat"><div class="vb-v21-num">' + totalLikes + '</div><div class="vb-v21-lbl">Total Likes</div></div>' +
+        '</div>' +
+        '<div style="margin-top:12px;display:flex;gap:8px;">' +
+          '<button type="button" id="vbv15FollowBtn" class="vb-v16-btn" style="flex:1;padding:9px 14px;">' + (isFollowing ? 'Following ✓' : '+ Follow') + '</button>' +
+          '<button type="button" onclick="document.getElementById(\'vbv15ProfileModal\').classList.remove(\'is-open\');if(typeof navigateTo===\'function\')navigateTo(\'chat\')" style="padding:9px 14px;border-radius:999px;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.2);color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Message</button>' +
+        '</div>' +
+      '</div>';
+    m.querySelector('#vbv15FollowBtn').onclick = function() {
+      var f = loadJson(FOLLOWS_KEY, {});
+      f[target] = !f[target];
+      saveJson(FOLLOWS_KEY, f);
+      this.textContent = f[target] ? 'Following ✓' : '+ Follow';
+      window.vbPushNotifV18(f[target] ? ('Aapne ' + target + ' ko follow kiya') : ('Unfollowed ' + target));
+      toast(f[target] ? ('Following ' + target) : ('Unfollowed ' + target));
+    };
+    m.classList.add('is-open');
+  };
+
+  // === v16: Smart Feed Refresh Bar & Quick Analytics / Drafts Access ===
+  function mountFeedToolbarV16() {
+    var feedView = document.getElementById('view-feed');
+    if (!feedView || document.getElementById('vbv16FeedToolbar')) return;
+    var bar = document.createElement('div');
+    bar.id = 'vbv16FeedToolbar';
+    bar.className = 'vb-v16-bar';
+    bar.innerHTML =
+      '<span style="font-size:11.5px;font-weight:800;opacity:0.9;">VIRAL BOOK Live</span>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+        '<button type="button" class="vb-v16-btn" id="vbv16RefreshBtn">↻ Refresh</button>' +
+        '<button type="button" class="vb-v16-btn" style="background:#334155;" id="vbv17SearchOpenBtn">🔍 Reels</button>' +
+        '<button type="button" class="vb-v16-btn" style="background:#7c3aed;" id="vbv21StatsBtn">📊 Stats</button>' +
+        '<button type="button" class="vb-v16-btn" style="background:#0f766e;" id="vbv20DraftsBtn">📝 Drafts</button>' +
+      '</div>';
+    feedView.insertBefore(bar, feedView.firstChild);
+    bar.querySelector('#vbv16RefreshBtn').onclick = function() {
+      if (window.vbLiveBridge && typeof window.vbLiveBridge.refreshFeed === 'function') {
+        window.vbLiveBridge.refreshFeed().then(function() { toast('Feed refresh ho gaya!'); });
+      } else {
+        if (typeof renderFeed === 'function') renderFeed();
+        if (typeof renderReelsFeed === 'function') renderReelsFeed();
+        toast('Feed refresh ho gaya!');
+      }
+    };
+    bar.querySelector('#vbv17SearchOpenBtn').onclick = window.vbOpenReelsFilterV17;
+    bar.querySelector('#vbv21StatsBtn').onclick = window.vbOpenAnalyticsV21;
+    bar.querySelector('#vbv20DraftsBtn').onclick = window.vbOpenDraftsV20;
+  }
+
+  // === v17: Reels Search & Category / #Hashtag Filter ===
+  window.vbOpenReelsFilterV17 = function() {
+    var cats = ['All', 'Entertainment', 'Comedy', 'Music', 'Gaming', 'Tech', 'Education', 'Vlogs', '#viral', '#reels'];
+    var m = ensureModal('vbv17FilterModal');
+    m.innerHTML =
+      '<div class="vb-v15-card">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
+          '<b style="font-size:15px;">Search &amp; Filter Reels</b>' +
+          '<button type="button" onclick="document.getElementById(\'vbv17FilterModal\').classList.remove(\'is-open\')" style="background:rgba(255,255,255,0.1);border:0;color:#fff;width:30px;height:30px;border-radius:999px;cursor:pointer;">✕</button>' +
+        '</div>' +
+        '<input type="text" id="vbv17SearchInp" value="' + esc(activeReelFilter.query) + '" placeholder="Search title, creator or #hashtag..." style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:10px;background:#192030;border:1px solid rgba(255,255,255,0.18);color:#fff;font-size:12.5px;margin-bottom:10px;">' +
+        '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">' +
+          cats.map(function(c) {
+            return '<button type="button" class="vb-v17-chip ' + (activeReelFilter.cat === c ? 'active' : '') + '" data-cat="' + esc(c) + '">' + esc(c) + '</button>';
+          }).join('') +
+        '</div>' +
+        '<div style="display:flex;gap:8px;justify-content:flex-end;">' +
+          '<button type="button" id="vbv17ResetBtn" style="padding:8px 14px;border-radius:999px;background:rgba(255,255,255,0.1);border:0;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Reset</button>' +
+          '<button type="button" id="vbv17ApplyBtn" class="vb-v16-btn" style="padding:8px 18px;">Apply</button>' +
+        '</div>' +
+      '</div>';
+    m.querySelectorAll('.vb-v17-chip').forEach(function(ch) {
+      ch.onclick = function() {
+        m.querySelectorAll('.vb-v17-chip').forEach(function(x) { x.classList.remove('active'); });
+        ch.classList.add('active');
+        activeReelFilter.cat = ch.getAttribute('data-cat') || 'All';
+      };
+    });
+    m.querySelector('#vbv17ResetBtn').onclick = function() {
+      activeReelFilter = { query: '', cat: 'All' };
+      m.classList.remove('is-open');
+      applyReelDomFilter();
+      toast('Filter cleared');
+    };
+    m.querySelector('#vbv17ApplyBtn').onclick = function() {
+      activeReelFilter.query = (m.querySelector('#vbv17SearchInp').value || '').trim().toLowerCase();
+      m.classList.remove('is-open');
+      if (typeof navigateTo === 'function') navigateTo('reels');
+      setTimeout(applyReelDomFilter, 180);
+    };
+    m.classList.add('is-open');
+  };
+
+  function applyReelDomFilter() {
+    var box = document.getElementById('reelsSwipeContainer');
+    if (!box) return;
+    var q = activeReelFilter.query;
+    var cat = activeReelFilter.cat;
+    var shown = 0;
+    box.querySelectorAll('.vb-reel-slide').forEach(function(sl) {
+      var txt = (sl.textContent || '').toLowerCase();
+      var okQ = !q || txt.indexOf(q) >= 0;
+      var okC = !cat || cat === 'All' || txt.indexOf(cat.toLowerCase()) >= 0;
+      sl.style.display = (okQ && okC) ? '' : 'none';
+      if (okQ && okC) shown++;
+    });
+    if (shown === 0 && (q || (cat && cat !== 'All'))) {
+      toast('Is filter me koi Reel nahi mili — Reset karein.');
+    }
+  }
+
+  // === v18: Local Live Notifications Feed ===
+  window.vbPushNotifV18 = function(text) {
+    var list = loadJson(NOTIF_KEY, []);
+    list.unshift({ text: String(text || ''), time: new Date().toLocaleTimeString(), read: false });
+    if (list.length > 30) list = list.slice(0, 30);
+    saveJson(NOTIF_KEY, list);
+  };
+
+  // === v19: Enforce Comments Off lock from v11 Upload Details ===
+  function wrapCommentsLockV19() {
+    if (typeof window.vbOpenCommentDrawer !== 'function' || window.vbOpenCommentDrawer.__vbv19Wrapped) return;
+    var orig = window.vbOpenCommentDrawer;
+    var next = function(postId) {
+      var p = (typeof posts !== 'undefined' && Array.isArray(posts))
+        ? posts.find(function(x) { return x && x.id === postId; })
+        : null;
+      if (p && p.commentsDisabled) {
+        toast('Creator ne is video par Comments band rakhe hain.');
+        return;
+      }
+      return orig.apply(this, arguments);
+    };
+    next.__vbv19Wrapped = true;
+    window.vbOpenCommentDrawer = next;
+  }
+
+  // === v20: Drafts Manager (Save / Resume / Delete) ===
+  window.vbSaveDraftV20 = function() {
+    var title = (document.getElementById('vbv11Title')?.value || document.getElementById('vbStudioCaptionInput')?.value || '').trim();
+    var desc = (document.getElementById('vbv11Description')?.value || '').trim();
+    var tags = (document.getElementById('vbv11Hashtags')?.value || '').trim();
+    if (!title && !desc && !tags) { toast('Draft save karne ke liye kuch likhein.'); return; }
+    var list = loadJson(DRAFTS_KEY, []);
+    list.unshift({ id: Date.now(), title: title || 'Untitled Draft', desc: desc, tags: tags, savedAt: new Date().toLocaleString() });
+    if (list.length > 20) list = list.slice(0, 20);
+    saveJson(DRAFTS_KEY, list);
+    toast('Draft save ho gaya! (' + list.length + ')');
+  };
+
+  window.vbOpenDraftsV20 = function() {
+    var list = loadJson(DRAFTS_KEY, []);
+    var m = ensureModal('vbv20DraftsModal');
+    var rows = list.length
+      ? list.map(function(d) {
+          return '<div style="padding:10px;border-radius:10px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);margin-bottom:8px;">' +
+            '<div style="font-size:12.5px;font-weight:800;color:#fff;">' + esc(d.title) + '</div>' +
+            (d.desc ? '<div style="font-size:11px;color:#cbd5e1;margin-top:2px;">' + esc(d.desc) + '</div>' : '') +
+            '<div style="font-size:10px;color:#94a3b8;margin-top:3px;">' + esc(d.savedAt) + ' ' + esc(d.tags) + '</div>' +
+            '<div style="display:flex;gap:6px;margin-top:6px;">' +
+              '<button type="button" class="vb-v16-btn" onclick="vbResumeDraftV20(' + d.id + ')">Use</button>' +
+              '<button type="button" style="padding:5px 10px;border-radius:999px;background:#e11d48;color:#fff;border:0;font-size:11px;font-weight:700;cursor:pointer;" onclick="vbDeleteDraftV20(' + d.id + ')">Delete</button>' +
+            '</div>' +
+          '</div>';
+        }).join('')
+      : '<div style="font-size:12px;color:#94a3b8;padding:12px 0;text-align:center;">Abhi koi Draft saved nahi hai.</div>';
+
+    m.innerHTML =
+      '<div class="vb-v15-card">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
+          '<b style="font-size:15px;">Saved Drafts (' + list.length + ')</b>' +
+          '<button type="button" onclick="document.getElementById(\'vbv20DraftsModal\').classList.remove(\'is-open\')" style="background:rgba(255,255,255,0.1);border:0;color:#fff;width:30px;height:30px;border-radius:999px;cursor:pointer;">✕</button>' +
+        '</div>' +
+        rows +
+      '</div>';
+    m.classList.add('is-open');
+  };
+
+  window.vbResumeDraftV20 = function(id) {
+    var list = loadJson(DRAFTS_KEY, []);
+    var d = list.find(function(x) { return x.id === id; });
+    if (!d) return;
+    var dm = document.getElementById('vbv20DraftsModal');
+    if (dm) dm.classList.remove('is-open');
+    if (typeof vbOpenCreatorStudio === 'function') vbOpenCreatorStudio();
+    setTimeout(function() {
+      var cap = document.getElementById('vbStudioCaptionInput');
+      if (cap) cap.value = [d.title, d.desc, d.tags].filter(Boolean).join(' — ');
+      if (document.getElementById('vbv11Title')) document.getElementById('vbv11Title').value = d.title || '';
+      if (document.getElementById('vbv11Description')) document.getElementById('vbv11Description').value = d.desc || '';
+      if (document.getElementById('vbv11Hashtags')) document.getElementById('vbv11Hashtags').value = d.tags || '';
+    }, 200);
+    toast('Draft Studio me load ho gaya!');
+  };
+
+  window.vbDeleteDraftV20 = function(id) {
+    var list = loadJson(DRAFTS_KEY, []).filter(function(x) { return x.id !== id; });
+    saveJson(DRAFTS_KEY, list);
+    window.vbOpenDraftsV20();
+  };
+
+  // === v21: Creator Analytics Dashboard (Real Counts) ===
+  window.vbOpenAnalyticsV21 = function() {
+    var all = (typeof posts !== 'undefined' && Array.isArray(posts)) ? posts : [];
+    var totalReels = all.filter(function(p) { return p && (p.video || p.format === 'reel'); }).length;
+    var totalLikes = all.reduce(function(s, p) { return s + (Number(p && p.likes) || 0); }, 0);
+    var totalComments = all.reduce(function(s, p) { return s + ((p && Array.isArray(p.comments)) ? p.comments.length : 0); }, 0);
+    var top = all.slice().sort(function(a, b) { return (Number(b && b.likes) || 0) - (Number(a && a.likes) || 0); })[0];
+    var m = ensureModal('vbv21AnalyticsModal');
+    m.innerHTML =
+      '<div class="vb-v15-card">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+          '<b style="font-size:15px;">Creator Analytics</b>' +
+          '<button type="button" onclick="document.getElementById(\'vbv21AnalyticsModal\').classList.remove(\'is-open\')" style="background:rgba(255,255,255,0.1);border:0;color:#fff;width:30px;height:30px;border-radius:999px;cursor:pointer;">✕</button>' +
+        '</div>' +
+        '<div class="vb-v21-grid">' +
+          '<div class="vb-v21-stat"><div class="vb-v21-num">' + all.length + '</div><div class="vb-v21-lbl">Total Posts</div></div>' +
+          '<div class="vb-v21-stat"><div class="vb-v21-num">' + totalReels + '</div><div class="vb-v21-lbl">Total Reels</div></div>' +
+          '<div class="vb-v21-stat"><div class="vb-v21-num">' + totalLikes + '</div><div class="vb-v21-lbl">Total Likes</div></div>' +
+          '<div class="vb-v21-stat"><div class="vb-v21-num">' + totalComments + '</div><div class="vb-v21-lbl">Comments</div></div>' +
+        '</div>' +
+        (top ? '<div style="margin-top:10px;padding:10px;border-radius:10px;background:rgba(56,189,248,0.1);border:1px solid rgba(56,189,248,0.3);font-size:11.5px;"><b>Top Post:</b> ' + esc(String(top.text || '').slice(0, 70)) + ' (' + (Number(top.likes) || 0) + ' likes)</div>' : '') +
+        '<div style="margin-top:8px;font-size:10.5px;color:#94a3b8;text-align:center;">Phase-1 Monetization: $0.00 Locked (Original Content Only)</div>' +
+      '</div>';
+    m.classList.add('is-open');
+  };
+
+  // === v22: 24-Hour Story Expiry Guard ===
+  function pruneExpiredStoriesV22() {
+    try {
+      if (typeof storiesData !== 'undefined' && Array.isArray(storiesData)) {
+        var cutoff = Date.now() - (24 * 60 * 60 * 1000);
+        for (var i = storiesData.length - 1; i >= 0; i--) {
+          var s = storiesData[i];
+          if (s && s.createdAt && Number(s.createdAt) < cutoff && !s.isOwnDemo) {
+            storiesData.splice(i, 1);
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
+  // === v23: Chat Timestamp Helper ===
+  function enhanceChatTimestampsV23() {
+    var box = document.getElementById('chatMessagesBox');
+    if (!box) return;
+    box.setAttribute('data-vb-v23-chat', 'ready');
+  }
+
+  // === v24: Hidden Owner Moderation Quick-Card ===
+  function mountOwnerModV24() {
+    var panel = document.getElementById('vbOwnerMasterPanel');
+    if (!panel || document.getElementById('vbv24OwnerModCard')) return;
+    var card = document.createElement('div');
+    card.id = 'vbv24OwnerModCard';
+    card.style.cssText = 'margin-top:10px;padding:12px;border-radius:12px;background:rgba(244,63,94,0.08);border:1px solid rgba(244,63,94,0.35);color:#f8fafc;';
+    card.innerHTML =
+      '<div style="font-size:12.5px;font-weight:800;margin-bottom:6px;">🛡 v24 Owner Moderation &amp; Cleanup</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+        '<button type="button" class="vb-v16-btn" style="background:#e11d48;" onclick="localStorage.removeItem(\'viralbook_drafts_v20\');if(typeof showAppToast===\'function\')showAppToast(\'Expired drafts cleared!\');">Clear Drafts</button>' +
+        '<button type="button" class="vb-v16-btn" style="background:#0ea5e9;" onclick="if(typeof vbOpenAnalyticsV21===\'function\')vbOpenAnalyticsV21();">Platform Stats</button>' +
+      '</div>';
+    panel.appendChild(card);
+  }
+
+  // === v25: Dynamic PWA Installable Manifest & Theme Color ===
+  function injectPwaManifestV25() {
+    try {
+      if (!document.querySelector('meta[name="theme-color"]')) {
+        var mt = document.createElement('meta');
+        mt.name = 'theme-color';
+        mt.content = '#0b0e17';
+        document.head.appendChild(mt);
+      }
+      if (!document.querySelector('link[rel="manifest"]')) {
+        var manifest = {
+          name: 'VIRAL BOOK',
+          short_name: 'VIRAL BOOK',
+          start_url: './',
+          display: 'standalone',
+          background_color: '#0b0e17',
+          theme_color: '#0b0e17',
+          description: 'Global Social & Creator Video Platform'
+        };
+        var blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        var lnk = document.createElement('link');
+        lnk.rel = 'manifest';
+        lnk.href = URL.createObjectURL(blob);
+        document.head.appendChild(lnk);
+      }
+    } catch (_) {}
+  }
+
+  function initSuite() {
+    mountFeedToolbarV16();
+    wrapCommentsLockV19();
+    pruneExpiredStoriesV22();
+    enhanceChatTimestampsV23();
+    mountOwnerModV24();
+    injectPwaManifestV25();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initSuite);
+  else initSuite();
+  setTimeout(initSuite, 1100);
+})();
+</script>
+
+
+<style id="vbSuiteV26toV40Styles">
+  .vb-v40-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px;
+  }
+  .vb-v40-tile {
+    padding: 10px 8px; border-radius: 12px; text-align: left;
+    background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.14);
+    color: #f8fafc; cursor: pointer; display: flex; flex-direction: column; gap: 2px;
+  }
+  .vb-v40-tile:active { transform: scale(0.96); }
+  .vb-v40-tile b { font-size: 12px; }
+  .vb-v40-tile span { font-size: 10px; color: #94a3b8; }
+  .vb-v40-inp {
+    width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 10px;
+    background: #192030; border: 1px solid rgba(255,255,255,0.18); color: #fff;
+    font-size: 12px; margin-bottom: 8px; outline: none;
+  }
+  .vb-v40-item {
+    padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.12); margin-bottom: 6px; font-size: 12px;
+  }
+</style>
+
+<script id="vbSuiteV26toV40Script">
+(function() {
+  if (window.__vbSuiteV26toV40Loaded) return;
+  window.__vbSuiteV26toV40Loaded = true;
+
+  var K = {
+    saved: 'vb_saved_v26',
+    history: 'vb_history_v27',
+    pins: 'vb_pins_v30',
+    sched: 'vb_scheduled_v31',
+    links: 'vb_biolinks_v32',
+    playlists: 'vb_playlists_v33',
+    groups: 'vb_groups_v36',
+    verify: 'vb_verify_req_v37'
+  };
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
+      return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c];
+    });
+  }
+  function load(k, fb) { try { return JSON.parse(localStorage.getItem(k) || 'null') || fb; } catch (_) { return fb; } }
+  function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} }
+  function toast(m) { if (typeof window.showAppToast === 'function') window.showAppToast(m); }
+
+  function openSheet(id, title, bodyHtml) {
+    var m = document.getElementById(id);
+    if (!m) {
+      m = document.createElement('div');
+      m.id = id;
+      m.className = 'vb-v15-modal';
+      m.onclick = function(e) { if (e.target === m) m.classList.remove('is-open'); };
+      document.body.appendChild(m);
+    }
+    m.innerHTML =
+      '<div class="vb-v15-card">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+          '<b style="font-size:15px;">' + esc(title) + '</b>' +
+          '<button type="button" onclick="document.getElementById(\'' + id + '\').classList.remove(\'is-open\')" style="background:rgba(255,255,255,0.1);border:0;color:#fff;width:30px;height:30px;border-radius:999px;cursor:pointer;">✕</button>' +
+        '</div>' +
+        bodyHtml +
+      '</div>';
+    m.classList.add('is-open');
+    return m;
+  }
+
+  // v26: Saved / Bookmarked Posts
+  window.vbToggleSavedV26 = function(postId) {
+    var list = load(K.saved, []);
+    var idx = list.indexOf(postId);
+    if (idx >= 0) { list.splice(idx, 1); toast('Saved se hata diya'); }
+    else { list.unshift(postId); toast('Saved folder me save ho gaya!'); }
+    save(K.saved, list.slice(0, 100));
+  };
+  window.vbOpenSavedV26 = function() {
+    var ids = load(K.saved, []);
+    var all = (typeof posts !== 'undefined' && Array.isArray(posts)) ? posts : [];
+    var items = ids.map(function(id) { return all.find(function(p) { return p && p.id === id; }); }).filter(Boolean);
+    var body = items.length
+      ? items.map(function(p) { return '<div class="vb-v40-item"><b>' + esc(p.user || 'Creator') + '</b><div>' + esc(String(p.text || '').slice(0, 80)) + '</div></div>'; }).join('')
+      : '<div style="font-size:12px;color:#94a3b8;text-align:center;padding:12px;">Abhi koi Saved post nahi hai.</div>';
+    openSheet('vbv26Modal', 'Saved Posts (v26)', body);
+  };
+
+  // v27: Watch History
+  window.vbTrackWatchV27 = function(label) {
+    var list = load(K.history, []);
+    list.unshift({ label: String(label || 'Reel').slice(0, 70), at: new Date().toLocaleTimeString() });
+    save(K.history, list.slice(0, 40));
+  };
+  window.vbOpenHistoryV27 = function() {
+    var list = load(K.history, []);
+    var body = list.length
+      ? list.map(function(h) { return '<div class="vb-v40-item"><b>' + esc(h.label) + '</b><div style="font-size:10px;color:#94a3b8;">' + esc(h.at) + '</div></div>'; }).join('') +
+        '<button type="button" class="vb-v16-btn" style="background:#e11d48;margin-top:6px;" onclick="localStorage.removeItem(\'' + K.history + '\');vbOpenHistoryV27();">Clear History</button>'
+      : '<div style="font-size:12px;color:#94a3b8;text-align:center;padding:12px;">Abhi Watch History khali hai.</div>';
+    openSheet('vbv27Modal', 'Watch History (v27)', body);
+  };
+
+  // v28: Multi-Photo Carousel Preview Composer
+  window.vbOpenCarouselComposerV28 = function() {
+    var body =
+      '<div style="font-size:11.5px;color:#cbd5e1;margin-bottom:8px;">Ek saath 2 se 5 photos chunein:</div>' +
+      '<input type="file" id="vbv28Files" accept="image/*" multiple class="vb-v40-inp">' +
+      '<div id="vbv28Preview" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;"></div>';
+    var m = openSheet('vbv28Modal', 'Multi-Photo Carousel (v28)', body);
+    var inp = m.querySelector('#vbv28Files');
+    var prev = m.querySelector('#vbv28Preview');
+    inp.onchange = function() {
+      prev.innerHTML = '';
+      Array.from(inp.files || []).slice(0, 5).forEach(function(f) {
+        var img = document.createElement('img');
+        img.src = URL.createObjectURL(f);
+        img.style.cssText = 'width:110px;height:110px;object-fit:cover;border-radius:10px;flex:0 0 auto;';
+        prev.appendChild(img);
+      });
+      if (inp.files && inp.files.length) toast(Math.min(5, inp.files.length) + ' photos carousel preview ready!');
+    };
+  };
+
+  // v29: Quick Poll Creator
+  window.vbOpenPollCreatorV29 = function() {
+    var body =
+      '<input id="vbv29Q" class="vb-v40-inp" placeholder="Apna sawaal likhein...">' +
+      '<input id="vbv29A" class="vb-v40-inp" placeholder="Option 1 (e.g. Haan)">' +
+      '<input id="vbv29B" class="vb-v40-inp" placeholder="Option 2 (e.g. Nahi)">' +
+      '<button type="button" id="vbv29Post" class="vb-v16-btn" style="width:100%;padding:9px;">Add Poll to Caption</button>';
+    var m = openSheet('vbv29Modal', 'Polls & Q&A (v29)', body);
+    m.querySelector('#vbv29Post').onclick = function() {
+      var q = (m.querySelector('#vbv29Q').value || '').trim();
+      var a = (m.querySelector('#vbv29A').value || 'Haan').trim();
+      var b = (m.querySelector('#vbv29B').value || 'Nahi').trim();
+      if (!q) { toast('Pehle sawaal likhein'); return; }
+      var cap = document.getElementById('vbStudioCaptionInput');
+      if (cap) cap.value = 'POLL: ' + q + ' [' + a + ' / ' + b + ']';
+      m.classList.remove('is-open');
+      toast('Poll caption me jud gaya!');
+    };
+  };
+
+  // v30: Pinned Posts (up to 3)
+  window.vbTogglePinPostV30 = function(postId) {
+    var pins = load(K.pins, []);
+    var idx = pins.indexOf(postId);
+    if (idx >= 0) { pins.splice(idx, 1); toast('Post unpin ho gayi'); }
+    else {
+      if (pins.length >= 3) { toast('Maximum 3 posts pin kar sakte hain'); return; }
+      pins.unshift(postId);
+      toast('Post pin ho gayi (' + pins.length + '/3)');
+    }
+    save(K.pins, pins);
+  };
+
+  // v31: Scheduled Posts Queue
+  window.vbOpenScheduleV31 = function() {
+    var list = load(K.sched, []);
+    var body =
+      '<input id="vbv31Title" class="vb-v40-inp" placeholder="Post / Reel Title...">' +
+      '<input id="vbv31Time" type="datetime-local" class="vb-v40-inp">' +
+      '<button type="button" id="vbv31Save" class="vb-v16-btn" style="width:100%;padding:9px;margin-bottom:10px;">Schedule Save Karein</button>' +
+      list.map(function(it) { return '<div class="vb-v40-item"><b>' + esc(it.title) + '</b><div style="font-size:10px;color:#94a3b8;">' + esc(it.when) + '</div></div>'; }).join('');
+    var m = openSheet('vbv31Modal', 'Scheduled Posts (v31)', body);
+    m.querySelector('#vbv31Save').onclick = function() {
+      var t = (m.querySelector('#vbv31Title').value || '').trim();
+      var w = m.querySelector('#vbv31Time').value || '';
+      if (!t || !w) { toast('Title aur date/time dono chunein'); return; }
+      var cur = load(K.sched, []);
+      cur.unshift({ id: Date.now(), title: t, when: w });
+      save(K.sched, cur.slice(0, 30));
+      toast('Schedule list me save ho gaya!');
+      window.vbOpenScheduleV31();
+    };
+  };
+
+  // v32: Bio Links & Social Buttons
+  window.vbOpenBioLinksV32 = function() {
+    var cur = load(K.links, { yt: '', ig: '', shop: '' });
+    var body =
+      '<input id="vbv32Yt" class="vb-v40-inp" value="' + esc(cur.yt) + '" placeholder="YouTube Channel URL...">' +
+      '<input id="vbv32Ig" class="vb-v40-inp" value="' + esc(cur.ig) + '" placeholder="Instagram URL...">' +
+      '<input id="vbv32Shop" class="vb-v40-inp" value="' + esc(cur.shop) + '" placeholder="Shop / Website URL...">' +
+      '<button type="button" id="vbv32Save" class="vb-v16-btn" style="width:100%;padding:9px;">Save Links</button>';
+    var m = openSheet('vbv32Modal', 'Bio Links (v32)', body);
+    m.querySelector('#vbv32Save').onclick = function() {
+      save(K.links, {
+        yt: (m.querySelector('#vbv32Yt').value || '').trim(),
+        ig: (m.querySelector('#vbv32Ig').value || '').trim(),
+        shop: (m.querySelector('#vbv32Shop').value || '').trim()
+      });
+      toast('Bio Links save ho gaye!');
+      m.classList.remove('is-open');
+    };
+  };
+
+  // v33: Creator Playlists / Series
+  window.vbOpenPlaylistsV33 = function() {
+    var list = load(K.playlists, [{ name: 'My Reels Series', count: 0 }]);
+    var body =
+      '<input id="vbv33Name" class="vb-v40-inp" placeholder="New Playlist / Series Name...">' +
+      '<button type="button" id="vbv33Add" class="vb-v16-btn" style="width:100%;padding:9px;margin-bottom:10px;">+ Create Playlist</button>' +
+      list.map(function(p) { return '<div class="vb-v40-item"><b>' + esc(p.name) + '</b> <span style="color:#94a3b8;font-size:10.5px;">(' + (p.count || 0) + ' items)</span></div>'; }).join('');
+    var m = openSheet('vbv33Modal', 'Playlists / Series (v33)', body);
+    m.querySelector('#vbv33Add').onclick = function() {
+      var n = (m.querySelector('#vbv33Name').value || '').trim();
+      if (!n) return;
+      list.unshift({ name: n, count: 0 });
+      save(K.playlists, list.slice(0, 30));
+      toast('Playlist ban gayi!');
+      window.vbOpenPlaylistsV33();
+    };
+  };
+
+  // v34: Duet / Split-Screen Preview Helper
+  window.vbOpenDuetV34 = function() {
+    var body =
+      '<div style="font-size:11.5px;color:#cbd5e1;margin-bottom:8px;">Original reel link ya reaction script ke saath split preview:</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;height:140px;margin-bottom:8px;">' +
+        '<div style="border-radius:10px;background:#1e293b;display:flex;align-items:center;justify-content:center;font-size:11px;color:#94a3b8;">Original Reel</div>' +
+        '<div style="border-radius:10px;background:#3b0764;display:flex;align-items:center;justify-content:center;font-size:11px;color:#f5d0fe;">Your Camera</div>' +
+      '</div>' +
+      '<button type="button" class="vb-v16-btn" style="width:100%;padding:9px;" onclick="document.getElementById(\'vbv34Modal\').classList.remove(\'is-open\');if(typeof vbOpenCreatorStudio===\'function\')vbOpenCreatorStudio();">Open Camera Studio</button>';
+    openSheet('vbv34Modal', 'Duet Split Preview (v34)', body);
+  };
+
+  // v35: Auto Caption Draft Tool
+  window.vbOpenCaptionToolV35 = function() {
+    var body =
+      '<textarea id="vbv35Txt" class="vb-v40-inp" style="min-height:80px;" placeholder="Apni video ki script ya subtitle likhein..."></textarea>' +
+      '<button type="button" id="vbv35Use" class="vb-v16-btn" style="width:100%;padding:9px;">Add to Upload Details</button>';
+    var m = openSheet('vbv35Modal', 'Caption Draft Tool (v35)', body);
+    m.querySelector('#vbv35Use').onclick = function() {
+      var t = (m.querySelector('#vbv35Txt').value || '').trim();
+      if (!t) return;
+      var desc = document.getElementById('vbv11Description');
+      if (desc) desc.value = t;
+      var cap = document.getElementById('vbStudioCaptionInput');
+      if (cap && !cap.value.trim()) cap.value = t.slice(0, 90);
+      m.classList.remove('is-open');
+      toast('Caption draft attach ho gaya!');
+    };
+  };
+
+  // v36: Community Groups / Clubs
+  window.vbOpenGroupsV36 = function() {
+    var joined = load(K.groups, ['Tech']);
+    var clubs = ['Gaming', 'Comedy', 'Tech', 'Education', 'Music', 'Vlogs'];
+    var body = '<div class="vb-v40-grid">' + clubs.map(function(c) {
+      var on = joined.indexOf(c) >= 0;
+      return '<button type="button" class="vb-v40-tile" data-club="' + esc(c) + '"><b>' + esc(c) + '</b><span>' + (on ? 'Joined ✓' : 'Tap to Join') + '</span></button>';
+    }).join('') + '</div>';
+    var m = openSheet('vbv36Modal', 'Community Clubs (v36)', body);
+    m.querySelectorAll('[data-club]').forEach(function(btn) {
+      btn.onclick = function() {
+        var c = btn.getAttribute('data-club');
+        var cur = load(K.groups, []);
+        var idx = cur.indexOf(c);
+        if (idx >= 0) cur.splice(idx, 1); else cur.push(c);
+        save(K.groups, cur);
+        toast(idx >= 0 ? ('Left ' + c) : ('Joined ' + c + '!'));
+        window.vbOpenGroupsV36();
+      };
+    });
+  };
+
+  // v37: Verified Badge Request Flow
+  window.vbRequestVerifyV37 = function() {
+    var body =
+      '<input id="vbv37Name" class="vb-v40-inp" placeholder="Your Creator Name">' +
+      '<input id="vbv37Reason" class="vb-v40-inp" placeholder="Why verify? (Original content link...)">' +
+      '<button type="button" id="vbv37Send" class="vb-v16-btn" style="width:100%;padding:9px;">Submit Verification Request</button>';
+    var m = openSheet('vbv37Modal', 'Verified Badge Request (v37)', body);
+    m.querySelector('#vbv37Send').onclick = function() {
+      var n = (m.querySelector('#vbv37Name').value || '').trim();
+      var r = (m.querySelector('#vbv37Reason').value || '').trim();
+      if (!n) { toast('Naam likhna zaroori hai'); return; }
+      var list = load(K.verify, []);
+      list.unshift({ name: n, reason: r, status: 'pending', at: new Date().toLocaleDateString() });
+      save(K.verify, list.slice(0, 30));
+      m.classList.remove('is-open');
+      toast('Request bhej di gayi (Owner review ke liye)!');
+    };
+  };
+
+  // v38: Smart Spam & Bad-Word Filter
+  window.vbCheckSpamV38 = function(text) {
+    var s = String(text || '').toLowerCase();
+    var bad = ['free money click', 'bit.ly/scam', 'crypto giveaway', 'send otp', 'lottery winner'];
+    return bad.some(function(w) { return s.indexOf(w) >= 0; });
+  };
+
+  // v39: Offline Status Notice
+  window.addEventListener('offline', function() { toast('Internet band hai — Offline shell active.'); });
+  window.addEventListener('online', function() { toast('Internet wapas aa gaya!'); });
+
+  // v40: Backup / Export My Data (JSON)
+  window.vbExportBackupV40 = function() {
+    try {
+      var dump = {
+        exportedAt: new Date().toISOString(),
+        app: 'VIRAL BOOK v40',
+        saved: load(K.saved, []),
+        history: load(K.history, []),
+        pins: load(K.pins, []),
+        scheduled: load(K.sched, []),
+        bioLinks: load(K.links, {}),
+        playlists: load(K.playlists, []),
+        clubs: load(K.groups, []),
+        drafts: load('viralbook_drafts_v20', [])
+      };
+      var blob = new Blob([JSON.stringify(dump, null, 2)], { type: 'application/json' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'viralbook_backup_v40.json';
+      a.click();
+      toast('Backup JSON download ho gaya!');
+    } catch (_) {
+      toast('Backup export fail hua.');
+    }
+  };
+
+  // Hub modal exposing all v26-v40 tools cleanly without cluttering main UI
+  window.vbOpenHubV40 = function() {
+    var items = [
+      ['Saved (v26)', 'Bookmarked posts', 'vbOpenSavedV26()'],
+      ['History (v27)', 'Watched Reels', 'vbOpenHistoryV27()'],
+      ['Carousel (v28)', '2–5 photo post', 'vbOpenCarouselComposerV28()'],
+      ['Polls (v29)', 'Vote & Q&A', 'vbOpenPollCreatorV29()'],
+      ['Schedule (v31)', 'Planned posts', 'vbOpenScheduleV31()'],
+      ['Bio Links (v32)', 'YT / IG / Shop', 'vbOpenBioLinksV32()'],
+      ['Playlists (v33)', 'Reel series', 'vbOpenPlaylistsV33()'],
+      ['Duet (v34)', 'Split preview', 'vbOpenDuetV34()'],
+      ['Captions (v35)', 'Script draft', 'vbOpenCaptionToolV35()'],
+      ['Clubs (v36)', 'Topic groups', 'vbOpenGroupsV36()'],
+      ['Verify (v37)', 'Badge request', 'vbRequestVerifyV37()'],
+      ['Backup (v40)', 'Export JSON', 'vbExportBackupV40()']
+    ];
+    var body = '<div class="vb-v40-grid">' + items.map(function(x) {
+      return '<button type="button" class="vb-v40-tile" onclick="' + x[2] + '"><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></button>';
+    }).join('') + '</div>';
+    openSheet('vbv40HubModal', 'VIRAL BOOK Tools (v26–v40)', body);
+  };
+
+  function mountV40Button() {
+    var bar = document.getElementById('vbv16FeedToolbar');
+    if (!bar || document.getElementById('vbv40MoreBtn')) return;
+    var wrap = bar.querySelector('div');
+    if (!wrap) return;
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.id = 'vbv40MoreBtn';
+    b.className = 'vb-v16-btn';
+    b.style.background = 'linear-gradient(135deg,#ec4899,#f59e0b)';
+    b.textContent = '✨ Tools';
+    b.onclick = window.vbOpenHubV40;
+    wrap.appendChild(b);
+  }
+
+  function initV40() {
+    mountV40Button();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initV40);
+  else initV40();
+  setTimeout(initV40, 1400);
+})();
+</script>
+
+
+<style id="vbHeaderStripV41Styles">
+  /* 1. Completely remove bulky 2-row toolbar above the hero banner */
+  #vbv16FeedToolbar {
+    display: none !important;
+  }
+
+  /* 2. Flat, hairline-separated single-line items inside the top header strip */
+  .vb-v41-hdr-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    height: 30px !important;
+    padding: 0 11px !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-right: 1px solid rgba(255,255,255,0.14) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    color: #e2e8f0 !important;
+    font-size: 11.5px !important;
+    font-weight: 700 !important;
+    white-space: nowrap !important;
+    flex: 0 0 auto !important;
+    cursor: pointer !important;
+  }
+  .vb-v41-hdr-btn:active {
+    opacity: 0.7;
+  }
+  html[data-vb-theme="light"] .vb-v41-hdr-btn {
+    color: #18181b !important;
+    border-right: 1px solid #d4d4d8 !important;
+  }
+  .vb-v41-hdr-wrap {
+    display: inline-flex !important;
+    align-items: center !important;
+    flex: 0 0 auto !important;
+    flex-wrap: nowrap !important;
+  }
+</style>
+
+<script id="vbHeaderStripV41Script">
+(function() {
+  if (window.__vbHeaderStripV41Loaded) return;
+  window.__vbHeaderStripV41Loaded = true;
+
+  function mountHeaderStripV41() {
+    var oldBar = document.getElementById('vbv16FeedToolbar');
+    if (oldBar) oldBar.style.display = 'none';
+
+    if (document.getElementById('vbv41HeaderToolsWrap')) return;
+
+    var anchor = document.getElementById('vbLangPillWrap') || document.getElementById('lockStatusBtn');
+    var targetRow = null;
+    if (anchor && anchor.parentElement) {
+      // Walk up to the horizontal scrollable strip row inside header if present
+      var p = anchor.parentElement;
+      if (p && p.parentElement && p.parentElement.tagName !== 'HEADER' && p.parentElement.querySelectorAll('button').length >= 3) {
+        targetRow = p.parentElement;
+      } else {
+        targetRow = p;
+      }
+    }
+    if (!targetRow) return;
+
+    // Ensure row stays single-line scrollable on narrow phones
+    targetRow.style.flexWrap = 'nowrap';
+    targetRow.style.overflowX = 'auto';
+
+    var wrap = document.createElement('span');
+    wrap.id = 'vbv41HeaderToolsWrap';
+    wrap.className = 'vb-v41-hdr-wrap';
+    wrap.innerHTML =
+      '<button type="button" class="vb-v41-hdr-btn" id="vbv41Refresh">Refresh</button>' +
+      '<button type="button" class="vb-v41-hdr-btn" id="vbv41Reels">Reels</button>' +
+      '<button type="button" class="vb-v41-hdr-btn" id="vbv41Stats">Stats</button>' +
+      '<button type="button" class="vb-v41-hdr-btn" id="vbv41Drafts">Drafts</button>' +
+      '<button type="button" class="vb-v41-hdr-btn" id="vbv41Tools">Tools</button>';
+
+    targetRow.appendChild(wrap);
+
+    wrap.querySelector('#vbv41Refresh').onclick = function() {
+      if (window.vbLiveBridge && typeof window.vbLiveBridge.refreshFeed === 'function') {
+        window.vbLiveBridge.refreshFeed().then(function() {
+          if (typeof showAppToast === 'function') showAppToast('Feed refresh ho gaya!');
+        });
+      } else {
+        if (typeof renderFeed === 'function') renderFeed();
+        if (typeof renderReelsFeed === 'function') renderReelsFeed();
+        if (typeof showAppToast === 'function') showAppToast('Feed refresh ho gaya!');
+      }
+    };
+    wrap.querySelector('#vbv41Reels').onclick = function() {
+      if (typeof vbOpenReelsFilterV17 === 'function') vbOpenReelsFilterV17();
+      else if (typeof navigateTo === 'function') navigateTo('reels');
+    };
+    wrap.querySelector('#vbv41Stats').onclick = function() {
+      if (typeof vbOpenAnalyticsV21 === 'function') vbOpenAnalyticsV21();
+    };
+    wrap.querySelector('#vbv41Drafts').onclick = function() {
+      if (typeof vbOpenDraftsV20 === 'function') vbOpenDraftsV20();
+    };
+    wrap.querySelector('#vbv41Tools').onclick = function() {
+      if (typeof vbOpenHubV40 === 'function') vbOpenHubV40();
+    };
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountHeaderStripV41);
+  else mountHeaderStripV41();
+  setTimeout(mountHeaderStripV41, 1500);
+})();
+</script>
+
+
+<style id="vbDarkModalContrastV42Styles">
+  /* Force crisp, high-contrast white/slate text inside ALL dark floating modals & sheets,
+     even when Light Mode is active (prevents global body color:inherit black-on-dark bug). */
+  html[data-vb-theme="light"] .vb-v15-modal,
+  html[data-vb-theme="light"] .vb-v15-card,
+  html[data-vb-theme="light"] #vbv11UploadSheet,
+  html[data-vb-theme="light"] #vbv9ToolsSheet,
+  .vb-v15-card,
+  #vbv11UploadSheet,
+  #vbv9ToolsSheet {
+    color: #f8fafc !important;
+  }
+  html[data-vb-theme="light"] .vb-v15-card b,
+  html[data-vb-theme="light"] .vb-v15-card h1,
+  html[data-vb-theme="light"] .vb-v15-card h2,
+  html[data-vb-theme="light"] .vb-v15-card h3,
+  html[data-vb-theme="light"] .vb-v15-card h4,
+  html[data-vb-theme="light"] .vb-v15-card button,
+  html[data-vb-theme="light"] .vb-v15-card label,
+  html[data-vb-theme="light"] .vb-v15-card p,
+  html[data-vb-theme="light"] #vbv11UploadSheet label,
+  html[data-vb-theme="light"] #vbv11UploadSheet span,
+  html[data-vb-theme="light"] #vbv11UploadSheet button,
+  html[data-vb-theme="light"] #vbv9ToolsSheet span,
+  html[data-vb-theme="light"] #vbv9ToolsSheet button {
+    color: #f8fafc !important;
+  }
+  html[data-vb-theme="light"] .vb-v15-card .vb-v40-tile span,
+  html[data-vb-theme="light"] .vb-v15-card .vb-v21-lbl {
+    color: #cbd5e1 !important;
+  }
+  html[data-vb-theme="light"] .vb-v15-card .vb-v21-num {
+    color: #38bdf8 !important;
+  }
+  html[data-vb-theme="light"] .vb-v15-card .vb-v17-chip {
+    background: rgba(255,255,255,0.12) !important;
+    border-color: rgba(255,255,255,0.22) !important;
+    color: #f1f5f9 !important;
+  }
+  html[data-vb-theme="light"] .vb-v15-card .vb-v17-chip.active {
+    background: #ec4899 !important;
+    border-color: #f472b6 !important;
+    color: #ffffff !important;
+  }
+  html[data-vb-theme="light"] .vb-v15-card input,
+  html[data-vb-theme="light"] .vb-v15-card textarea,
+  html[data-vb-theme="light"] .vb-v15-card select,
+  html[data-vb-theme="light"] #vbv11UploadSheet input,
+  html[data-vb-theme="light"] #vbv11UploadSheet textarea,
+  html[data-vb-theme="light"] #vbv11UploadSheet select {
+    background: #192030 !important;
+    color: #ffffff !important;
+    border-color: rgba(255,255,255,0.22) !important;
+  }
+  html[data-vb-theme="light"] .vb-v15-card input::placeholder,
+  html[data-vb-theme="light"] .vb-v15-card textarea::placeholder,
+  html[data-vb-theme="light"] #vbv11UploadSheet input::placeholder,
+  html[data-vb-theme="light"] #vbv11UploadSheet textarea::placeholder {
+    color: #94a3b8 !important;
+  }
+  html[data-vb-theme="light"] .vb-v15-card .vb-v40-tile,
+  html[data-vb-theme="light"] .vb-v15-card .vb-v21-stat,
+  html[data-vb-theme="light"] .vb-v15-card .vb-v40-item {
+    background: rgba(255,255,255,0.08) !important;
+    border-color: rgba(255,255,255,0.18) !important;
+    color: #f8fafc !important;
+  }
+</style>
 
 </body></html>
