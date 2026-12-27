@@ -639,7 +639,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   html.light-theme .bg-dark-surface-container, html.light-theme .bg-dark-surface-container-high { background-color: #F3F4F6 !important; color: #111827 !important; border-color: #D1D5DB !important; }
   html.light-theme .text-dark-on-surface { color: #111827 !important; }
   html.light-theme .text-dark-on-surface-variant { color: #4B5563 !important; }
-  html, body { max-width: 100%; overflow-x: hidden; }
+  html { max-width: 100%; } body { max-width: 100%; overflow-x: clip; }
   html.night-theme body { background-color: #050508 !important; filter: sepia(14%) brightness(0.92); }
 
   /* --- MATTE 3D PRO THEME (CRIMSON & CYAN LOGO HARMONY) --- */
@@ -1272,7 +1272,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
             <span id="vbNotifBadge" class="hidden absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-rose-500 text-white text-[9.5px] font-bold flex items-center justify-center leading-none">0</span>
           </button>
-          <button type="button" id="nav-settings" onclick="navigateTo(&#39;settings&#39;)" title="Settings &amp; Privacy" aria-label="Settings" class="inline-flex items-center justify-center w-[38px] h-[38px] bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface rounded-full hover:bg-dark-surface-container shadow-sm">
+          <button type="button" id="nav-settings" onclick="vbToggleSettingsView()" title="Settings &amp; Privacy" aria-label="Settings" class="inline-flex items-center justify-center w-[38px] h-[38px] bg-dark-surface-container-low border border-dark-outline-variant text-dark-on-surface rounded-full hover:bg-dark-surface-container shadow-sm">
             <span class="material-symbols-outlined text-[20px]" aria-hidden="true">settings</span>
           </button>
         </div>
@@ -3853,7 +3853,7 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
     }
 
     function openPostDetail(id) {
-      const p = posts.find((x) => x.id === id) || posts[0];
+      const p = posts.find((x) => String(x.id) === String(id)) || posts[0];
       activeDetailPostId = p.id;
       document.getElementById('detailAvatar').src = p.avatar;
       document.getElementById('detailAuthor').innerText = p.user;
@@ -3875,7 +3875,7 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
     }
 
     function boostDetailPost() {
-      const p = posts.find((x) => x.id === activeDetailPostId);
+      const p = posts.find((x) => String(x.id) === String(activeDetailPostId));
       if (p) {
         p.promoted = true;
         platformRevenue += 10;
@@ -3886,7 +3886,7 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
     }
 
     function tipDetailCreator() {
-      const p = posts.find((x) => x.id === activeDetailPostId);
+      const p = posts.find((x) => String(x.id) === String(activeDetailPostId));
       if (p) {
         p.earned += 5;
         balance += 5;
@@ -4575,7 +4575,7 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
     }
 
     function votePoll(postId, side) {
-      const p = posts.find((x) => x.id === postId);
+      const p = posts.find((x) => String(x.id) === String(postId));
       if (p && p.poll) {
         if (side === 'a') p.poll.votesA++;
         else p.poll.votesB++;
@@ -4585,7 +4585,7 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
     }
 
     function likePost(id, forceLikeOnly = false) {
-      const p = posts.find((x) => x.id === id);
+      const p = posts.find((x) => String(x.id) === String(id));
       if (!p) return;
       const likedSet = (typeof vbGetLikedPostIds === 'function') ? vbGetLikedPostIds() : new Set();
       const currentlyLiked = !!p.likedByMe || likedSet.has(p.id);
@@ -4622,7 +4622,7 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
     }
 
     function boostPost(id) {
-      const p = posts.find((x) => x.id === id);
+      const p = posts.find((x) => String(x.id) === String(id));
       if (p) {
         const bp = Number.isFinite(parseFloat(adminSettings.boostPrice)) ? Math.max(0, parseFloat(adminSettings.boostPrice)) : 10;
         p.promoted = true;
@@ -4691,15 +4691,15 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
             </div>
             <div class="flex items-center gap-1.5">
               ${p.promoted ? '<span data-design-text-token="label-sm" class="font-label text-label-sm bg-dark-surface-container-high border border-gold text-gold px-gutter-sm py-gutter-xs rounded-sm">Sponsored</span>' : ''}
-              <button type="button" onclick="vbToggleSavePost(${p.id})" title="${(typeof vbIsPostSaved === 'function' && vbIsPostSaved(p.id)) ? 'Remove Bookmark' : 'Save Post'}" class="px-2 py-1 rounded-sm border text-[11px] font-label inline-flex items-center gap-0.5 ${(typeof vbIsPostSaved === 'function' && vbIsPostSaved(p.id)) ? 'bg-amber-500/20 border-amber-400/60 text-amber-200 font-bold' : 'bg-dark-surface-container border-dark-outline-variant text-dark-on-surface-variant hover:text-amber-200'}"><span class="material-symbols-outlined text-[13px]" style="font-variation-settings: 'FILL' ${(typeof vbIsPostSaved === 'function' && vbIsPostSaved(p.id)) ? '1' : '0'};" aria-hidden="true">bookmark</span><span>${(typeof vbIsPostSaved === 'function' && vbIsPostSaved(p.id)) ? 'Saved' : 'Save'}</span></button>
-              <button type="button" onclick="vbOwnerDeletePost(${p.id})" title="Owner Only: Delete Video / Post" aria-label="Delete Video" class="vb-owner-only-del px-2 py-1 rounded-sm bg-rose-600/90 border border-rose-300/60 text-white text-[11px] font-label font-bold items-center gap-0.5"><span class="material-symbols-outlined text-[13px]" aria-hidden="true">delete</span><span>Delete</span></button>
-              <button type="button" onclick="vbOpenSafetyModal(${p.id})" title="Report / Block" aria-label="Report or Block" class="px-2 py-1 rounded-sm bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface-variant hover:text-rose-300 hover:border-rose-500/50 text-[11px] font-label inline-flex items-center gap-0.5"><span class="material-symbols-outlined text-[13px]" aria-hidden="true">flag</span><span>Report</span></button>
-              ${isOwnerUnlocked ? `<button type="button" onclick="adminDeletePost(${p.id})" title="Remove Post (Owner Control)" class="px-2 py-1 rounded-sm bg-rose-950/60 border border-rose-500/50 text-rose-300 text-[11px] font-label hover:bg-rose-900/70">Remove</button>` : ''}
+              <button type="button" onclick="vbToggleSavePost('${p.id}')" title="${(typeof vbIsPostSaved === 'function' && vbIsPostSaved(p.id)) ? 'Remove Bookmark' : 'Save Post'}" class="px-2 py-1 rounded-sm border text-[11px] font-label inline-flex items-center gap-0.5 ${(typeof vbIsPostSaved === 'function' && vbIsPostSaved(p.id)) ? 'bg-amber-500/20 border-amber-400/60 text-amber-200 font-bold' : 'bg-dark-surface-container border-dark-outline-variant text-dark-on-surface-variant hover:text-amber-200'}"><span class="material-symbols-outlined text-[13px]" style="font-variation-settings: 'FILL' ${(typeof vbIsPostSaved === 'function' && vbIsPostSaved(p.id)) ? '1' : '0'};" aria-hidden="true">bookmark</span><span>${(typeof vbIsPostSaved === 'function' && vbIsPostSaved(p.id)) ? 'Saved' : 'Save'}</span></button>
+              <button type="button" onclick="vbOwnerDeletePost('${p.id}')" title="Owner Only: Delete Video / Post" aria-label="Delete Video" class="vb-owner-only-del px-2 py-1 rounded-sm bg-rose-600/90 border border-rose-300/60 text-white text-[11px] font-label font-bold items-center gap-0.5"><span class="material-symbols-outlined text-[13px]" aria-hidden="true">delete</span><span>Delete</span></button>
+              <button type="button" onclick="vbOpenSafetyModal('${p.id}')" title="Report / Block" aria-label="Report or Block" class="px-2 py-1 rounded-sm bg-dark-surface-container border border-dark-outline-variant text-dark-on-surface-variant hover:text-rose-300 hover:border-rose-500/50 text-[11px] font-label inline-flex items-center gap-0.5"><span class="material-symbols-outlined text-[13px]" aria-hidden="true">flag</span><span>Report</span></button>
+              ${isOwnerUnlocked ? `<button type="button" onclick="adminDeletePost('${p.id}')" title="Remove Post (Owner Control)" class="px-2 py-1 rounded-sm bg-rose-950/60 border border-rose-500/50 text-rose-300 text-[11px] font-label hover:bg-rose-900/70">Remove</button>` : ''}
             </div>
           </div>
-          <button type="button" onclick="openPostDetail(${p.id})" class="text-left flex flex-col gap-gutter-md">
+          <button type="button" onclick="openPostDetail('${p.id}')" class="text-left flex flex-col gap-gutter-md">
             ${p.text ? `<p data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface text-pretty">${p.text}</p>` : ''}
-            ${p.img ? `<div class="relative" style="position:relative;overflow:hidden;border-radius:0.5rem;"><img src="${p.img}" alt="Post media" loading="lazy" decoding="async" class="w-full max-h-[420px] object-cover rounded-lg border border-dark-outline-variant" /><button type="button" onclick="event.stopPropagation();openMediaZoom('image', ${p.id})" style="position:absolute !important;top:8px !important;right:8px !important;bottom:auto !important;left:auto !important;width:auto !important;min-height:24px !important;padding:3px 9px !important;z-index:5 !important;background:rgba(0,0,0,0.72) !important;color:#fff !important;border:1px solid rgba(255,255,255,0.35) !important;border-radius:999px !important;font-size:10.5px !important;line-height:1.1 !important;">Zoom</button></div>` : ''}
+            ${p.img ? `<div class="relative" style="position:relative;overflow:hidden;border-radius:0.5rem;"><img src="${p.img}" alt="Post media" loading="lazy" decoding="async" class="w-full max-h-[420px] object-cover rounded-lg border border-dark-outline-variant" /><button type="button" onclick="event.stopPropagation();openMediaZoom('image', '${p.id}')" style="position:absolute !important;top:8px !important;right:8px !important;bottom:auto !important;left:auto !important;width:auto !important;min-height:24px !important;padding:3px 9px !important;z-index:5 !important;background:rgba(0,0,0,0.72) !important;color:#fff !important;border:1px solid rgba(255,255,255,0.35) !important;border-radius:999px !important;font-size:10.5px !important;line-height:1.1 !important;">Zoom</button></div>` : ''}
           </button>
           ${p.video ? (getYoutubeEmbedUrl(p.video)
             ? `<iframe src="${getYoutubeEmbedUrl(p.video)}" class="w-full h-64 rounded-lg border border-dark-outline-variant" allowfullscreen></iframe>`
@@ -4716,16 +4716,16 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
                     ${p.videoVoiceover ? `<button type="button" onclick="speakCustomText(${JSON.stringify(p.videoVoiceover).replace(/"/g, '&quot;')})" class="px-2 py-0.5 rounded bg-success text-on-success text-[11px] font-label font-bold">AI Voice</button>` : ''}
                   </div>
                   <div class="flex items-center gap-1">
-                    <button type="button" onclick="openMediaZoom('video', ${p.id})" class="px-2 py-0.5 rounded bg-brand-blue text-white text-[11px] font-label">Zoom</button>
-                    <button type="button" onclick="adminDeletePost(${p.id})" class="px-2 py-0.5 rounded bg-rose-950/70 border border-rose-500/50 text-rose-300 text-[11px] font-label">Delete Video</button>
+                    <button type="button" onclick="openMediaZoom('video', '${p.id}')" class="px-2 py-0.5 rounded bg-brand-blue text-white text-[11px] font-label">Zoom</button>
+                    <button type="button" onclick="adminDeletePost('${p.id}')" class="px-2 py-0.5 rounded bg-rose-950/70 border border-rose-500/50 text-rose-300 text-[11px] font-label">Delete Video</button>
                   </div>
                 </div>
               </div>`
           ) : ''}
           ${p.poll ? `
             <div class="grid grid-cols-2 gap-gutter-sm">
-              <button type="button" onclick="votePoll(${p.id}, 'a')" class="px-gutter-sm py-gutter-xs rounded-md bg-dark-surface-container border border-brand-blue/50 text-body-sm text-dark-on-surface hover:bg-dark-surface-container-high">${p.poll.a} (${p.poll.votesA})</button>
-              <button type="button" onclick="votePoll(${p.id}, 'b')" class="px-gutter-sm py-gutter-xs rounded-md bg-dark-surface-container border border-brand-pink/50 text-body-sm text-dark-on-surface hover:bg-dark-surface-container-high">${p.poll.b} (${p.poll.votesB})</button>
+              <button type="button" onclick="votePoll('${p.id}', 'a')" class="px-gutter-sm py-gutter-xs rounded-md bg-dark-surface-container border border-brand-blue/50 text-body-sm text-dark-on-surface hover:bg-dark-surface-container-high">${p.poll.a} (${p.poll.votesA})</button>
+              <button type="button" onclick="votePoll('${p.id}', 'b')" class="px-gutter-sm py-gutter-xs rounded-md bg-dark-surface-container border border-brand-pink/50 text-body-sm text-dark-on-surface hover:bg-dark-surface-container-high">${p.poll.b} (${p.poll.votesB})</button>
             </div>
           ` : ''}
           ${p.product ? `
@@ -4740,32 +4740,32 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
           ${(p.tags && p.tags.length) ? `<div class="flex items-center gap-1.5 flex-wrap">${p.tags.map((t) => `<button type="button" onclick="filterFeedByTag('${t.replace(/'/g, '')}')" class="px-2 py-0.5 rounded bg-brand-blue/15 text-brand-blue text-[11px] font-label">${t}</button>`).join('')}</div>` : ''}
           <div class="vb-post-foot flex flex-col gap-1.5 pt-2 border-t border-dark-outline-variant">
             <div class="vb-flat-row-5">
-              <button type="button" onclick="vbToggleLikeAndFollow(${p.id})" title="Like & Follow" class="vb-flat-cell ${((p.likedByMe || (typeof vbIsPostLiked === 'function' && vbIsPostLiked(p.id))) && (typeof vbIsUserFollowed === 'function' && vbIsUserFollowed(p.user))) ? 'vb-post-liked' : ''}">
+              <button type="button" onclick="vbToggleLikeAndFollow('${p.id}')" title="Like & Follow" class="vb-flat-cell ${((p.likedByMe || (typeof vbIsPostLiked === 'function' && vbIsPostLiked(p.id))) && (typeof vbIsUserFollowed === 'function' && vbIsUserFollowed(p.user))) ? 'vb-post-liked' : ''}">
                 <span class="material-symbols-outlined vb-flat-ico" aria-hidden="true">favorite</span>
                 <span>Like ${p.likes || 0}</span>
               </button>
-              <button type="button" onclick="togglePostComments(${p.id})" title="Comments" class="vb-flat-cell">
+              <button type="button" onclick="togglePostComments('${p.id}')" title="Comments" class="vb-flat-cell">
                 <span class="material-symbols-outlined vb-flat-ico" aria-hidden="true">chat_bubble</span>
                 <span>Comment ${(p.comments || []).length}</span>
               </button>
-              <button type="button" onclick="vbTogglePostShareRow(${p.id})" title="Share Options" class="vb-flat-cell">
+              <button type="button" onclick="vbTogglePostShareRow('${p.id}')" title="Share Options" class="vb-flat-cell">
                 <span class="material-symbols-outlined vb-flat-ico" aria-hidden="true">share</span>
                 <span>Share</span>
               </button>
-              <button type="button" onclick="shareSocialTarget('copy', ${p.id})" title="Copy Link" class="vb-flat-cell">
+              <button type="button" onclick="shareSocialTarget('copy', '${p.id}')" title="Copy Link" class="vb-flat-cell">
                 <span class="material-symbols-outlined vb-flat-ico" aria-hidden="true">link</span>
                 <span>Link</span>
               </button>
-              <button type="button" onclick="boostPost(${p.id})" title="Boost Post" class="vb-flat-cell">
+              <button type="button" onclick="boostPost('${p.id}')" title="Boost Post" class="vb-flat-cell">
                 <span class="material-symbols-outlined vb-flat-ico" aria-hidden="true">bolt</span>
                 <span>Boost</span>
               </button>
             </div>
             <div id="vbPostShareRow-${p.id}" class="hidden vb-flat-row-4">
-              <button type="button" onclick="shareSocialTarget('whatsapp', ${p.id})" class="vb-flat-cell">WA</button>
-              <button type="button" onclick="shareSocialTarget('facebook', ${p.id})" class="vb-flat-cell">FB</button>
-              <button type="button" onclick="shareSocialTarget('instagram', ${p.id})" class="vb-flat-cell">IG</button>
-              <button type="button" onclick="shareSocialTarget('youtube', ${p.id})" class="vb-flat-cell">YT</button>
+              <button type="button" onclick="shareSocialTarget('whatsapp', '${p.id}')" class="vb-flat-cell">WA</button>
+              <button type="button" onclick="shareSocialTarget('facebook', '${p.id}')" class="vb-flat-cell">FB</button>
+              <button type="button" onclick="shareSocialTarget('instagram', '${p.id}')" class="vb-flat-cell">IG</button>
+              <button type="button" onclick="shareSocialTarget('youtube', '${p.id}')" class="vb-flat-cell">YT</button>
             </div>
           </div>
           <div id="commentsBox-${p.id}" class="hidden flex-col gap-2 pt-2 border-t border-dark-outline-variant/60">
@@ -4774,7 +4774,7 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
             </div>
             <div class="flex items-center gap-1.5">
               <input type="text" id="commentInput-${p.id}" placeholder="कमेंट लिखें..." class="flex-1 bg-dark-surface-container border border-dark-outline-variant rounded px-2.5 py-1 text-[12px] text-dark-on-surface">
-              <button type="button" onclick="addPostComment(${p.id})" class="px-2.5 py-1 rounded bg-brand-blue text-white text-[11px] font-label font-bold">Send</button>
+              <button type="button" onclick="addPostComment('${p.id}')" class="px-2.5 py-1 rounded bg-brand-blue text-white text-[11px] font-label font-bold">Send</button>
             </div>
           </div>
         </article>`;
@@ -4841,7 +4841,7 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
             <span data-design-text-token="label-sm" class="font-label text-label-sm text-gold">${p.audience} • $${p.spent.toFixed(2)}</span>
             <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">${p.title}</span>
           </div>
-          <div class="flex items-center gap-1.5"><button type="button" onclick="deletePromo(${p.id})" class="px-2 py-1 rounded-sm bg-rose-950/70 border border-rose-500/50 text-rose-300 text-[11px] font-label">Delete</button><button type="button" onclick="togglePromo(${p.id})" class="px-gutter-md py-gutter-xs rounded-sm bg-dark-surface-container-high border border-dark-outline-variant text-dark-on-surface font-label">
+          <div class="flex items-center gap-1.5"><button type="button" onclick="deletePromo('${p.id}')" class="px-2 py-1 rounded-sm bg-rose-950/70 border border-rose-500/50 text-rose-300 text-[11px] font-label">Delete</button><button type="button" onclick="togglePromo('${p.id}')" class="px-gutter-md py-gutter-xs rounded-sm bg-dark-surface-container-high border border-dark-outline-variant text-dark-on-surface font-label">
             <span data-design-text-token="label-sm" class="font-label text-label-sm">${p.active ? 'Pause' : 'Resume'}</span>
           </button></div>
         </article>
@@ -5938,7 +5938,7 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
     }
 
     function adminApprovePost(id) {
-      const p = posts.find((x) => x.id === id);
+      const p = posts.find((x) => String(x.id) === String(id));
       if (p) {
         p.status = 'verified';
         p.aiRisk = Math.min(p.aiRisk || 10, 15);
@@ -5950,7 +5950,7 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
     }
 
     function adminDeletePost(id) {
-      const idx = posts.findIndex((x) => x.id === id);
+      const idx = posts.findIndex((x) => String(x.id) === String(id));
       if (idx >= 0) {
         posts.splice(idx, 1);
         saveAppState();
@@ -5980,8 +5980,8 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
               <span class="text-body-sm text-dark-on-surface-variant truncate">${p.text || '[Media Post]'}</span>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" onclick="adminApprovePost(${p.id})" class="px-2.5 py-1 rounded-sm bg-success text-on-success text-[11px] font-label font-bold">Keep</button>
-              <button type="button" onclick="adminDeletePost(${p.id})" class="px-2.5 py-1 rounded-sm bg-rose-600 text-white text-[11px] font-label font-bold">Remove</button>
+              <button type="button" onclick="adminApprovePost('${p.id}')" class="px-2.5 py-1 rounded-sm bg-success text-on-success text-[11px] font-label font-bold">Keep</button>
+              <button type="button" onclick="adminDeletePost('${p.id}')" class="px-2.5 py-1 rounded-sm bg-rose-600 text-white text-[11px] font-label font-bold">Remove</button>
             </div>
           </div>
         `;
@@ -6968,7 +6968,7 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
     }
 
     function openMediaZoom(type, postId) {
-      const p = posts.find((x) => x.id === postId);
+      const p = posts.find((x) => String(x.id) === String(postId));
       if (!p) return;
       const c = document.getElementById('mediaZoomContainer');
       if (type === 'video' && p.video) {
@@ -7356,7 +7356,7 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
       const appUrl = window.location.href;
       let text = 'VIRAL BOOK — Creator Social, Reels & Earning App';
       if (postId) {
-        const p = posts.find((x) => x.id === postId);
+        const p = posts.find((x) => String(x.id) === String(postId));
         if (p && p.text) text = `${p.user} on VIRAL BOOK: ${p.text.slice(0, 140)}`;
       }
       const fullMsg = `${text}\n${appUrl}`;
@@ -7403,7 +7403,7 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
       const txt = inp.value.trim();
       if (!txt) return showAppToast('कृपया कमेंट लिखें!');
       if (!inspectPayloadWithFirewall(txt, 'Post Comment')) return;
-      const p = posts.find((x) => x.id === postId);
+      const p = posts.find((x) => String(x.id) === String(postId));
       if (p) {
         if (!Array.isArray(p.comments)) p.comments = [];
         const who = document.getElementById('profileDisplayName').innerText.trim() || 'User';
@@ -7773,7 +7773,7 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
         const safeUser = String(p.user || 'Creator').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         const safeCaption = vbFormatReelCaption(p.text);
         return `
-        <div id="vbReelCard-${p.id}" ondblclick="vbTriggerReelHeart(${p.id}, this)" ontouchend="vbHandleReelTap(event, ${p.id}, this)" class="vb-reel-slide snap-start snap-always shrink-0 h-full w-full relative flex items-center justify-center bg-black overflow-hidden select-none">
+        <div id="vbReelCard-${p.id}" ondblclick="vbTriggerReelHeart('${p.id}', this)" ontouchend="vbHandleReelTap(event, '${p.id}', this)" class="vb-reel-slide snap-start snap-always shrink-0 h-full w-full relative flex items-center justify-center bg-black overflow-hidden select-none">
           ${p.video && getYoutubeEmbedUrl(p.video)
             ? `<iframe src="${getYoutubeEmbedUrl(p.video)}" title="Video Reel" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen class="w-full h-[65vh] max-h-full bg-black border-0 z-[2]"></iframe>`
             : (p.video
@@ -7785,7 +7785,7 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
                  </div>`
               : (p.img ? `<img src="${p.img}" alt="${safeUser}" loading="lazy" decoding="async" class="w-full h-full object-contain bg-black opacity-95 pointer-events-none" />` : `<div class="p-6 text-center text-white text-xl font-bold pointer-events-none">${safeCaption}</div>`))
           }
-          <button type="button" onclick="event.stopPropagation();vbOwnerDeletePost(${p.id})" title="Owner Only: Delete Short Video" aria-label="Delete Short Video" class="vb-owner-only-del absolute top-16 right-3 z-20 w-9 h-9 rounded-full bg-rose-600/95 border border-white/45 text-white items-center justify-center shadow-lg active:scale-95">
+          <button type="button" onclick="event.stopPropagation();vbOwnerDeletePost('${p.id}')" title="Owner Only: Delete Short Video" aria-label="Delete Short Video" class="vb-owner-only-del absolute top-16 right-3 z-20 w-9 h-9 rounded-full bg-rose-600/95 border border-white/45 text-white items-center justify-center shadow-lg active:scale-95">
             <span class="material-symbols-outlined text-[19px]" aria-hidden="true">delete</span>
           </button>
 
@@ -7831,27 +7831,27 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
 
           <!-- Lower-Right 3D Glass Floating Action Buttons (Right Thumb Friendly!) -->
           <div class="absolute right-3 bottom-4 z-10 flex flex-col items-center gap-3.5">
-            <button type="button" onclick="event.stopPropagation();vbToggleLikeAndFollow(${p.id}, document.getElementById('vbReelCard-${p.id}'))" title="${isActive ? 'Unlike & Unfollow' : 'Like & Follow'}" class="flex flex-col items-center gap-1 text-white">
+            <button type="button" onclick="event.stopPropagation();vbToggleLikeAndFollow('${p.id}', document.getElementById('vbReelCard-${p.id}'))" title="${isActive ? 'Unlike & Unfollow' : 'Like & Follow'}" class="flex flex-col items-center gap-1 text-white">
               <span id="vbReelHeartIcon-${p.id}" class="vb-reel-3d-btn vb-reel-3d-like ${isActive ? 'is-active' : ''} material-symbols-outlined text-[27px] text-white" style="font-variation-settings: 'FILL' 1;">favorite</span>
               <span id="vbReelLikeCount-${p.id}" class="text-[11px] font-extrabold drop-shadow tabular-nums">${p.likes || 0}</span>
               <span id="vbReelLikeLabel-${p.id}" class="sr-only">${isActive ? 'Following' : 'Follow'}</span>
             </button>
 
-            <button type="button" onclick="event.stopPropagation();vbOpenCommentDrawer(${p.id})" title="Comments" class="flex flex-col items-center gap-1 text-white">
+            <button type="button" onclick="event.stopPropagation();vbOpenCommentDrawer('${p.id}')" title="Comments" class="flex flex-col items-center gap-1 text-white">
               <span class="vb-reel-3d-btn vb-reel-3d-comment material-symbols-outlined text-[25px] text-white" style="font-variation-settings: 'FILL' 1;">chat_bubble</span>
               <span id="vbReelCmtCount-${p.id}" class="text-[11px] font-extrabold drop-shadow tabular-nums">${(p.comments || []).length}</span>
             </button>
 
-            <button type="button" onclick="event.stopPropagation();vbShareContent(${p.id})" title="Share Reel" aria-label="Share Reel" class="flex flex-col items-center text-white">
+            <button type="button" onclick="event.stopPropagation();vbShareContent('${p.id}')" title="Share Reel" aria-label="Share Reel" class="flex flex-col items-center text-white">
               <span class="vb-reel-3d-btn vb-reel-3d-share material-symbols-outlined text-[25px] text-white" style="font-variation-settings: 'FILL' 1;">share</span>
             </button>
 
-            <button type="button" onclick="event.stopPropagation();vbOpenReelProductDrawer(${p.id})" title="Product" aria-label="Product" class="flex flex-col items-center gap-1 text-white">
+            <button type="button" onclick="event.stopPropagation();vbOpenReelProductDrawer('${p.id}')" title="Product" aria-label="Product" class="flex flex-col items-center gap-1 text-white">
               <span class="vb-reel-3d-btn material-symbols-outlined text-[24px] text-amber-300" style="font-variation-settings: 'FILL' 1;">shopping_bag</span>
               <span class="text-[10px] font-bold drop-shadow">Product</span>
             </button>
 
-            <button type="button" onclick="event.stopPropagation();vbOpenReelMoreSheet(${p.id})" title="More Options" aria-label="More Options" class="w-9 h-9 rounded-full bg-black/65 border border-white/30 text-white flex items-center justify-center active:scale-95 shadow-md">
+            <button type="button" onclick="event.stopPropagation();vbOpenReelMoreSheet('${p.id}')" title="More Options" aria-label="More Options" class="w-9 h-9 rounded-full bg-black/65 border border-white/30 text-white flex items-center justify-center active:scale-95 shadow-md">
               <span class="material-symbols-outlined text-[19px]" aria-hidden="true">more_horiz</span>
             </button>
           </div>
@@ -9159,7 +9159,7 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
 
     // SINGLE COMBINED BUTTON: Like + Follow  <-->  Unlike + Unfollow
     function vbToggleLikeAndFollow(postId, cardEl, forceActiveOnly = false) {
-      const p = (typeof posts !== 'undefined') ? posts.find((x) => x.id === postId) : null;
+      const p = (typeof posts !== 'undefined') ? posts.find((x) => String(x.id) === String(postId)) : null;
       if (!p) return;
 
       const likedSet = vbGetLikedPostIds();
@@ -9237,7 +9237,7 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
 
     // Tap heart button on reel rail: toggles Like <-> Unlike
     function vbToggleReelLike(postId, cardEl) {
-      const p = (typeof posts !== 'undefined') ? posts.find((x) => x.id === postId) : null;
+      const p = (typeof posts !== 'undefined') ? posts.find((x) => String(x.id) === String(postId)) : null;
       const wasLiked = p && (!!p.likedByMe || vbIsPostLiked(postId));
       if (typeof likePost === 'function') likePost(postId, false);
       vbSyncReelLikeUI(p);
@@ -9271,7 +9271,7 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
 
     function vbOpenSafetyModal(postId) {
       vbSafetyTargetPostId = postId;
-      const p = (typeof posts !== 'undefined') ? posts.find((x) => x.id === postId) : null;
+      const p = (typeof posts !== 'undefined') ? posts.find((x) => String(x.id) === String(postId)) : null;
       const info = document.getElementById('vbSafetyTargetInfo');
       if (info && p) {
         info.textContent = `Author: ${p.user} — "${String(p.text || 'Media Post').slice(0, 60)}"`;
@@ -9287,7 +9287,7 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
     }
 
     function vbSubmitReportPost() {
-      const p = (typeof posts !== 'undefined') ? posts.find((x) => x.id === vbSafetyTargetPostId) : null;
+      const p = (typeof posts !== 'undefined') ? posts.find((x) => String(x.id) === String(vbSafetyTargetPostId)) : null;
       const reasonSel = document.getElementById('vbReportReasonSelect');
       const reason = reasonSel ? reasonSel.value : 'Spam / Scam';
       if (p) {
@@ -9302,7 +9302,7 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
     }
 
     function vbBlockPostAuthor() {
-      const p = (typeof posts !== 'undefined') ? posts.find((x) => x.id === vbSafetyTargetPostId) : null;
+      const p = (typeof posts !== 'undefined') ? posts.find((x) => String(x.id) === String(vbSafetyTargetPostId)) : null;
       if (p && p.user) {
         const st = vbGetSafetyState();
         if (!st.blockedUsers.includes(p.user)) st.blockedUsers.push(p.user);
@@ -9533,7 +9533,7 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
       if (typeof likePost === 'function' && !likePost._vbHooked) {
         const origLike = likePost;
         likePost = function (id, forceLikeOnly) {
-          const p = (typeof posts !== 'undefined') ? posts.find((x) => x.id === id) : null;
+          const p = (typeof posts !== 'undefined') ? posts.find((x) => String(x.id) === String(id)) : null;
           const prevLikes = p ? (p.likes || 0) : 0;
           origLike(id, forceLikeOnly);
           if (p && (p.likes || 0) > prevLikes) {
@@ -9547,7 +9547,7 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
       if (typeof addPostComment === 'function' && !addPostComment._vbHooked) {
         const origComment = addPostComment;
         addPostComment = function (postId) {
-          const p = (typeof posts !== 'undefined') ? posts.find((x) => x.id === postId) : null;
+          const p = (typeof posts !== 'undefined') ? posts.find((x) => String(x.id) === String(postId)) : null;
           const prevLen = p && Array.isArray(p.comments) ? p.comments.length : 0;
           origComment(postId);
           const newLen = p && Array.isArray(p.comments) ? p.comments.length : 0;
@@ -9811,7 +9811,7 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
       let title = 'VIRAL BOOK — Video & Creator Post';
       let caption = 'Dekho yeh video / post VIRAL BOOK par!';
       if (postId && typeof posts !== 'undefined') {
-        const p = posts.find((x) => x.id === postId);
+        const p = posts.find((x) => String(x.id) === String(postId));
         if (p) {
           title = (p.user || 'Creator') + ' on VIRAL BOOK';
           if (p.text) caption = p.text.slice(0, 140);
@@ -10018,7 +10018,7 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
         setTimeout(() => d.classList.add('hidden'), 220);
       };
       window.vbRenderCommentDrawer = function() {
-        const p = (typeof posts !== 'undefined') ? posts.find((x) => x.id === activeCmtPostId) : null;
+        const p = (typeof posts !== 'undefined') ? posts.find((x) => String(x.id) === String(activeCmtPostId)) : null;
         const list = document.getElementById('vbCmtDrawerList');
         const cnt = document.getElementById('vbCmtDrawerCount');
         if (!p || !list) return;
@@ -10043,7 +10043,7 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
         if (!inp) return;
         const txt = inp.value.trim();
         if (!txt) return;
-        const p = (typeof posts !== 'undefined') ? posts.find((x) => x.id === activeCmtPostId) : null;
+        const p = (typeof posts !== 'undefined') ? posts.find((x) => String(x.id) === String(activeCmtPostId)) : null;
         if (!p) return;
         if (!Array.isArray(p.comments)) p.comments = [];
         const myName = (document.getElementById('profileDisplayName') || {}).innerText || 'Viral Patel';
@@ -11061,7 +11061,7 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
         const d = document.getElementById('vbReelProductDrawer');
         const body = document.getElementById('vbReelProductDrawerBody');
         if (!d || !body) return;
-        const p = (typeof posts !== 'undefined') ? posts.find((x) => x.id === postId) : null;
+        const p = (typeof posts !== 'undefined') ? posts.find((x) => String(x.id) === String(postId)) : null;
         const ownerPct = (typeof adminSettings !== 'undefined' && Number.isFinite(parseInt(adminSettings.ownerCutPct, 10))) ? Math.min(90, Math.max(0, parseInt(adminSettings.ownerCutPct, 10))) : 30;
         const creatorPct = 100 - ownerPct;
 
@@ -11176,7 +11176,7 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
       window.vbDownloadActiveReel = function() {
         const id = window.__vbActiveMorePostId;
         vbCloseReelMoreSheet();
-        const p = (typeof posts !== 'undefined') ? posts.find((x) => x.id === id) : null;
+        const p = (typeof posts !== 'undefined') ? posts.find((x) => String(x.id) === String(id)) : null;
         if (!p) return;
         const mediaUrl = p.video || p.img;
         if (!mediaUrl) {
@@ -11201,7 +11201,7 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
         const id = window.__vbActiveMorePostId;
         vbCloseReelMoreSheet();
         if (typeof posts === 'undefined' || !Array.isArray(posts)) return;
-        const idx = posts.findIndex((x) => x.id === id);
+        const idx = posts.findIndex((x) => String(x.id) === String(id));
         if (idx === -1) return;
         posts.splice(idx, 1);
         if (typeof saveAppState === 'function') saveAppState();
@@ -11298,7 +11298,7 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
           return;
         }
         if (typeof posts === 'undefined' || !Array.isArray(posts)) return;
-        const idx = posts.findIndex((x) => x.id === postId);
+        const idx = posts.findIndex((x) => String(x.id) === String(postId));
         if (idx === -1) return;
         posts.splice(idx, 1);
         if (typeof saveAppState === 'function') saveAppState();
@@ -15705,7 +15705,7 @@ window.vbTogglePostShareRow = function (postId) {
 
       // Merge gently: keep local demo posts below live posts; avoid duplicate IDs
       var seenIds = {};
-      rows.forEach(function (r) {
+      rows.slice().reverse().forEach(function (r) {
         var liveId = 'sb_' + r.id;
         seenIds[liveId] = true;
         var mapped = {
@@ -15844,11 +15844,39 @@ window.vbTogglePostShareRow = function (postId) {
         try {
           if (typeof posts !== 'undefined' && Array.isArray(posts) && posts[0] && posts[0].id !== prevTopId) {
             var newest = posts[0];
-            pushPostToSupabase(newest).then(function (saved) {
+            (async function () {
+              try {
+                if (typeof window.vbEnsureFreshSession === 'function') {
+                  await window.vbEnsureFreshSession(false);
+                }
+                if (newest.img && /^data:image\//i.test(newest.img) && typeof window.vbUploadMediaToSupabase === 'function') {
+                  var bRes = await fetch(newest.img);
+                  var imgBlob = await bRes.blob();
+                  var upImg = await window.vbUploadMediaToSupabase(imgBlob, 'posts');
+                  if (upImg) {
+                    newest.img = upImg;
+                    if (typeof saveAppState === 'function') saveAppState();
+                    if (typeof renderFeed === 'function') renderFeed();
+                    if (typeof renderReelsFeed === 'function') renderReelsFeed();
+                  }
+                }
+                if (newest.video && /^blob:/i.test(newest.video) && typeof window.vbUploadMediaToSupabase === 'function') {
+                  var vRes = await fetch(newest.video);
+                  var vBlob = await vRes.blob();
+                  var upVid = await window.vbUploadMediaToSupabase(vBlob, 'posts');
+                  if (upVid) {
+                    newest.video = upVid;
+                    if (typeof saveAppState === 'function') saveAppState();
+                    if (typeof renderFeed === 'function') renderFeed();
+                    if (typeof renderReelsFeed === 'function') renderReelsFeed();
+                  }
+                }
+              } catch (_) {}
+              var saved = await pushPostToSupabase(newest);
               if (saved && typeof showAppToast === 'function') {
-                showAppToast('☁️ पोस्ट लाइव डेटाबेस में सेव हो गई!');
+                showAppToast('☁️ पोस्ट लाइव हो गई — अब सभी यूज़र्स को दिखेगी!');
               }
-            });
+            })();
           }
         } catch (_) {}
         return out;
@@ -15861,7 +15889,7 @@ window.vbTogglePostShareRow = function (postId) {
       var origLike = window.likePost;
       var wrappedLike = function (id, forceLikeOnly) {
         var target = (typeof posts !== 'undefined' && Array.isArray(posts))
-          ? posts.find(function (x) { return x && x.id === id; })
+          ? posts.find(function (x) { return x && String(x.id) === String(id); })
           : null;
         var beforeLikes = target ? (target.likes || 0) : 0;
         var out = origLike.apply(this, arguments);
@@ -15883,7 +15911,7 @@ window.vbTogglePostShareRow = function (postId) {
       var origComment = window.addPostComment;
       var wrappedComment = function (postId) {
         var target = (typeof posts !== 'undefined' && Array.isArray(posts))
-          ? posts.find(function (x) { return x && x.id === postId; })
+          ? posts.find(function (x) { return x && String(x.id) === String(postId); })
           : null;
         var beforeLen = target && Array.isArray(target.comments) ? target.comments.length : 0;
         var out = origComment.apply(this, arguments);
@@ -19723,7 +19751,7 @@ window.vbTogglePostShareRow = function (postId) {
     var orig = window.vbOpenCommentDrawer;
     var next = function(postId) {
       var p = (typeof posts !== 'undefined' && Array.isArray(posts))
-        ? posts.find(function(x) { return x && x.id === postId; })
+        ? posts.find(function(x) { return x && String(x.id) === String(postId); })
         : null;
       if (p && p.commentsDisabled) {
         toast('Creator ne is video par Comments band rakhe hain.');
@@ -20459,5 +20487,236 @@ window.vbTogglePostShareRow = function (postId) {
     color: #f8fafc !important;
   }
 </style>
+
+
+<style id="vbSettingsToggleV43Styles">
+  body {
+    overflow-x: clip !important;
+    max-width: 100% !important;
+  }
+  #nav-settings.vb-settings-open {
+    border-color: #38bdf8 !important;
+    background: rgba(56, 189, 248, 0.18) !important;
+  }
+</style>
+
+<script id="vbSettingsToggleV43Script">
+(function() {
+  if (window.__vbSettingsToggleV43Loaded) return;
+  window.__vbSettingsToggleV43Loaded = true;
+
+  window.__vbLastNonSettingsView = 'feed';
+
+  function updateGearHighlight(isOpen) {
+    var gear = document.getElementById('nav-settings');
+    if (gear) gear.classList.toggle('vb-settings-open', !!isOpen);
+  }
+
+  function wrapNavTrackPrev() {
+    if (typeof window.navigateTo !== 'function' || window.navigateTo.__vbv43Wrapped) return;
+    var prev = window.navigateTo;
+    var next = function(view) {
+      if (view && view !== 'settings') {
+        window.__vbLastNonSettingsView = view;
+      }
+      var res = prev.apply(this, arguments);
+      updateGearHighlight(view === 'settings');
+      return res;
+    };
+    next.__vbv43Wrapped = true;
+    window.navigateTo = next;
+  }
+
+  window.vbToggleSettingsView = function() {
+    wrapNavTrackPrev();
+    var sec = document.getElementById('view-settings');
+    var isCurrentlyOpen = !!(sec && !sec.classList.contains('hidden'));
+    if (isCurrentlyOpen) {
+      var backTo = window.__vbLastNonSettingsView || 'feed';
+      if (typeof window.navigateTo === 'function') window.navigateTo(backTo);
+    } else {
+      if (typeof window.navigateTo === 'function') window.navigateTo('settings');
+    }
+  };
+
+  function mountSettingsBackBtn() {
+    var sec = document.getElementById('view-settings');
+    if (!sec || document.getElementById('vbv43SettingsBackBtn')) return;
+    var row = document.createElement('div');
+    row.style.cssText = 'display:flex;align-items:center;justify-content:flex-start;margin-bottom:4px;';
+    row.innerHTML =
+      '<button type="button" id="vbv43SettingsBackBtn" onclick="vbToggleSettingsView()" ' +
+      'style="display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.45);color:#38bdf8;font-size:12px;font-weight:800;cursor:pointer;">' +
+      '<span class="material-symbols-outlined text-[16px]">arrow_back</span><span>Back</span></button>';
+    sec.insertBefore(row, sec.firstChild);
+  }
+
+  function initV43() {
+    wrapNavTrackPrev();
+    mountSettingsBackBtn();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initV43);
+  else initV43();
+  setTimeout(initV43, 900);
+})();
+</script>
+
+
+<style id="vbStudioAndFeedFixV44Styles">
+  /* Guarantee Camera Studio modal is ALWAYS visible above everything when opened */
+  #vbCreatorStudioModal:not(.hidden) {
+    display: flex !important;
+    flex-direction: column !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    position: fixed !important;
+    inset: 0 !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    z-index: 99990 !important;
+    background: #000000 !important;
+    transform: none !important;
+    clip: auto !important;
+    clip-path: none !important;
+  }
+  /* Hide Login FAB too when Camera Studio is genuinely open so nothing floats alone */
+  body.vb-studio-open #vbEmailOtpFab,
+  body.vb-studio-open #vbLiveAuthBtn {
+    visibility: hidden !important;
+    pointer-events: none !important;
+    opacity: 0 !important;
+  }
+  /* Ensure Light Mode never turns Studio or Reels background white */
+  html[data-vb-theme="light"] #vbCreatorStudioModal:not(.hidden),
+  html.light-theme #vbCreatorStudioModal:not(.hidden) {
+    background: #000000 !important;
+    color: #ffffff !important;
+  }
+</style>
+
+<script id="vbStudioAndFeedFixV44Script">
+(function() {
+  if (window.__vbV44Loaded) return;
+  window.__vbV44Loaded = true;
+
+  function forceOpenStudioUI() {
+    var m = document.getElementById('vbCreatorStudioModal');
+    if (!m) return false;
+    m.classList.remove('hidden');
+    m.style.setProperty('display', 'flex', 'important');
+    m.style.setProperty('flex-direction', 'column', 'important');
+    m.style.setProperty('visibility', 'visible', 'important');
+    m.style.setProperty('opacity', '1', 'important');
+    m.style.setProperty('pointer-events', 'auto', 'important');
+    m.style.setProperty('position', 'fixed', 'important');
+    m.style.setProperty('inset', '0', 'important');
+    m.style.setProperty('width', '100vw', 'important');
+    m.style.setProperty('height', '100dvh', 'important');
+    m.style.setProperty('z-index', '99990', 'important');
+    m.style.setProperty('background', '#000000', 'important');
+
+    var rect = m.getBoundingClientRect();
+    var trulyVisible = rect && rect.height >= 100 && rect.width >= 100;
+    document.documentElement.classList.toggle('vb-studio-open', trulyVisible);
+    document.body.classList.toggle('vb-studio-open', trulyVisible);
+    return trulyVisible;
+  }
+
+  function forceCloseStudioUI() {
+    var m = document.getElementById('vbCreatorStudioModal');
+    if (m) {
+      m.classList.add('hidden');
+      m.style.setProperty('display', 'none', 'important');
+      m.style.setProperty('visibility', 'hidden', 'important');
+    }
+    document.documentElement.classList.remove('vb-studio-open');
+    document.body.classList.remove('vb-studio-open');
+  }
+
+  function wrapStudioOpenClose() {
+    if (typeof window.vbOpenCreatorStudio === 'function' && !window.vbOpenCreatorStudio.__vbv44Wrapped) {
+      var origOpen = window.vbOpenCreatorStudio;
+      var safeOpen = function() {
+        var visible = forceOpenStudioUI();
+        try {
+          origOpen.apply(this, arguments);
+        } catch (err) {
+          console.error('vbOpenCreatorStudio err:', err);
+        }
+        visible = forceOpenStudioUI();
+        if (!visible) {
+          forceCloseStudioUI();
+          if (typeof showAppToast === 'function') showAppToast('Camera modal open nahi ho saka — page refresh karein.');
+        }
+      };
+      safeOpen.__vbv44Wrapped = true;
+      window.vbOpenCreatorStudio = safeOpen;
+    }
+
+    if (typeof window.vbCloseCreatorStudio === 'function' && !window.vbCloseCreatorStudio.__vbv44Wrapped) {
+      var origClose = window.vbCloseCreatorStudio;
+      var safeClose = function() {
+        try {
+          origClose.apply(this, arguments);
+        } catch (_) {}
+        forceCloseStudioUI();
+      };
+      safeClose.__vbv44Wrapped = true;
+      window.vbCloseCreatorStudio = safeClose;
+    }
+  }
+
+  // Failsafe: if vb-studio-open is ever stuck while modal is hidden/invisible, unlock nav immediately!
+  function guardStudioLock() {
+    var m = document.getElementById('vbCreatorStudioModal');
+    if (!m) return;
+    var isHidden = m.classList.contains('hidden');
+    var rect = isHidden ? { height: 0 } : m.getBoundingClientRect();
+    var ok = !isHidden && rect.height >= 100;
+    if (!ok && (document.body.classList.contains('vb-studio-open') || document.documentElement.classList.contains('vb-studio-open'))) {
+      document.documentElement.classList.remove('vb-studio-open');
+      document.body.classList.remove('vb-studio-open');
+    }
+  }
+
+  // Auto-refresh public Feed & Reels so ALL users see new uploads quickly
+  function refreshPublicFeedQuietly() {
+    if (document.hidden) return;
+    if (window.vbLiveBridge && typeof window.vbLiveBridge.fetchFeed === 'function') {
+      try { window.vbLiveBridge.fetchFeed(); } catch (_) {}
+    }
+  }
+
+  function initV44() {
+    wrapStudioOpenClose();
+    guardStudioLock();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initV44);
+  else initV44();
+  setTimeout(initV44, 600);
+  setTimeout(guardStudioLock, 1200);
+  window.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape' && document.body.classList.contains('vb-studio-open') && typeof window.vbCloseCreatorStudio === 'function') {
+      window.vbCloseCreatorStudio();
+    }
+  });
+  document.addEventListener('visibilitychange', function() {
+    if (!document.hidden) {
+      refreshPublicFeedQuietly();
+      guardStudioLock();
+    }
+  });
+  setInterval(refreshPublicFeedQuietly, 25000);
+})();
+</script>
 
 </body></html>
