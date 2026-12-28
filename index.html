@@ -15746,7 +15746,7 @@ window.vbTogglePostShareRow = function (postId) {
         var rawAuthAv = (aProf && aProf.avatar_url && /^https?:\/\//i.test(aProf.avatar_url)) ? aProf.avatar_url : '';
         if (rawAuthAv && typeof vbIsCoverMediaUrl === 'function' && vbIsCoverMediaUrl(rawAuthAv)) rawAuthAv = '';
         if (aProf && aProf.cover_url && rawAuthAv === aProf.cover_url) rawAuthAv = '';
-        var finalAvatar = rawAuthAv || defaultBrandAv;
+        var dispName = (aProf && aProf.display_name) || r.author_name || 'Creator'; var finalAvatar = rawAuthAv || (typeof window.vbMakeInitialsAvatar === 'function' ? window.vbMakeInitialsAvatar(dispName) : defaultBrandAv);
         var mapped = {
           id: liveId,
           _sbId: r.id,
@@ -21647,7 +21647,7 @@ window.vbTogglePostShareRow = function (postId) {
     var meta = getCreatorMeta(activeCreatorName);
     var reelsCount = meta.posts.filter(function(p) { return !!(p.video || p.format === 'reel'); }).length;
     var totalLikes = meta.posts.reduce(function(sum, p) { return sum + (Number(p.likes) || 0); }, 0);
-    var isFollowing = (typeof vbIsUserFollowed === 'function') ? vbIsUserFollowed(activeCreatorName) : false;
+    var isFollowing = (typeof window.vbV51IsFollowing === 'function') ? window.vbV51IsFollowing(activeCreatorName) : ((typeof vbIsUserFollowed === 'function') ? vbIsUserFollowed(activeCreatorName) : false);
 
     m.querySelector('#vbv50TopName').textContent = activeCreatorName;
 
@@ -21699,12 +21699,14 @@ window.vbTogglePostShareRow = function (postId) {
     var fb = body.querySelector('#vbv50FollowBtn');
     if (fb) {
       fb.onclick = function() {
-        var first = meta.posts[0];
-        if (first && typeof vbToggleLikeAndFollow === 'function') {
-          vbToggleLikeAndFollow(first.id);
+        if (typeof window.vbV51ToggleFollow === 'function') {
+          var nowFollowing = window.vbV51ToggleFollow(activeCreatorName, (meta.prof && meta.prof.id) || (meta.posts[0] && meta.posts[0].authorId) || '');
+          fb.classList.toggle('is-following', nowFollowing);
+          fb.textContent = nowFollowing ? 'Following ✓' : 'Follow';
+          if (typeof showAppToast === 'function') {
+            showAppToast(nowFollowing ? (activeCreatorName + ' ko Follow kar liya! ✓') : (activeCreatorName + ' ko Unfollow kar diya.'));
+          }
         }
-        if (typeof showAppToast === 'function') showAppToast(activeCreatorName + ' Follow updated!');
-        setTimeout(function() { renderChannel(activeCreatorName); }, 250);
       };
     }
     var sb = body.querySelector('#vbv50ShareBtn');
@@ -21764,16 +21766,124 @@ window.vbTogglePostShareRow = function (postId) {
       }
       return;
     }
-    // Feed article header avatar/name
+    // Feed article header: BOTH round avatar AND creator name open full channel ID!
     var art = t.closest('#view-feed article');
-    if (art && t.tagName === 'IMG' && t.classList.contains('rounded-full')) {
-      var nm = art.querySelector('h3, .font-bold, .font-extrabold');
-      if (nm && nm.textContent) {
-        e.stopPropagation();
-        window.vbOpenCreatorProfile(nm.textContent.trim());
+    if (art) {
+      var isAv = (t.tagName === 'IMG' && t.classList.contains('rounded-full'));
+      var isHeaderEl = t.closest('.flex.items-center.justify-between, .flex.items-center.gap-2, header');
+      var isName = !!(isHeaderEl && (t.tagName === 'H3' || t.tagName === 'H4' || t.classList.contains('font-bold') || t.classList.contains('font-extrabold') || t.classList.contains('font-semibold')));
+      if (isAv || isName) {
+        var nm = isName ? t : art.querySelector('h3, h4, .font-extrabold, .font-bold');
+        var rawNm = nm ? String(nm.textContent || '').replace(/verified/gi, '').trim() : '';
+        if (rawNm && rawNm.length <= 42) {
+          e.stopPropagation();
+          e.preventDefault();
+          window.vbOpenCreatorProfile(rawNm);
+        }
       }
     }
   }, true);
+})();
+</script>
+
+
+<style id="vbFollowProfileV51Styles">
+  #view-reels .vb-reel-slide .absolute.bottom-4.left-3 .font-extrabold,
+  #view-reels .vb-reel-slide .absolute.bottom-4.left-3 img.rounded-full,
+  #view-feed article img.rounded-full,
+  #view-feed article h3,
+  #view-feed article h4 {
+    cursor: pointer !important;
+  }
+</style>
+
+<script id="vbFollowProfileV51Script">
+(function() {
+  if (window.__vbV51Loaded) return;
+  window.__vbV51Loaded = true;
+
+  var FOLLOW_KEY = 'vb_v51_followed_creators_v1';
+  var COLORS = [
+    ['#ec4899', '#8b5cf6'],
+    ['#0ea5e9', '#2563eb'],
+    ['#10b981', '#059669'],
+    ['#f59e0b', '#ea580c'],
+    ['#ef4444', '#db2777'],
+    ['#14b8a6', '#0284c7'],
+    ['#a855f7', '#6366f1']
+  ];
+
+  // Deterministic unique initials SVG avatar for creators who haven't uploaded a cloud photo yet
+  window.vbMakeInitialsAvatar = function(name) {
+    var clean = String(name || 'C').trim();
+    var parts = clean.split(/\s+/).filter(Boolean);
+    var ini = ((parts[0] ? parts[0][0] : 'C') + (parts[1] ? parts[1][0] : '')).toUpperCase();
+    var hash = 0;
+    for (var i = 0; i < clean.length; i++) hash = (hash * 31 + clean.charCodeAt(i)) >>> 0;
+    var pair = COLORS[hash % COLORS.length];
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">' +
+      '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">' +
+      '<stop offset="0%" stop-color="' + pair[0] + '"/><stop offset="100%" stop-color="' + pair[1] + '"/>' +
+      '</linearGradient></defs>' +
+      '<rect width="128" height="128" rx="64" fill="url(#g)"/>' +
+      '<text x="64" y="79" text-anchor="middle" fill="#ffffff" font-family="system-ui,Arial,sans-serif" font-size="48" font-weight="800">' +
+      ini.replace(/[<>&"]/g, '') + '</text></svg>';
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  };
+
+  function readFollowMap() {
+    try {
+      var raw = localStorage.getItem(FOLLOW_KEY);
+      var obj = raw ? JSON.parse(raw) : {};
+      return (obj && typeof obj === 'object') ? obj : {};
+    } catch (_) {
+      return {};
+    }
+  }
+  function writeFollowMap(map) {
+    try { localStorage.setItem(FOLLOW_KEY, JSON.stringify(map)); } catch (_) {}
+  }
+
+  window.vbV51IsFollowing = function(name) {
+    var key = String(name || '').trim().toLowerCase();
+    if (!key) return false;
+    var map = readFollowMap();
+    return !!map[key];
+  };
+
+  window.vbV51ToggleFollow = function(name, targetUid) {
+    var key = String(name || '').trim().toLowerCase();
+    if (!key) return false;
+    var map = readFollowMap();
+    var next = !map[key];
+    if (next) map[key] = { name: String(name).trim(), uid: targetUid || '', at: Date.now() };
+    else delete map[key];
+    writeFollowMap(map);
+
+    // Best-effort sync to Supabase public.follows when logged in & targetUid exists
+    try {
+      var sess = JSON.parse(localStorage.getItem('vb_sb_session_v1') || 'null');
+      var base = (typeof DEFAULT_SUPABASE_URL !== 'undefined' ? DEFAULT_SUPABASE_URL : 'https://zhfiluytbzlmviidigbz.supabase.co').replace(/\/$/, '');
+      var apiKey = (typeof DEFAULT_SUPABASE_KEY !== 'undefined' ? DEFAULT_SUPABASE_KEY : '');
+      if (sess && sess.access_token && sess.user && sess.user.id && targetUid && targetUid !== sess.user.id && apiKey) {
+        var hdr = { apikey: apiKey, Authorization: 'Bearer ' + sess.access_token, 'Content-Type': 'application/json' };
+        if (next) {
+          fetch(base + '/rest/v1/follows', {
+            method: 'POST',
+            headers: Object.assign({ Prefer: 'resolution=ignore-duplicates' }, hdr),
+            body: JSON.stringify({ follower_id: sess.user.id, following_id: targetUid })
+          }).catch(function(){});
+        } else {
+          fetch(base + '/rest/v1/follows?follower_id=eq.' + encodeURIComponent(sess.user.id) + '&following_id=eq.' + encodeURIComponent(targetUid), {
+            method: 'DELETE',
+            headers: hdr
+          }).catch(function(){});
+        }
+      }
+    } catch (_) {}
+
+    return next;
+  };
 })();
 </script>
 
