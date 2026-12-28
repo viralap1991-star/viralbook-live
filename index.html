@@ -4679,10 +4679,10 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
         <article class="bg-dark-surface-container-low/90 border ${isFlagged ? 'border-gold/70' : 'border-dark-outline-variant'} rounded-xl p-gutter-lg flex flex-col gap-gutter-md">
           <div class="vb-post-head flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 min-w-0">
-              <img data-vb-profile-avatar="true" src="${(typeof vbSafeAvatarUrl === 'function') ? vbSafeAvatarUrl(p.avatar, (typeof DEFAULT_BRAND_LOGO !== 'undefined' ? DEFAULT_BRAND_LOGO : '')) : p.avatar}" alt="${p.user}" onload="if(typeof vbGuardNoBannerInAvatar==='function')vbGuardNoBannerInAvatar(this)" loading="lazy" decoding="async" class="w-10 h-10 rounded-full object-cover border border-dark-outline-variant" />
+              <img data-vb-profile-avatar="true" data-vb-creator="${String(p.user || 'Creator').replace(/"/g, '&quot;')}" onclick="event.stopPropagation();vbOpenCreatorProfile(this.getAttribute('data-vb-creator'))" style="cursor:pointer" src="${(typeof vbSafeAvatarUrl === 'function') ? vbSafeAvatarUrl(p.avatar, (typeof DEFAULT_BRAND_LOGO !== 'undefined' ? DEFAULT_BRAND_LOGO : '')) : p.avatar}" alt="${p.user}" onload="if(typeof vbGuardNoBannerInAvatar==='function')vbGuardNoBannerInAvatar(this)" loading="lazy" decoding="async" class="w-10 h-10 rounded-full object-cover border border-dark-outline-variant" />
               <div class="flex flex-col">
                 <div class="flex items-center gap-1.5 flex-wrap">
-                  <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">${p.user}</span>
+                  <span data-design-text-token="title-md" data-vb-creator="${String(p.user || 'Creator').replace(/"/g, '&quot;')}" onclick="event.stopPropagation();vbOpenCreatorProfile(this.getAttribute('data-vb-creator'))" style="cursor:pointer" class="font-title text-title-md text-dark-on-surface hover:underline">${p.user}</span>
                   ${fmtBadge}
                   ${aiBadge}
                 </div>
@@ -21632,9 +21632,10 @@ window.vbTogglePostShareRow = function (postId) {
     var cPosts = (typeof posts !== 'undefined' && Array.isArray(posts))
       ? posts.filter(function(p) { return p && String(p.user || '').trim().toLowerCase() === key; })
       : [];
+    var fallbackAv = (typeof window.vbMakeInitialsAvatar === 'function') ? window.vbMakeInitialsAvatar(name) : defaultAv;
     var av = (prof && prof.avatar_url && /^https?:\/\//i.test(prof.avatar_url)) ? prof.avatar_url
-      : (isMe ? (((document.getElementById('profilePic') || {}).src) || defaultAv) : ((cPosts[0] && cPosts[0].avatar) || defaultAv));
-    if (av && typeof vbIsCoverMediaUrl === 'function' && vbIsCoverMediaUrl(av)) av = defaultAv;
+      : (isMe ? (((document.getElementById('profilePic') || {}).src) || fallbackAv) : ((cPosts[0] && cPosts[0].avatar) || fallbackAv));
+    if (av && typeof vbIsCoverMediaUrl === 'function' && vbIsCoverMediaUrl(av)) av = fallbackAv;
     var cv = (prof && prof.cover_url && /^https?:\/\//i.test(prof.cover_url)) ? prof.cover_url
       : (isMe ? (localStorage.getItem('viralbook_cover_url_v1') || '') : ((cPosts[0] && cPosts[0].coverUrl) || ''));
     return { prof: prof, posts: cPosts, avatar: av, cover: cv, isMe: isMe };
@@ -21743,17 +21744,28 @@ window.vbTogglePostShareRow = function (postId) {
     m.classList.add('is-open');
   }
 
-  // Override vbOpenCreatorProfile so every creator click opens this full YouTube-style Channel Sheet!
-  window.vbOpenCreatorProfile = function(name) {
-    activeTab = 'all';
-    renderChannel(name || 'Creator');
+  var VB_BLOCKED_CREATOR_LABELS = {
+    'reel': 1, 'live': 1, 'delete': 1, 'deletedelete': 1, 'save': 1, 'saved': 1,
+    'bookmark': 1, 'report': 1, 'remove': 1, 'follow': 1, 'following': 1,
+    'sponsored': 1, 'like': 1, 'comment': 1, 'share': 1, 'product': 1, 'more': 1,
+    'creator id': 1, 'zoom': 1, 'play/pause': 1, 'speaker': 1, 'mic': 1
   };
 
-  // One-tap delegation: tap creator name or round avatar inside Reels or Feed to open their full ID!
+  // Override vbOpenCreatorProfile so every creator click opens this full YouTube-style Channel Sheet!
+  window.vbOpenCreatorProfile = function(name) {
+    var cleanName = String(name || '').replace(/verified/gi, '').trim();
+    if (!cleanName || VB_BLOCKED_CREATOR_LABELS[cleanName.toLowerCase()]) {
+      if (typeof showAppToast === 'function') showAppToast('Creator name par tap karein.');
+      return;
+    }
+    activeTab = 'all';
+    renderChannel(cleanName);
+  };
+
+  // One-tap delegation: only Reels bottom-left creator row (Feed uses exact data-vb-creator onclick!)
   document.addEventListener('click', function(e) {
     var t = e.target;
     if (!t || t.closest('button') || t.closest('#vbv50ChannelModal')) return;
-    // Reels bottom-left creator row
     var reelSlide = t.closest('#view-reels .vb-reel-slide');
     if (reelSlide) {
       var info = t.closest('.absolute.bottom-4.left-3');
@@ -21762,23 +21774,6 @@ window.vbTogglePostShareRow = function (postId) {
         if (nameSpan && nameSpan.textContent) {
           e.stopPropagation();
           window.vbOpenCreatorProfile(nameSpan.textContent.trim());
-        }
-      }
-      return;
-    }
-    // Feed article header: BOTH round avatar AND creator name open full channel ID!
-    var art = t.closest('#view-feed article');
-    if (art) {
-      var isAv = (t.tagName === 'IMG' && t.classList.contains('rounded-full'));
-      var isHeaderEl = t.closest('.flex.items-center.justify-between, .flex.items-center.gap-2, header');
-      var isName = !!(isHeaderEl && (t.tagName === 'H3' || t.tagName === 'H4' || t.classList.contains('font-bold') || t.classList.contains('font-extrabold') || t.classList.contains('font-semibold')));
-      if (isAv || isName) {
-        var nm = isName ? t : art.querySelector('h3, h4, .font-extrabold, .font-bold');
-        var rawNm = nm ? String(nm.textContent || '').replace(/verified/gi, '').trim() : '';
-        if (rawNm && rawNm.length <= 42) {
-          e.stopPropagation();
-          e.preventDefault();
-          window.vbOpenCreatorProfile(rawNm);
         }
       }
     }
@@ -21792,7 +21787,8 @@ window.vbTogglePostShareRow = function (postId) {
   #view-reels .vb-reel-slide .absolute.bottom-4.left-3 img.rounded-full,
   #view-feed article img.rounded-full,
   #view-feed article h3,
-  #view-feed article h4 {
+  #view-feed article h4,
+  [data-vb-creator] {
     cursor: pointer !important;
   }
 </style>
