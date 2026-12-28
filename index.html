@@ -15703,16 +15703,57 @@ window.vbTogglePostShareRow = function (postId) {
         } catch (_) {}
       }
 
+      // v50: Fetch REAL per-author avatar_url + cover_url from public.users so every creator shows THEIR OWN photo & banner!
+      window.__vbCreatorProfilesById = window.__vbCreatorProfilesById || {};
+      window.__vbCreatorProfilesByName = window.__vbCreatorProfilesByName || {};
+      var authorIds = [];
+      rows.forEach(function (r) {
+        if (r && r.author_id && authorIds.indexOf(r.author_id) === -1) authorIds.push(r.author_id);
+      });
+      if (authorIds.length > 0) {
+        try {
+          var uIn = '(' + authorIds.map(encodeURIComponent).join(',') + ')';
+          var uRes = await fetch(
+            cfg.url + '/rest/v1/users?id=in.' + uIn + '&select=id,display_name,avatar_url,cover_url',
+            { headers: authHeaders(false) }
+          );
+          if (!uRes.ok) {
+            uRes = await fetch(
+              cfg.url + '/rest/v1/users?id=in.' + uIn + '&select=id,display_name,avatar_url',
+              { headers: authHeaders(false) }
+            );
+          }
+          if (uRes.ok) {
+            var uRows = await uRes.json();
+            if (Array.isArray(uRows)) {
+              uRows.forEach(function (u) {
+                if (!u || !u.id) return;
+                window.__vbCreatorProfilesById[u.id] = u;
+                if (u.display_name) window.__vbCreatorProfilesByName[String(u.display_name).trim().toLowerCase()] = u;
+              });
+            }
+          }
+        } catch (_) {}
+      }
+
       // Merge gently: keep local demo posts below live posts; avoid duplicate IDs
+      var defaultBrandAv = (window.__VB_ASSETS && window.__VB_ASSETS.VB_ASSET_0) || '';
       var seenIds = {};
       rows.slice().reverse().forEach(function (r) {
         var liveId = 'sb_' + r.id;
         seenIds[liveId] = true;
+        var aProf = (r.author_id && window.__vbCreatorProfilesById[r.author_id]) || null;
+        var rawAuthAv = (aProf && aProf.avatar_url && /^https?:\/\//i.test(aProf.avatar_url)) ? aProf.avatar_url : '';
+        if (rawAuthAv && typeof vbIsCoverMediaUrl === 'function' && vbIsCoverMediaUrl(rawAuthAv)) rawAuthAv = '';
+        if (aProf && aProf.cover_url && rawAuthAv === aProf.cover_url) rawAuthAv = '';
+        var finalAvatar = rawAuthAv || defaultBrandAv;
         var mapped = {
           id: liveId,
           _sbId: r.id,
-          user: r.author_name || 'Creator',
-          avatar: (typeof vbSafeAvatarUrl === 'function') ? vbSafeAvatarUrl((document.getElementById('profilePic') && document.getElementById('profilePic').src) || '', (window.__VB_ASSETS && window.__VB_ASSETS.VB_ASSET_0) || '') : ((window.__VB_ASSETS && window.__VB_ASSETS.VB_ASSET_0) || ''),
+          authorId: r.author_id || '',
+          user: (aProf && aProf.display_name) || r.author_name || 'Creator',
+          avatar: finalAvatar,
+          coverUrl: (aProf && aProf.cover_url && /^https?:\/\//i.test(aProf.cover_url)) ? aProf.cover_url : '',
           text: r.caption || '',
           img: r.media_type === 'image' ? (r.media_url || '') : '',
           video: (r.media_type === 'video' || r.media_type === 'reel') ? (r.media_url || '') : '',
@@ -15735,7 +15776,10 @@ window.vbTogglePostShareRow = function (postId) {
       liveState.syncedPostsCount = rows.length;
       liveState.lastSyncAt = Date.now();
       var sig = rows.map(function (r) {
-        return r.id + ':' + (r.likes_count || 0) + ':' + ((commentsByPost[r.id] || []).length) + ':' + (r.media_url ? 1 : 0);
+        var ap = (r.author_id && window.__vbCreatorProfilesById && window.__vbCreatorProfilesById[r.author_id]) || null;
+        var avKey = (ap && ap.avatar_url) ? ap.avatar_url.slice(-10) : '0';
+        var cvKey = (ap && ap.cover_url) ? ap.cover_url.slice(-10) : '0';
+        return r.id + ':' + (r.likes_count || 0) + ':' + ((commentsByPost[r.id] || []).length) + ':' + (r.media_url ? 1 : 0) + ':' + avKey + ':' + cvKey;
       }).join('|');
       var changed = (sig !== window.__vbLastLiveFeedSig);
       window.__vbLastLiveFeedSig = sig;
@@ -21347,5 +21391,390 @@ window.vbTogglePostShareRow = function (postId) {
   #vbEmailOtpModal { z-index: 10010 !important; }
   #vbv46ReelsQuickBar { z-index: 48 !important; }
 </style>
+
+
+<style id="vbCreatorChannelV50Styles">
+  #vbv50ChannelModal {
+    position: fixed;
+    inset: 0;
+    z-index: 10008;
+    display: none;
+    background: #05070c;
+    color: #f8fafc;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  #vbv50ChannelModal.is-open { display: flex; }
+  .vbv50-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+    background: #0b0f19;
+    border-bottom: 1px solid rgba(255,255,255,0.12);
+    flex-shrink: 0;
+  }
+  .vbv50-icon-btn {
+    width: 34px; height: 34px; border-radius: 999px;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.18);
+    color: #fff;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 16px; font-weight: 800;
+  }
+  .vbv50-icon-btn:active { transform: scale(0.92); }
+  .vbv50-scroll {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 28px;
+  }
+  .vbv50-banner {
+    width: 100%;
+    height: 150px;
+    background: linear-gradient(135deg, #1e1b4b 0%, #0f172a 55%, #0c4a6e 100%);
+    background-size: cover;
+    background-position: center;
+    position: relative;
+  }
+  .vbv50-head {
+    padding: 0 14px 12px;
+    position: relative;
+  }
+  .vbv50-av-row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: -38px;
+    margin-bottom: 8px;
+  }
+  .vbv50-avatar {
+    width: 78px;
+    height: 78px;
+    border-radius: 999px;
+    object-fit: cover;
+    border: 3px solid #05070c;
+    background: #1e293b;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.6);
+  }
+  .vbv50-stats {
+    display: flex;
+    gap: 16px;
+    font-size: 12px;
+    color: #cbd5e1;
+    margin: 8px 0 10px;
+  }
+  .vbv50-stats b { color: #fff; font-size: 13.5px; }
+  .vbv50-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .vbv50-btn-follow {
+    padding: 7px 18px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #ec4899, #8b5cf6);
+    border: 0;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .vbv50-btn-follow.is-following {
+    background: rgba(255,255,255,0.14);
+    border: 1px solid rgba(255,255,255,0.28);
+  }
+  .vbv50-btn-sec {
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.22);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .vbv50-tabs {
+    display: flex;
+    border-bottom: 1px solid rgba(255,255,255,0.14);
+    margin: 0 14px 10px;
+  }
+  .vbv50-tab {
+    flex: 1;
+    text-align: center;
+    padding: 9px 4px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #94a3b8;
+    background: transparent;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+  }
+  .vbv50-tab.active {
+    color: #38bdf8;
+    border-bottom-color: #38bdf8;
+  }
+  .vbv50-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 3px;
+    padding: 0 10px;
+  }
+  .vbv50-tile {
+    aspect-ratio: 9 / 12;
+    background: #111827;
+    position: relative;
+    overflow: hidden;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .vbv50-tile img, .vbv50-tile video {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+  }
+  .vbv50-tile-badge {
+    position: absolute;
+    bottom: 4px; left: 4px;
+    background: rgba(0,0,0,0.72);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+  .vbv50-swipe-hint {
+    text-align: center;
+    font-size: 10.5px;
+    color: #64748b;
+    padding: 6px 0 2px;
+  }
+</style>
+
+<script id="vbCreatorChannelV50Script">
+(function() {
+  if (window.__vbV50Loaded) return;
+  window.__vbV50Loaded = true;
+
+  var activeTab = 'all';
+  var activeCreatorName = '';
+  var creatorOrder = [];
+  var touchStartX = 0;
+
+  function collectAllCreators() {
+    var seen = {};
+    var out = [];
+    if (typeof posts !== 'undefined' && Array.isArray(posts)) {
+      posts.forEach(function(p) {
+        var n = String((p && p.user) || '').trim();
+        if (n && !seen[n.toLowerCase()]) {
+          seen[n.toLowerCase()] = true;
+          out.push(n);
+        }
+      });
+    }
+    return out;
+  }
+
+  function ensureModal() {
+    var m = document.getElementById('vbv50ChannelModal');
+    if (m) return m;
+    m = document.createElement('div');
+    m.id = 'vbv50ChannelModal';
+    m.innerHTML =
+      '<div class="vbv50-topbar">' +
+        '<button type="button" class="vbv50-icon-btn" id="vbv50BackBtn" aria-label="Back">←</button>' +
+        '<div id="vbv50TopName" style="flex:1;font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Creator</div>' +
+        '<button type="button" class="vbv50-icon-btn" id="vbv50PrevBtn" title="Previous Creator">‹</button>' +
+        '<button type="button" class="vbv50-icon-btn" id="vbv50NextBtn" title="Next Creator">›</button>' +
+      '</div>' +
+      '<div class="vbv50-scroll" id="vbv50ScrollBody"></div>';
+    document.body.appendChild(m);
+
+    m.querySelector('#vbv50BackBtn').onclick = closeChannel;
+    m.querySelector('#vbv50PrevBtn').onclick = function() { stepCreator(-1); };
+    m.querySelector('#vbv50NextBtn').onclick = function() { stepCreator(1); };
+
+    // Touch swipe left/right between Creator IDs!
+    m.addEventListener('touchstart', function(e) {
+      if (e.touches && e.touches[0]) touchStartX = e.touches[0].clientX;
+    }, { passive: true });
+    m.addEventListener('touchend', function(e) {
+      if (!e.changedTouches || !e.changedTouches[0]) return;
+      var dx = e.changedTouches[0].clientX - touchStartX;
+      if (Math.abs(dx) > 75) stepCreator(dx < 0 ? 1 : -1);
+    }, { passive: true });
+    return m;
+  }
+
+  function closeChannel() {
+    var m = document.getElementById('vbv50ChannelModal');
+    if (m) m.classList.remove('is-open');
+  }
+
+  function stepCreator(dir) {
+    if (!creatorOrder.length) creatorOrder = collectAllCreators();
+    if (creatorOrder.length < 2) return;
+    var idx = creatorOrder.findIndex(function(n) { return n.toLowerCase() === activeCreatorName.toLowerCase(); });
+    if (idx < 0) idx = 0;
+    var nextIdx = (idx + dir + creatorOrder.length) % creatorOrder.length;
+    renderChannel(creatorOrder[nextIdx]);
+  }
+
+  function getCreatorMeta(name) {
+    var key = String(name || '').trim().toLowerCase();
+    var prof = (window.__vbCreatorProfilesByName && window.__vbCreatorProfilesByName[key]) || null;
+    var myName = String((document.getElementById('profileDisplayName') || {}).innerText || '').trim().toLowerCase();
+    var isMe = myName && myName === key;
+    var defaultAv = (window.__VB_ASSETS && window.__VB_ASSETS.VB_ASSET_0) || '';
+    var cPosts = (typeof posts !== 'undefined' && Array.isArray(posts))
+      ? posts.filter(function(p) { return p && String(p.user || '').trim().toLowerCase() === key; })
+      : [];
+    var av = (prof && prof.avatar_url && /^https?:\/\//i.test(prof.avatar_url)) ? prof.avatar_url
+      : (isMe ? (((document.getElementById('profilePic') || {}).src) || defaultAv) : ((cPosts[0] && cPosts[0].avatar) || defaultAv));
+    if (av && typeof vbIsCoverMediaUrl === 'function' && vbIsCoverMediaUrl(av)) av = defaultAv;
+    var cv = (prof && prof.cover_url && /^https?:\/\//i.test(prof.cover_url)) ? prof.cover_url
+      : (isMe ? (localStorage.getItem('viralbook_cover_url_v1') || '') : ((cPosts[0] && cPosts[0].coverUrl) || ''));
+    return { prof: prof, posts: cPosts, avatar: av, cover: cv, isMe: isMe };
+  }
+
+  function renderChannel(name) {
+    activeCreatorName = String(name || 'Creator').trim();
+    creatorOrder = collectAllCreators();
+    var m = ensureModal();
+    var meta = getCreatorMeta(activeCreatorName);
+    var reelsCount = meta.posts.filter(function(p) { return !!(p.video || p.format === 'reel'); }).length;
+    var totalLikes = meta.posts.reduce(function(sum, p) { return sum + (Number(p.likes) || 0); }, 0);
+    var isFollowing = (typeof vbIsUserFollowed === 'function') ? vbIsUserFollowed(activeCreatorName) : false;
+
+    m.querySelector('#vbv50TopName').textContent = activeCreatorName;
+
+    var filtered = meta.posts.filter(function(p) {
+      if (activeTab === 'reels') return !!(p.video || p.format === 'reel');
+      if (activeTab === 'photos') return !!(!p.video && p.img);
+      return true;
+    });
+
+    var gridHtml = filtered.map(function(p) {
+      var safeId = String(p.id).replace(/'/g, '');
+      var inner = p.video
+        ? '<video src="' + String(p.video).replace(/"/g,'') + '" muted preload="metadata" playsinline></video><span class="vbv50-tile-badge">▶ Reel</span>'
+        : (p.img ? '<img src="' + String(p.img).replace(/"/g,'') + '" loading="lazy" alt="post">' : '<div style="padding:10px;font-size:11px;color:#e2e8f0;">' + String(p.text || 'Post').slice(0, 48).replace(/</g,'&lt;') + '</div>');
+      return '<div class="vbv50-tile" data-pid="' + safeId + '" data-isvid="' + (p.video ? '1' : '0') + '">' + inner + '</div>';
+    }).join('') || '<div style="grid-column:1/-1;text-align:center;padding:24px;font-size:12px;color:#94a3b8;">Is tab mein abhi koi post nahi hai.</div>';
+
+    var bannerStyle = meta.cover ? ("background-image:url('" + String(meta.cover).replace(/'/g,'') + "');") : '';
+    var body = m.querySelector('#vbv50ScrollBody');
+    body.innerHTML =
+      '<div class="vbv50-banner" style="' + bannerStyle + '"></div>' +
+      '<div class="vbv50-head">' +
+        '<div class="vbv50-av-row">' +
+          '<img class="vbv50-avatar" src="' + String(meta.avatar).replace(/"/g,'') + '" alt="' + activeCreatorName.replace(/"/g,'') + '">' +
+          '<span style="font-size:10.5px;color:#38bdf8;font-weight:700;padding-bottom:6px;">' + (meta.isMe ? 'Your Channel' : 'Creator ID') + '</span>' +
+        '</div>' +
+        '<div style="font-size:19px;font-weight:900;display:flex;align-items:center;gap:6px;">' +
+          '<span>' + activeCreatorName.replace(/</g,'&lt;') + '</span>' +
+          '<span class="material-symbols-outlined" style="font-size:18px;color:#38bdf8;font-variation-settings:\'FILL\' 1;">verified</span>' +
+        '</div>' +
+        '<div class="vbv50-stats">' +
+          '<span><b>' + meta.posts.length + '</b> Posts</span>' +
+          '<span><b>' + reelsCount + '</b> Reels</span>' +
+          '<span><b>' + totalLikes + '</b> Likes</span>' +
+        '</div>' +
+        '<div class="vbv50-actions">' +
+          (meta.isMe ? '' : '<button type="button" id="vbv50FollowBtn" class="vbv50-btn-follow ' + (isFollowing ? 'is-following' : '') + '">' + (isFollowing ? 'Following ✓' : 'Follow') + '</button>') +
+          '<button type="button" id="vbv50ShareBtn" class="vbv50-btn-sec">Share Channel</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="vbv50-tabs">' +
+        '<button type="button" class="vbv50-tab ' + (activeTab==='all'?'active':'') + '" data-tab="all">All</button>' +
+        '<button type="button" class="vbv50-tab ' + (activeTab==='reels'?'active':'') + '" data-tab="reels">Reels</button>' +
+        '<button type="button" class="vbv50-tab ' + (activeTab==='photos'?'active':'') + '" data-tab="photos">Photos</button>' +
+      '</div>' +
+      '<div class="vbv50-grid">' + gridHtml + '</div>' +
+      '<div class="vbv50-swipe-hint">‹ Left / Right swipe karke doosre creators ki ID dekhein ›</div>';
+
+    var fb = body.querySelector('#vbv50FollowBtn');
+    if (fb) {
+      fb.onclick = function() {
+        var first = meta.posts[0];
+        if (first && typeof vbToggleLikeAndFollow === 'function') {
+          vbToggleLikeAndFollow(first.id);
+        }
+        if (typeof showAppToast === 'function') showAppToast(activeCreatorName + ' Follow updated!');
+        setTimeout(function() { renderChannel(activeCreatorName); }, 250);
+      };
+    }
+    var sb = body.querySelector('#vbv50ShareBtn');
+    if (sb) {
+      sb.onclick = function() {
+        var u = 'https://viralap1991-star.github.io/viralbook-live/?creator=' + encodeURIComponent(activeCreatorName);
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).catch(function(){});
+        if (typeof showAppToast === 'function') showAppToast('Channel link copied!');
+      };
+    }
+    body.querySelectorAll('.vbv50-tab').forEach(function(t) {
+      t.onclick = function() {
+        activeTab = this.getAttribute('data-tab') || 'all';
+        renderChannel(activeCreatorName);
+      };
+    });
+    body.querySelectorAll('.vbv50-tile').forEach(function(tile) {
+      tile.onclick = function() {
+        var pid = this.getAttribute('data-pid');
+        var isVid = this.getAttribute('data-isvid') === '1';
+        closeChannel();
+        if (isVid && typeof window.navigateTo === 'function') {
+          window.navigateTo('reels');
+          setTimeout(function() {
+            var el = document.getElementById('vbReelCard-' + pid);
+            if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }, 220);
+        } else if (typeof window.openPostDetail === 'function') {
+          window.openPostDetail(pid);
+        }
+      };
+    });
+
+    m.classList.add('is-open');
+  }
+
+  // Override vbOpenCreatorProfile so every creator click opens this full YouTube-style Channel Sheet!
+  window.vbOpenCreatorProfile = function(name) {
+    activeTab = 'all';
+    renderChannel(name || 'Creator');
+  };
+
+  // One-tap delegation: tap creator name or round avatar inside Reels or Feed to open their full ID!
+  document.addEventListener('click', function(e) {
+    var t = e.target;
+    if (!t || t.closest('button') || t.closest('#vbv50ChannelModal')) return;
+    // Reels bottom-left creator row
+    var reelSlide = t.closest('#view-reels .vb-reel-slide');
+    if (reelSlide) {
+      var info = t.closest('.absolute.bottom-4.left-3');
+      if (info) {
+        var nameSpan = info.querySelector('.font-extrabold');
+        if (nameSpan && nameSpan.textContent) {
+          e.stopPropagation();
+          window.vbOpenCreatorProfile(nameSpan.textContent.trim());
+        }
+      }
+      return;
+    }
+    // Feed article header avatar/name
+    var art = t.closest('#view-feed article');
+    if (art && t.tagName === 'IMG' && t.classList.contains('rounded-full')) {
+      var nm = art.querySelector('h3, .font-bold, .font-extrabold');
+      if (nm && nm.textContent) {
+        e.stopPropagation();
+        window.vbOpenCreatorProfile(nm.textContent.trim());
+      }
+    }
+  }, true);
+})();
+</script>
 
 </body></html>
