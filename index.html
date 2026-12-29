@@ -1,4 +1,16 @@
-<!DOCTYPE html><html lang="hi" class="dark"><head>
+<!DOCTYPE html><html lang="hi" class="dark vb-booting"><head>
+<style id="vbZeroFlashBootHeadV62">
+  html.vb-booting,
+  html.vb-booting body {
+    background: #000000 !important;
+    overflow: hidden !important;
+  }
+  html.vb-booting body > *:not(#vbBootCurtain):not(script):not(style) {
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+</style>
   <meta charset="UTF-8">
   <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin>
   <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
@@ -1224,7 +1236,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     (function() {
       var bootStart = Date.now();
       var MIN_INTRO_MS = 1280;
-      var MAX_WAIT_MS = 10000;
+      var MAX_WAIT_MS = 15000;
       document.documentElement.classList.add('vb-booting');
       var ic = document.getElementById('pwaAppIcon');
       var bl = document.getElementById('vbBootLogoImg');
