@@ -22784,7 +22784,7 @@ window.vbTogglePostShareRow = function (postId) {
   html:not(.vb-booting) body:not(.vb-reels-active):not(.vb-reels-fullscreen):not(.vb-studio-open) #vbThemeSwitchFab,
   html:not(.vb-booting) body:not(.vb-reels-active):not(.vb-reels-fullscreen):not(.vb-studio-open) #vbExpansionHubBtn {
     position: fixed !important;
-    bottom: calc(var(--vb-nav-h, 74px) + 12px) !important;
+    bottom: max(84px, calc(var(--vb-nav-h, 74px) + 12px)) !important;
     z-index: 92 !important;
     height: 29px !important;
     min-height: 29px !important;
