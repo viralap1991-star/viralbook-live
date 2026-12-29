@@ -22777,4 +22777,45 @@ window.vbTogglePostShareRow = function (postId) {
 })();
 </script>
 
+
+<style id="vbFloatingFabsAboveNavV66Styles">
+  /* v66: Place Login, Light/Dark Theme, and Hub buttons cleanly 12px above live <nav> height */
+  html:not(.vb-booting) body:not(.vb-reels-active):not(.vb-reels-fullscreen):not(.vb-studio-open) #vbEmailOtpFab,
+  html:not(.vb-booting) body:not(.vb-reels-active):not(.vb-reels-fullscreen):not(.vb-studio-open) #vbThemeSwitchFab,
+  html:not(.vb-booting) body:not(.vb-reels-active):not(.vb-reels-fullscreen):not(.vb-studio-open) #vbExpansionHubBtn {
+    position: fixed !important;
+    bottom: calc(var(--vb-nav-h, 74px) + 12px) !important;
+    z-index: 92 !important;
+    height: 29px !important;
+    min-height: 29px !important;
+    padding: 0 11px !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+  }
+  html:not(.vb-booting) #vbEmailOtpFab { left: 10px !important; right: auto !important; }
+  html:not(.vb-booting) #vbThemeSwitchFab { right: 80px !important; left: auto !important; }
+  html:not(.vb-booting) #vbExpansionHubBtn { right: 10px !important; left: auto !important; }
+
+  /* Keep them hidden cleanly during Reels fullscreen & Camera Studio */
+  body.vb-reels-active #vbEmailOtpFab,
+  body.vb-reels-active #vbThemeSwitchFab,
+  body.vb-reels-active #vbExpansionHubBtn,
+  body.vb-reels-fullscreen #vbEmailOtpFab,
+  body.vb-reels-fullscreen #vbThemeSwitchFab,
+  body.vb-reels-fullscreen #vbExpansionHubBtn,
+  body.vb-studio-open #vbEmailOtpFab,
+  body.vb-studio-open #vbThemeSwitchFab,
+  body.vb-studio-open #vbExpansionHubBtn {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+
+  /* Extra bottom scroll cushion on non-Reels tabs so last card scrolls above the 3 buttons */
+  body:not(.vb-reels-fullscreen) main {
+    padding-bottom: calc(var(--vb-nav-h, 74px) + 56px) !important;
+  }
+</style>
+
 </body></html>
