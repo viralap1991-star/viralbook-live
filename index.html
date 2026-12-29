@@ -79,7 +79,7 @@
     main section { contain: layout style; }
     * { -webkit-tap-highlight-color: transparent; }
     button, a { touch-action: manipulation; }
-    html { scroll-behavior: smooth; }
+    html { scroll-behavior: auto; }
 
     #brandLogoText {
       display: inline-flex;
@@ -1177,6 +1177,30 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       var bootStart = Date.now();
       var MIN_INTRO_MS = 1280;
       var MAX_WAIT_MS = 10000;
+      // v59: Skip logo curtain if user is already logged in OR already saw it once (only show once on fresh visit / after logout)
+      var _vbSkipIntro = false;
+      try {
+        var _vbManualOut = localStorage.getItem('vb_manual_logout_v56') === '1';
+        var _vbHasSess = false;
+        var _vbSessRaw = localStorage.getItem('vb_sb_session_v1');
+        if (_vbSessRaw) {
+          var _vbSess = JSON.parse(_vbSessRaw);
+          _vbHasSess = !!(_vbSess && _vbSess.access_token && _vbSess.user && _vbSess.user.id);
+        }
+        var _vbSeenOnce = localStorage.getItem('vb_boot_intro_shown_v59') === '1';
+        if ((_vbHasSess || _vbSeenOnce) && !_vbManualOut) {
+          _vbSkipIntro = true;
+        } else {
+          localStorage.setItem('vb_boot_intro_shown_v59', '1');
+        }
+      } catch (_) {}
+      if (_vbSkipIntro) {
+        document.documentElement.classList.remove('vb-booting');
+        document.documentElement.classList.add('vb-boot-ready');
+        var _vbEl = document.getElementById('vbBootCurtain');
+        if (_vbEl && _vbEl.parentNode) _vbEl.parentNode.removeChild(_vbEl);
+        return;
+      }
       document.documentElement.classList.add('vb-booting');
       var ic = document.getElementById('pwaAppIcon');
       var bl = document.getElementById('vbBootLogoImg');
@@ -3849,7 +3873,20 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
           : 'flex flex-col items-center justify-center gap-gutter-xs py-gutter-sm text-dark-on-surface-variant hover:text-dark-on-surface';
       });
       currentViewName = view;
-      window.scrollTo(0, 0);
+      try {
+        var _vbSafeViews = { feed: 1, reels: 1, chat: 1, 'ai-studio': 1, ads: 1, shop: 1, analytics: 1, settings: 1 };
+        if (_vbSafeViews[view]) {
+          sessionStorage.setItem('vb_active_view_v59', view);
+          localStorage.setItem('vb_active_view_v59', view);
+        }
+      } catch (_) {}
+      try {
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+      } catch (_) {
+        window.scrollTo(0, 0);
+      }
+      if (document.documentElement) document.documentElement.scrollTop = 0;
+      if (document.body) document.body.scrollTop = 0;
     }
 
     function openPostDetail(id) {
@@ -22298,6 +22335,7 @@ window.vbTogglePostShareRow = function (postId) {
       try {
         localStorage.setItem('vb_manual_logout_v56', '1');
         localStorage.removeItem(BAK_KEY);
+        localStorage.removeItem('vb_boot_intro_shown_v59');
       } catch (_) {}
     }
   }, true);
@@ -22423,6 +22461,111 @@ window.vbTogglePostShareRow = function (postId) {
       el.value = '';
     }
   }, true);
+})();
+</script>
+
+
+<style id="vbNotifScrollLockV58Styles">
+  #vbNotifBackdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 94;
+    background: rgba(0, 0, 0, 0.45);
+    display: none;
+    touch-action: none;
+  }
+  #vbNotifBackdrop.is-open {
+    display: block;
+  }
+  #vbNotifPanel {
+    overscroll-behavior: contain !important;
+    max-height: min(72vh, calc(100dvh - 150px)) !important;
+    z-index: 95 !important;
+  }
+  #vbNotifList {
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    overscroll-behavior: contain !important;
+    overscroll-behavior-y: contain !important;
+    touch-action: pan-y !important;
+  }
+  body.vb-notif-open {
+    overflow: hidden !important;
+    touch-action: none !important;
+  }
+</style>
+
+<script id="vbNotifScrollLockV58Script">
+(function() {
+  if (window.__vbV58Loaded) return;
+  window.__vbV58Loaded = true;
+
+  function ensureBackdrop() {
+    var bd = document.getElementById('vbNotifBackdrop');
+    if (bd) return bd;
+    bd = document.createElement('div');
+    bd.id = 'vbNotifBackdrop';
+    bd.addEventListener('click', function() {
+      if (typeof vbToggleNotifPanel === 'function') vbToggleNotifPanel(false);
+    });
+    bd.addEventListener('touchmove', function(e) { e.preventDefault(); }, { passive: false });
+    document.body.appendChild(bd);
+    return bd;
+  }
+
+  function syncNotifLock() {
+    var panel = document.getElementById('vbNotifPanel');
+    var isOpen = !!(panel && !panel.classList.contains('hidden'));
+    var bd = ensureBackdrop();
+    bd.classList.toggle('is-open', isOpen);
+    document.body.classList.toggle('vb-notif-open', isOpen);
+  }
+
+  // Observe #vbNotifPanel class changes so lock/unlock ALWAYS stays in sync (X, outside tap, bell icon)
+  function initObserver() {
+    var panel = document.getElementById('vbNotifPanel');
+    if (!panel || panel.__vbV58Observed) return;
+    panel.__vbV58Observed = true;
+    var obs = new MutationObserver(syncNotifLock);
+    obs.observe(panel, { attributes: true, attributeFilter: ['class'] });
+    syncNotifLock();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initObserver);
+  } else {
+    initObserver();
+  }
+  setTimeout(initObserver, 400);
+})();
+</script>
+
+
+<script id="vbInstantRefreshKeepTabV59Script">
+(function() {
+  if (window.__vbV59Loaded) return;
+  window.__vbV59Loaded = true;
+
+  var SAFE_VIEWS = { feed: 1, reels: 1, chat: 1, 'ai-studio': 1, ads: 1, shop: 1, analytics: 1, settings: 1 };
+
+  function restoreTab() {
+    try {
+      // Do not override ?post= deep links
+      var qs = new URLSearchParams(window.location.search || '');
+      if (qs.get('post') || qs.get('creator')) return;
+      var saved = sessionStorage.getItem('vb_active_view_v59') || localStorage.getItem('vb_active_view_v59') || '';
+      if (saved && SAFE_VIEWS[saved] && saved !== 'feed' && typeof window.navigateTo === 'function') {
+        window.navigateTo(saved);
+      }
+    } catch (_) {}
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function() { setTimeout(restoreTab, 60); });
+  } else {
+    setTimeout(restoreTab, 60);
+  }
 })();
 </script>
 
