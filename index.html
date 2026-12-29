@@ -659,7 +659,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     background: radial-gradient(circle at 12% 0%, rgba(225, 29, 72, 0.16) 0%, transparent 42%),
                 radial-gradient(circle at 88% 4%, rgba(14, 165, 233, 0.16) 0%, transparent 44%),
                 linear-gradient(180deg, #0d1018 0%, #090b11 100%) !important;
-    background-attachment: fixed !important;
+    background-attachment: scroll !important;
   }
   header.sticky, nav[aria-label="Primary Mobile Navigation"] {
     background: rgba(17, 19, 24, 0.96) !important;
@@ -944,7 +944,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     padding: 0 11px !important;
     z-index: 65 !important;
   }
-  main, #view-profile, #view-chat, #view-reels {
+  main, #view-profile, #view-chat {
     padding-bottom: 132px !important;
   }
   #view-feed {
@@ -1067,6 +1067,49 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
   main {
     padding-bottom: 96px !important;
   }
+</style>
+
+
+<style id="vbReelsAndNavSafeV63Styles">
+  html:not(.vb-booting) nav[aria-label="Primary Mobile Navigation"],
+  html:not(.vb-booting) nav.fixed.bottom-0 {
+    position: fixed !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    z-index: 93 !important;
+    min-height: 62px !important;
+    height: auto !important;
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    transform: translateZ(0) !important;
+    -webkit-transform: translateZ(0) !important;
+  }
+  body.vb-reels-fullscreen #view-reels:not(.hidden) {
+    min-height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: hidden !important;
+  }
+  body.vb-reels-fullscreen #reelsSwipeContainer {
+    height: calc(100dvh - 64px) !important;
+    max-height: none !important;
+    padding-bottom: 0 !important;
+  }
+  body.vb-reels-fullscreen #reelsSwipeContainer > .vb-reel-slide,
+  body.vb-reels-fullscreen #reelsSwipeContainer > div {
+    height: calc(100dvh - 64px) !important;
+    min-height: calc(100dvh - 64px) !important;
+  }
+  body.vb-reels-fullscreen main {
+    padding-bottom: 0 !important;
+  }
+  /* Guarantee Notification backdrop stays strictly above bottom nav when open */
+  #vbNotifBackdrop { z-index: 94 !important; }
+  #vbNotifPanel { z-index: 95 !important; }
 </style>
 
 </head>
@@ -1236,7 +1279,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
     (function() {
       var bootStart = Date.now();
       var MIN_INTRO_MS = 1280;
-      var MAX_WAIT_MS = 15000;
+      var MAX_WAIT_MS = 6500;
       document.documentElement.classList.add('vb-booting');
       var ic = document.getElementById('pwaAppIcon');
       var bl = document.getElementById('vbBootLogoImg');
@@ -22604,5 +22647,134 @@ window.vbTogglePostShareRow = function (postId) {
 })();
 </script>
 
+
+
+<style id="vbReelsFullScreenLockV65Styles">
+  /* v65 ROOT FIX: Eliminate the 132px padding-bottom gap & slide clipping on Reels.
+     Lock #view-reels from top:0 directly to the exact top edge of <nav> (--vb-nav-h)
+     so it works with 0px gap on PWA fullscreen, Chrome, AND content:// previews. */
+  body.vb-reels-fullscreen {
+    overflow: hidden !important;
+    overscroll-behavior: none !important;
+  }
+  body.vb-reels-fullscreen main {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+  }
+  body.vb-reels-fullscreen #view-reels:not(.hidden) {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: var(--vb-nav-h, 64px) !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    gap: 0 !important;
+    z-index: 40 !important;
+    overflow: hidden !important;
+    background: #000000 !important;
+    box-sizing: border-box !important;
+  }
+  body.vb-reels-fullscreen #reelsSwipeContainer {
+    position: relative !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    scroll-snap-type: y mandatory !important;
+    -webkit-overflow-scrolling: touch !important;
+    background: #000000 !important;
+    box-sizing: border-box !important;
+  }
+  body.vb-reels-fullscreen #reelsSwipeContainer > .vb-reel-slide,
+  body.vb-reels-fullscreen #reelsSwipeContainer > div {
+    position: relative !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 100% !important;
+    max-height: 100% !important;
+    flex: 0 0 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+  /* Keep creator row, caption, Original Audio, Product & actions cleanly above nav */
+  body.vb-reels-fullscreen #view-reels .vb-reel-slide > .absolute.bottom-4.left-3,
+  body.vb-reels-fullscreen #view-reels .vb-reel-slide > .absolute.right-3.bottom-4 {
+    bottom: 16px !important;
+  }
+</style>
+
+<script id="vbReelsFullScreenLockV65Script">
+(function() {
+  if (window.__vbV65Loaded) return;
+  window.__vbV65Loaded = true;
+
+  function syncNavHeight() {
+    try {
+      var nav = document.querySelector('nav[aria-label="Primary Mobile Navigation"]') || document.querySelector('nav.fixed.bottom-0');
+      if (!nav) return;
+      var r = nav.getBoundingClientRect();
+      if (r && r.height > 20) {
+        var h = Math.max(56, Math.round(r.height));
+        document.documentElement.style.setProperty('--vb-nav-h', h + 'px');
+      }
+    } catch (_) {}
+  }
+
+  function syncReelsFlagAndSize() {
+    try {
+      var vr = document.getElementById('view-reels');
+      var isReels = !!(vr && !vr.classList.contains('hidden'));
+      document.body.classList.toggle('vb-reels-fullscreen', isReels);
+      document.body.classList.toggle('vb-reels-active', isReels);
+      syncNavHeight();
+    } catch (_) {}
+  }
+
+  function attach() {
+    syncReelsFlagAndSize();
+    var nav = document.querySelector('nav[aria-label="Primary Mobile Navigation"]') || document.querySelector('nav.fixed.bottom-0');
+    if (nav && typeof ResizeObserver === 'function') {
+      try {
+        var ro = new ResizeObserver(syncNavHeight);
+        ro.observe(nav);
+      } catch (_) {}
+    }
+    var vr = document.getElementById('view-reels');
+    if (vr && typeof MutationObserver === 'function') {
+      try {
+        var mo = new MutationObserver(syncReelsFlagAndSize);
+        mo.observe(vr, { attributes: true, attributeFilter: ['class'] });
+      } catch (_) {}
+    }
+    window.addEventListener('resize', syncNavHeight, { passive: true });
+    window.addEventListener('orientationchange', function() { setTimeout(syncNavHeight, 120); }, { passive: true });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', syncNavHeight, { passive: true });
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', attach);
+  } else {
+    attach();
+  }
+  setTimeout(attach, 300);
+  setTimeout(syncReelsFlagAndSize, 900);
+})();
+</script>
 
 </body></html>
