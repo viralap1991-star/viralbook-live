@@ -15907,32 +15907,69 @@ window.vbTogglePostShareRow = function (postId) {
                 if (typeof window.vbEnsureFreshSession === 'function') {
                   await window.vbEnsureFreshSession(false);
                 }
-                if (newest.img && /^data:image\//i.test(newest.img) && typeof window.vbUploadMediaToSupabase === 'function') {
+                var hadLocalImg = !!(newest.img && /^data:image\//i.test(newest.img));
+                var hadLocalVid = !!(newest.video && /^blob:/i.test(newest.video));
+                var mediaFailedMsg = '';
+                if ((hadLocalImg || hadLocalVid) && typeof window.vbShowUploadBanner === 'function') {
+                  window.vbShowUploadBanner('Uploading media… please wait', 'info', null);
+                }
+                if (hadLocalImg && typeof window.vbUploadMediaToSupabase === 'function') {
                   var bRes = await fetch(newest.img);
                   var imgBlob = await bRes.blob();
+                  if (typeof window.vbCompressPhotoBlob === 'function') {
+                    imgBlob = await window.vbCompressPhotoBlob(imgBlob, 1440, 0.80);
+                  }
                   var upImg = await window.vbUploadMediaToSupabase(imgBlob, 'posts');
                   if (upImg) {
                     newest.img = upImg;
                     if (typeof saveAppState === 'function') saveAppState();
                     if (typeof renderFeed === 'function') renderFeed();
                     if (typeof renderReelsFeed === 'function') renderReelsFeed();
+                  } else {
+                    mediaFailedMsg = 'Photo upload fail hua (network/login check karein). Post gayab hone se bachaya gaya!';
                   }
                 }
-                if (newest.video && /^blob:/i.test(newest.video) && typeof window.vbUploadMediaToSupabase === 'function') {
+                if (!mediaFailedMsg && hadLocalVid && typeof window.vbUploadMediaToSupabase === 'function') {
                   var vRes = await fetch(newest.video);
                   var vBlob = await vRes.blob();
-                  var upVid = await window.vbUploadMediaToSupabase(vBlob, 'posts');
-                  if (upVid) {
-                    newest.video = upVid;
-                    if (typeof saveAppState === 'function') saveAppState();
-                    if (typeof renderFeed === 'function') renderFeed();
-                    if (typeof renderReelsFeed === 'function') renderReelsFeed();
+                  var maxBytes = 50 * 1024 * 1024;
+                  if (vBlob && vBlob.size > maxBytes) {
+                    mediaFailedMsg = 'Video 50 MB se badi hai (' + (vBlob.size / (1024 * 1024)).toFixed(1) + ' MB). 720p mein chhota karein ya YouTube Link daalein!';
+                  } else {
+                    var upVid = await window.vbUploadMediaToSupabase(vBlob, 'posts');
+                    if (upVid) {
+                      newest.video = upVid;
+                      if (typeof saveAppState === 'function') saveAppState();
+                      if (typeof renderFeed === 'function') renderFeed();
+                      if (typeof renderReelsFeed === 'function') renderReelsFeed();
+                    } else {
+                      mediaFailedMsg = 'Video upload fail hua (slow network/session check karein). Retry dabayein!';
+                    }
                   }
                 }
-              } catch (_) {}
+                if (mediaFailedMsg) {
+                  if (typeof window.vbShowUploadBanner === 'function') {
+                    window.vbShowUploadBanner(mediaFailedMsg, 'error', newest);
+                  } else if (typeof showAppToast === 'function') {
+                    showAppToast(mediaFailedMsg);
+                  }
+                  return;
+                }
+              } catch (upErr) {
+                var em = 'Upload error: ' + ((upErr && upErr.message) ? String(upErr.message).slice(0, 90) : 'Network issue');
+                if (typeof window.vbShowUploadBanner === 'function') {
+                  window.vbShowUploadBanner(em, 'error', newest);
+                } else if (typeof showAppToast === 'function') {
+                  showAppToast(em);
+                }
+                return;
+              }
               var saved = await pushPostToSupabase(newest);
-              if (saved && typeof showAppToast === 'function') {
-                showAppToast('☁️ पोस्ट लाइव हो गई — अब सभी यूज़र्स को दिखेगी!');
+              if (saved) {
+                if (typeof window.vbHideUploadBanner === 'function') window.vbHideUploadBanner();
+                if (typeof showAppToast === 'function') showAppToast('☁️ पोस्ट लाइव हो गई — अब सभी यूज़र्स को दिखेगी!');
+              } else if (typeof window.vbShowUploadBanner === 'function') {
+                window.vbShowUploadBanner('Database save fail hua — Login/network check karke Retry karein.', 'error', newest);
               }
             })();
           }
@@ -19443,7 +19480,7 @@ window.vbTogglePostShareRow = function (postId) {
   window.__vbAuthSessionV14Loaded = true;
 
   var SES_KEY = 'vb_sb_session_v1';
-  var REFRESH_BUFFER_SEC = 180; // Refresh token if expiring within 3 minutes
+  var REFRESH_BUFFER_SEC = 900; // Refresh token if expiring within 3 minutes
   var inFlightRefresh = null;
 
   function getSupaCfg() {
@@ -21985,5 +22022,408 @@ window.vbTogglePostShareRow = function (postId) {
     cursor: pointer !important;
   }
 </style>
+
+
+<style id="vbUploadSafetyV55Styles">
+  #vbV55UploadBanner {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: 78px;
+    z-index: 10020;
+    background: #0f172a;
+    color: #f8fafc;
+    border: 1px solid rgba(56, 189, 248, 0.55);
+    border-radius: 14px;
+    padding: 10px 12px;
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+    font-size: 12.5px;
+    font-weight: 700;
+  }
+  #vbV55UploadBanner.is-error {
+    background: #3b0a14;
+    border-color: rgba(251, 113, 133, 0.8);
+    color: #fff1f2;
+  }
+  #vbV55UploadBanner button {
+    border-radius: 999px;
+    padding: 5px 12px;
+    font-size: 11.5px;
+    font-weight: 800;
+    cursor: pointer;
+    border: 0;
+    white-space: nowrap;
+  }
+  #vbV55UploadBanner .vb55-retry {
+    background: linear-gradient(135deg, #ec4899, #8b5cf6);
+    color: #ffffff;
+  }
+  #vbV55UploadBanner .vb55-close {
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+  }
+</style>
+
+<script id="vbUploadSpeedV55Script">
+(function() {
+  if (window.__vbV55Loaded) return;
+  window.__vbV55Loaded = true;
+
+  var lastFailedPost = null;
+
+  // Detect slow mobile connection so app prioritizes active media instead of heavy preloading
+  window.vbIsSlowNetwork = function() {
+    try {
+      var c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      if (!c) return false;
+      if (c.saveData) return true;
+      var t = String(c.effectiveType || '').toLowerCase();
+      return (t === 'slow-2g' || t === '2g' || t === '3g');
+    } catch (_) {
+      return false;
+    }
+  };
+
+  // Auto-compress camera photos (4-8 MB -> ~200-400 KB) for 10x faster 4G uploads
+  window.vbCompressPhotoBlob = function(blob, maxDim, quality) {
+    return new Promise(function(resolve) {
+      try {
+        if (!blob || !/^image\//i.test(blob.type || '') || blob.size < 220 * 1024) {
+          return resolve(blob);
+        }
+        if (/gif|svg/i.test(blob.type || '')) return resolve(blob);
+        var url = URL.createObjectURL(blob);
+        var img = new Image();
+        img.onload = function() {
+          try {
+            var w = img.naturalWidth || img.width;
+            var h = img.naturalHeight || img.height;
+            var limit = maxDim || 1440;
+            if (window.vbIsSlowNetwork()) limit = Math.min(limit, 1080);
+            if (w > limit || h > limit) {
+              var ratio = Math.min(limit / w, limit / h);
+              w = Math.max(1, Math.round(w * ratio));
+              h = Math.max(1, Math.round(h * ratio));
+            }
+            var cv = document.createElement('canvas');
+            cv.width = w;
+            cv.height = h;
+            var ctx = cv.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            cv.toBlob(function(outBlob) {
+              URL.revokeObjectURL(url);
+              if (outBlob && outBlob.size > 0 && outBlob.size < blob.size) resolve(outBlob);
+              else resolve(blob);
+            }, 'image/jpeg', quality || 0.80);
+          } catch (_) {
+            URL.revokeObjectURL(url);
+            resolve(blob);
+          }
+        };
+        img.onerror = function() {
+          URL.revokeObjectURL(url);
+          resolve(blob);
+        };
+        img.src = url;
+      } catch (_) {
+        resolve(blob);
+      }
+    });
+  };
+
+  function ensureBanner() {
+    var el = document.getElementById('vbV55UploadBanner');
+    if (el) return el;
+    el = document.createElement('div');
+    el.id = 'vbV55UploadBanner';
+    el.innerHTML =
+      '<span id="vbV55UploadText" style="flex:1;min-width:0;line-height:1.35;">Uploading…</span>' +
+      '<div style="display:flex;gap:6px;align-items:center;">' +
+        '<button type="button" id="vbV55RetryBtn" class="vb55-retry" style="display:none;">Retry</button>' +
+        '<button type="button" id="vbV55CloseBtn" class="vb55-close">✕</button>' +
+      '</div>';
+    document.body.appendChild(el);
+    el.querySelector('#vbV55CloseBtn').onclick = function() { el.style.display = 'none'; };
+    el.querySelector('#vbV55RetryBtn').onclick = async function() {
+      if (!lastFailedPost) return;
+      var target = lastFailedPost;
+      el.classList.remove('is-error');
+      el.querySelector('#vbV55UploadText').textContent = 'Retrying upload… please wait';
+      el.querySelector('#vbV55RetryBtn').style.display = 'none';
+      try {
+        if (target.img && /^data:image\//i.test(target.img) && typeof window.vbUploadMediaToSupabase === 'function') {
+          var br = await fetch(target.img);
+          var ib = await br.blob();
+          ib = await window.vbCompressPhotoBlob(ib, 1440, 0.80);
+          var ui = await window.vbUploadMediaToSupabase(ib, 'posts');
+          if (!ui) throw new Error('Photo upload still failing');
+          target.img = ui;
+        }
+        if (target.video && /^blob:/i.test(target.video) && typeof window.vbUploadMediaToSupabase === 'function') {
+          var vr = await fetch(target.video);
+          var vb = await vr.blob();
+          if (vb && vb.size > 50 * 1024 * 1024) {
+            throw new Error('50 MB limit — YouTube Link use karein');
+          }
+          var uv = await window.vbUploadMediaToSupabase(vb, 'posts');
+          if (!uv) throw new Error('Video upload still failing');
+          target.video = uv;
+        }
+        if (typeof pushPostToSupabase === 'function') {
+          var ok = await pushPostToSupabase(target);
+          if (ok) {
+            lastFailedPost = null;
+            el.style.display = 'none';
+            if (typeof saveAppState === 'function') saveAppState();
+            if (typeof renderFeed === 'function') renderFeed();
+            if (typeof renderReelsFeed === 'function') renderReelsFeed();
+            if (typeof showAppToast === 'function') showAppToast('☁️ Retry successful — post live ho gayi!');
+            return;
+          }
+        }
+        throw new Error('Database save failed');
+      } catch (e) {
+        window.vbShowUploadBanner('Retry fail: ' + ((e && e.message) || 'Network issue'), 'error', target);
+      }
+    };
+    return el;
+  }
+
+  window.vbShowUploadBanner = function(msg, type, failedPost) {
+    var el = ensureBanner();
+    el.querySelector('#vbV55UploadText').textContent = String(msg || '');
+    var isErr = (type === 'error');
+    el.classList.toggle('is-error', isErr);
+    lastFailedPost = failedPost || null;
+    el.querySelector('#vbV55RetryBtn').style.display = (isErr && failedPost) ? 'inline-block' : 'none';
+    el.style.display = 'flex';
+  };
+
+  window.vbHideUploadBanner = function() {
+    var el = document.getElementById('vbV55UploadBanner');
+    if (el) el.style.display = 'none';
+  };
+
+  // On slow networks, soften video preloading automatically
+  if (window.vbIsSlowNetwork()) {
+    document.addEventListener('DOMContentLoaded', function() {
+      document.querySelectorAll('video').forEach(function(v) {
+        v.setAttribute('preload', 'none');
+      });
+    });
+  }
+})();
+</script>
+
+
+<script id="vbStayLoggedInV56Script">
+(function() {
+  if (window.__vbV56Loaded) return;
+  window.__vbV56Loaded = true;
+
+  var SES_KEY = 'vb_sb_session_v1';
+  var BAK_KEY = 'vb_sb_session_backup_v1';
+
+  // Ask Android Chrome to keep app storage persistent so login isn't evicted on low disk
+  try {
+    if (navigator.storage && typeof navigator.storage.persist === 'function') {
+      navigator.storage.persist().catch(function(){});
+    }
+  } catch (_) {}
+
+  function readJson(k) {
+    try {
+      var v = JSON.parse(localStorage.getItem(k) || 'null');
+      return (v && v.access_token && v.user && v.user.id) ? v : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function backupNow() {
+    try {
+      var s = readJson(SES_KEY);
+      if (s && s.refresh_token) {
+        localStorage.setItem(BAK_KEY, JSON.stringify(s));
+      }
+    } catch (_) {}
+  }
+
+  // Restore session from backup ONLY if primary key is unexpectedly empty (and not manually logged out)
+  function restoreIfNeeded() {
+    try {
+      if (localStorage.getItem('vb_manual_logout_v56') === '1') return;
+      var primary = readJson(SES_KEY);
+      if (!primary) {
+        var bak = readJson(BAK_KEY);
+        if (bak && bak.refresh_token) {
+          localStorage.setItem(SES_KEY, JSON.stringify(bak));
+        }
+      }
+    } catch (_) {}
+  }
+
+  function clearManualLogoutFlagIfLoggedIn() {
+    try {
+      if (readJson(SES_KEY)) {
+        localStorage.removeItem('vb_manual_logout_v56');
+        backupNow();
+      }
+    } catch (_) {}
+  }
+
+  function silentKeepAlive() {
+    try {
+      restoreIfNeeded();
+      clearManualLogoutFlagIfLoggedIn();
+      if (readJson(SES_KEY) && typeof window.vbEnsureFreshSession === 'function') {
+        window.vbEnsureFreshSession(false).then(function() {
+          backupNow();
+        }).catch(function(){});
+      }
+    } catch (_) {}
+  }
+
+  // Clear backup strictly on explicit user Logout click
+  document.addEventListener('click', function(e) {
+    var btn = e.target && e.target.closest && e.target.closest('button, a');
+    if (!btn) return;
+    var oc = String(btn.getAttribute('onclick') || '');
+    var txt = String(btn.textContent || '').trim().toLowerCase();
+    if (/logout|signout|sign_out/i.test(oc) || txt === 'logout' || txt === 'log out' || txt === 'sign out') {
+      try {
+        localStorage.setItem('vb_manual_logout_v56', '1');
+        localStorage.removeItem(BAK_KEY);
+      } catch (_) {}
+    }
+  }, true);
+
+  // Immediately restore & silently refresh on every app update / page load
+  restoreIfNeeded();
+  setTimeout(silentKeepAlive, 800);
+  // Keep session continuously alive every 10 minutes while open, and on tab return / internet reconnect
+  setInterval(silentKeepAlive, 10 * 60 * 1000);
+  document.addEventListener('visibilitychange', function() {
+    if (!document.hidden) silentKeepAlive();
+  });
+  window.addEventListener('online', silentKeepAlive);
+  window.addEventListener('storage', function(ev) {
+    if (ev && ev.key === SES_KEY && ev.newValue) {
+      clearManualLogoutFlagIfLoggedIn();
+    }
+  });
+})();
+</script>
+
+
+<script id="vbUniquePhoneGuardV57Script">
+(function() {
+  if (window.__vbV57Loaded) return;
+  window.__vbV57Loaded = true;
+
+  var REG_KEY = 'vb_registered_phones_v57';
+
+  function normalizePhone(raw) {
+    var d = String(raw || '').replace(/\D/g, '');
+    if (d.length > 10 && d.startsWith('91')) d = d.slice(2);
+    if (d.length > 10 && d.startsWith('0')) d = d.slice(1);
+    return d.length >= 10 ? d.slice(-10) : '';
+  }
+
+  function readMap() {
+    try {
+      var o = JSON.parse(localStorage.getItem(REG_KEY) || '{}');
+      return (o && typeof o === 'object') ? o : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function writeMap(m) {
+    try { localStorage.setItem(REG_KEY, JSON.stringify(m)); } catch (_) {}
+  }
+
+  function getCurrentUid() {
+    try {
+      var s = JSON.parse(localStorage.getItem('vb_sb_session_v1') || 'null');
+      return (s && s.user && s.user.id) ? String(s.user.id) : '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  window.vbNormalizePhone = normalizePhone;
+
+  // Returns true if allowed (new number OR already belongs to the same user ID)
+  window.vbCheckUniquePhone = function(rawPhone, currentUid) {
+    var p = normalizePhone(rawPhone);
+    if (!p) return true;
+    var map = readMap();
+    var uid = String(currentUid || getCurrentUid() || '');
+    if (map[p] && (!uid || map[p] !== uid)) {
+      return false;
+    }
+    return true;
+  };
+
+  window.vbRegisterUniquePhone = function(rawPhone, currentUid) {
+    var p = normalizePhone(rawPhone);
+    if (!p) return true;
+    var uid = String(currentUid || getCurrentUid() || ('local_' + p));
+    var map = readMap();
+    if (map[p] && map[p] !== uid) {
+      if (typeof showAppToast === 'function') {
+        showAppToast('⚠️ Ye number pehle se ek ID se juda hai! Dobara nayi ID nahi ban sakti — purani ID se Login karein.');
+      }
+      return false;
+    }
+    map[p] = uid;
+    writeMap(map);
+    return true;
+  };
+
+  // Guard any signup/register form submission that includes a phone/mobile input
+  document.addEventListener('submit', function(e) {
+    var form = e.target;
+    if (!form || !form.querySelector) return;
+    var phInput = form.querySelector('input[type="tel"], input[name*="phone" i], input[name*="mobile" i], input[id*="phone" i], input[id*="mobile" i]');
+    if (!phInput) return;
+    var raw = phInput.value || '';
+    var norm = normalizePhone(raw);
+    if (!norm) return;
+    var uid = getCurrentUid();
+    if (!window.vbCheckUniquePhone(norm, uid)) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (typeof showAppToast === 'function') {
+        showAppToast('⚠️ Is number (' + norm + ') se pehle hi ID ban chuki hai! Dobara ID nahi banegi — Login karein.');
+      }
+      return false;
+    }
+    window.vbRegisterUniquePhone(norm, uid);
+  }, true);
+
+  // Also guard phone input changes when user saves a phone number in Profile/Settings
+  document.addEventListener('change', function(e) {
+    var el = e.target;
+    if (!el || el.tagName !== 'INPUT') return;
+    var isTel = el.type === 'tel' || /phone|mobile/i.test(String(el.name || '') + ' ' + String(el.id || ''));
+    if (!isTel) return;
+    var norm = normalizePhone(el.value);
+    if (!norm) return;
+    var uid = getCurrentUid();
+    if (!window.vbCheckUniquePhone(norm, uid)) {
+      if (typeof showAppToast === 'function') {
+        showAppToast('⚠️ Ye number (' + norm + ') pehle se registered hai — doosra number daalein ya purani ID se Login karein.');
+      }
+      el.value = '';
+    }
+  }, true);
+})();
+</script>
 
 </body></html>
