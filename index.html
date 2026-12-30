@@ -22887,4 +22887,137 @@ window.vbTogglePostShareRow = function (postId) {
   }
 </style>
 
+
+<style id="vbModalAndNavStackFixV68Styles">
+  /* v68 ROOT FIX: Modals (especially Owner PIN #securityModal z-[70]) MUST sit ABOVE
+     fixed bottom <nav> (z-index: 93) and floating FABs (z-index: 92) so bottom nav
+     buttons never sit on top of or switch views behind an open Owner modal. */
+  #securityModal:not(.hidden),
+  #addStoryModal:not(.hidden),
+  #profileEditModal:not(.hidden),
+  #storyViewerModal:not(.hidden),
+  #aiAssistantModal:not(.hidden),
+  #mediaZoomModal:not(.hidden),
+  #legalPageModal:not(.hidden),
+  #creatorGuidesModal:not(.hidden),
+  #vbConnectionsModal:not(.hidden),
+  #vbUpiCheckoutModal:not(.hidden),
+  #vbShareFallbackModal:not(.hidden),
+  #vbExpansionHubModal:not(.hidden),
+  #vbEmailOtpModal:not(.hidden),
+  #vbViralShareModal:not(.hidden),
+  #vbQuickCommentModal:not(.hidden),
+  #vbSafetyModal:not(.hidden) {
+    z-index: 200 !important;
+  }
+  /* Hide the 3 floating FABs cleanly whenever a dialog/modal is open */
+  body.vb-modal-open #vbEmailOtpFab,
+  body.vb-modal-open #vbThemeSwitchFab,
+  body.vb-modal-open #vbExpansionHubBtn {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+  /* Ensure bottom nav stays cleanly pinned beneath modals and above normal content */
+  body.vb-modal-open nav[aria-label="Primary Mobile Navigation"],
+  body.vb-modal-open nav.fixed.bottom-0 {
+    pointer-events: none !important;
+  }
+</style>
+
+<script id="vbModalAutoCloseNavV68Script">
+(function() {
+  if (window.__vbV68Loaded) return;
+  window.__vbV68Loaded = true;
+
+  var MODAL_IDS = [
+    'securityModal',
+    'addStoryModal',
+    'profileEditModal',
+    'storyViewerModal',
+    'aiAssistantModal',
+    'mediaZoomModal',
+    'legalPageModal',
+    'creatorGuidesModal',
+    'vbConnectionsModal',
+    'vbUpiCheckoutModal',
+    'vbShareFallbackModal',
+    'vbExpansionHubModal',
+    'vbEmailOtpModal',
+    'vbViralShareModal',
+    'vbQuickCommentModal',
+    'vbSafetyModal'
+  ];
+
+  function isElVisibleModal(el) {
+    if (!el) return false;
+    if (el.classList.contains('hidden')) return false;
+    var cs = window.getComputedStyle ? window.getComputedStyle(el) : null;
+    if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) return false;
+    return true;
+  }
+
+  function syncModalOpenFlag() {
+    try {
+      var anyOpen = false;
+      for (var i = 0; i < MODAL_IDS.length; i++) {
+        var el = document.getElementById(MODAL_IDS[i]);
+        if (isElVisibleModal(el)) { anyOpen = true; break; }
+      }
+      document.body.classList.toggle('vb-modal-open', anyOpen);
+    } catch (_) {}
+  }
+
+  function closeAllOverlaysForNav() {
+    try {
+      var mini = document.getElementById('vbHeaderOwnerMiniMenu');
+      if (mini) mini.classList.add('hidden');
+      MODAL_IDS.forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el && !el.classList.contains('hidden')) {
+          el.classList.add('hidden');
+          el.classList.remove('flex', 'is-open');
+        }
+      });
+    } catch (_) {}
+  }
+
+  function wrapNavigateToV68() {
+    if (typeof window.navigateTo !== 'function' || window.navigateTo.__vbv68Wrapped) return;
+    var prev = window.navigateTo;
+    var wrapped = function(view) {
+      closeAllOverlaysForNav();
+      var res = prev.apply(this, arguments);
+      setTimeout(syncModalOpenFlag, 30);
+      return res;
+    };
+    wrapped.__vbv68Wrapped = true;
+    window.navigateTo = wrapped;
+  }
+
+  function observeModals() {
+    syncModalOpenFlag();
+    if (typeof MutationObserver !== 'function') return;
+    var mo = new MutationObserver(syncModalOpenFlag);
+    MODAL_IDS.forEach(function(id) {
+      var el = document.getElementById(id);
+      if (el) mo.observe(el, { attributes: true, attributeFilter: ['class', 'style'] });
+    });
+  }
+
+  function initV68() {
+    wrapNavigateToV68();
+    observeModals();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initV68);
+  } else {
+    initV68();
+  }
+  setTimeout(initV68, 250);
+  setTimeout(initV68, 900);
+})();
+</script>
+
 </body></html>
