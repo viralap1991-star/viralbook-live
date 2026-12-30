@@ -23020,4 +23020,152 @@ window.vbTogglePostShareRow = function (postId) {
 })();
 </script>
 
+
+<style id="vbReelsBlackScreenFixV69Styles">
+  /* v69 ROOT FIX: Kill Android Chrome blank/black Reels screen & GPU paint drop */
+  body.vb-reels-fullscreen #view-reels:not(.hidden) {
+    display: flex !important;
+    flex-direction: column !important;
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: auto !important;
+    width: 100% !important;
+    height: calc(100dvh - var(--vb-nav-h, 64px)) !important;
+    max-height: calc(100dvh - var(--vb-nav-h, 64px)) !important;
+    min-height: 240px !important;
+    z-index: 40 !important;
+    overflow: hidden !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    background: #000000 !important;
+  }
+  body.vb-reels-fullscreen #reelsSwipeContainer {
+    display: block !important;
+    position: relative !important;
+    width: 100% !important;
+    height: calc(100dvh - var(--vb-nav-h, 64px)) !important;
+    min-height: 240px !important;
+    max-height: calc(100dvh - var(--vb-nav-h, 64px)) !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    scroll-snap-type: y mandatory !important;
+    contain: none !important;
+    transform: none !important;
+    -webkit-transform: none !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+  body.vb-reels-fullscreen #reelsSwipeContainer > .vb-reel-slide,
+  body.vb-reels-fullscreen #reelsSwipeContainer > div {
+    display: flex !important;
+    position: relative !important;
+    width: 100% !important;
+    height: calc(100dvh - var(--vb-nav-h, 64px)) !important;
+    min-height: calc(100dvh - var(--vb-nav-h, 64px)) !important;
+    max-height: calc(100dvh - var(--vb-nav-h, 64px)) !important;
+    contain: none !important;
+    transform: none !important;
+    -webkit-transform: none !important;
+    backface-visibility: visible !important;
+    -webkit-backface-visibility: visible !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+  }
+</style>
+
+<script id="vbReelsAutoRenderGuaranteeV69Script">
+(function() {
+  if (window.__vbV69Loaded) return;
+  window.__vbV69Loaded = true;
+
+  function ensureReelsVisibleNow(resetScroll) {
+    try {
+      var vr = document.getElementById('view-reels');
+      var box = document.getElementById('reelsSwipeContainer');
+      if (!vr || vr.classList.contains('hidden') || !box) return;
+      document.body.classList.add('vb-reels-fullscreen', 'vb-reels-active');
+
+      var slides = box.querySelectorAll('.vb-reel-slide');
+      if (!slides || slides.length === 0) {
+        if (typeof window.renderReelsFeed === 'function') {
+          window.renderReelsFeed();
+        }
+        slides = box.querySelectorAll('.vb-reel-slide');
+      }
+      if (resetScroll) {
+        box.scrollTop = 0;
+      }
+      if ((!slides || slides.length === 0) && (!box.textContent || !box.textContent.trim())) {
+        var wrap = document.createElement('div');
+        wrap.style.cssText = 'width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;color:#f8fafc;background:#090d16;';
+        var msg = document.createElement('div');
+        msg.style.cssText = 'font-size:15px;font-weight:700;';
+        msg.textContent = 'Reels load ho rahi hain...';
+        var row = document.createElement('div');
+        row.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap;justify-content:center;';
+        var b1 = document.createElement('button');
+        b1.type = 'button';
+        b1.textContent = 'Reload Reels';
+        b1.style.cssText = 'padding:9px 16px;border-radius:999px;border:1px solid #38bdf8;background:#0ea5e9;color:#fff;font-size:12px;font-weight:700;cursor:pointer;';
+        b1.addEventListener('click', function() {
+          if (typeof window.renderReelsFeed === 'function') window.renderReelsFeed();
+          if (typeof window.vbSyncLiveFeed === 'function') window.vbSyncLiveFeed(true);
+        });
+        var b2 = document.createElement('button');
+        b2.type = 'button';
+        b2.textContent = 'Go to Feed';
+        b2.style.cssText = 'padding:9px 16px;border-radius:999px;border:1px solid rgba(255,255,255,0.28);background:#1e293b;color:#fff;font-size:12px;font-weight:700;cursor:pointer;';
+        b2.addEventListener('click', function() {
+          if (typeof window.navigateTo === 'function') window.navigateTo('feed');
+        });
+        row.appendChild(b1);
+        row.appendChild(b2);
+        wrap.appendChild(msg);
+        wrap.appendChild(row);
+        box.innerHTML = '';
+        box.appendChild(wrap);
+      }
+    } catch (_) {}
+  }
+
+  function wrapNavV69() {
+    if (typeof window.navigateTo !== 'function' || window.navigateTo.__vbv69Wrapped) return;
+    var prev = window.navigateTo;
+    var wrapped = function(view) {
+      var res = prev.apply(this, arguments);
+      if (view === 'reels') {
+        ensureReelsVisibleNow(true);
+        setTimeout(function() { ensureReelsVisibleNow(false); }, 180);
+        setTimeout(function() { ensureReelsVisibleNow(false); }, 600);
+      }
+      return res;
+    };
+    wrapped.__vbv69Wrapped = true;
+    window.navigateTo = wrapped;
+  }
+
+  function initV69() {
+    wrapNavV69();
+    ensureReelsVisibleNow(true);
+    setTimeout(function() { ensureReelsVisibleNow(false); }, 350);
+    setTimeout(function() { ensureReelsVisibleNow(false); }, 1100);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initV69);
+  } else {
+    initV69();
+  }
+  window.addEventListener('pageshow', function() { setTimeout(function() { ensureReelsVisibleNow(false); }, 120); });
+  document.addEventListener('visibilitychange', function() {
+    if (!document.hidden) setTimeout(function() { ensureReelsVisibleNow(false); }, 150);
+  });
+})();
+</script>
+
 </body></html>
