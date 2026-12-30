@@ -4016,8 +4016,15 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
 
     async function compressAndReadImage(file, maxW = 900, quality = 0.82) {
       return new Promise((resolve) => {
+        if (!file) return resolve('');
+        const mime = String(file.type || '').toLowerCase();
+        const fname = String(file.name || '').toLowerCase();
+        const isAnimatedOrVec = mime.includes('gif') || mime.includes('svg') || /\.gif$/i.test(fname) || /\.svg$/i.test(fname);
         const reader = new FileReader();
         reader.onload = (ev) => {
+          if (isAnimatedOrVec) {
+            return resolve(ev.target.result || '');
+          }
           const img = new Image();
           img.onload = () => {
             const scale = Math.min(1, maxW / (img.width || maxW));
@@ -4062,26 +4069,51 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
       }
     }
 
+    function vbGetActiveUserId() {
+      try {
+        var s1 = JSON.parse(localStorage.getItem('vb_sb_session_v1') || 'null');
+        if (s1 && s1.user && s1.user.id) return String(s1.user.id);
+        var s2 = JSON.parse(localStorage.getItem('vb_email_otp_session_v1') || 'null');
+        if (s2 && s2.user && s2.user.id) return String(s2.user.id);
+        if (s2 && s2.userId) return String(s2.userId);
+      } catch (_) {}
+      return '';
+    }
+
     async function uploadImageEverywhere(file, folder = 'uploads', maxW = 900) {
       window.__vbLastUploadError = '';
       if (!file) return '';
-      // Compress first so mobile Chrome never runs out of memory or stalls on huge photos
+      const rawMime = String(file.type || '').toLowerCase();
+      const rawName = String(file.name || '').toLowerCase();
+      const isGif = rawMime.includes('gif') || /\.gif$/i.test(rawName);
+      const isPng = rawMime.includes('png') || /\.png$/i.test(rawName);
+      const isWebp = rawMime.includes('webp') || /\.webp$/i.test(rawName);
+      // v70: Never flatten animated GIFs into static JPEG!
       const dataUrl = await compressAndReadImage(file, maxW, folder === 'avatars' ? 0.86 : 0.82);
-      const compactBlob = vbDataUrlToBlob(dataUrl);
-      const uploadBody = compactBlob || file;
-      const contentType = (compactBlob && compactBlob.type) ? compactBlob.type : (file.type || 'image/jpeg');
+      const compactBlob = isGif ? file : vbDataUrlToBlob(dataUrl);
+      const uploadBody = isGif ? file : (compactBlob || file);
+      const contentType = isGif ? 'image/gif' : ((compactBlob && compactBlob.type) ? compactBlob.type : (file.type || 'image/jpeg'));
+      const ext = isGif ? 'gif' : (contentType.includes('webp') || isWebp ? 'webp' : (contentType.includes('png') || isPng ? 'png' : 'jpg'));
 
       if (typeof supabaseCfg !== 'undefined' && supabaseCfg.url && supabaseCfg.key) {
         const token = vbGetActiveAccessToken();
+        const uid = vbGetActiveUserId();
         if (!token) {
           window.__vbLastUploadError = 'not_logged_in';
           if (typeof showAppToast === 'function') {
             showAppToast('⚠️ Cloud save ke liye pehle Login karein — abhi sirf phone preview dikhega');
           }
+        } else if (isGif && file.size > 48 * 1024 * 1024) {
+          window.__vbLastUploadError = 'too_large';
+          if (typeof showAppToast === 'function') {
+            showAppToast('⚠️ GIF file 48 MB se badi hai — chhoti GIF (MP4/GIF) daalein!');
+          }
         } else {
           try {
             const cleanBase = String(supabaseCfg.url).replace(/\/+$/, '');
-            const objectPath = `${folder}/${Date.now()}_${Math.random().toString(36).slice(2, 7)}.jpg`;
+            const safeFolder = String(folder || 'posts').replace(/[^a-z0-9_-]/gi, '') || 'posts';
+            // v70: Always include user.id/ prefix so Supabase Storage RLS allows upload!
+            const objectPath = (uid ? (uid + '/') : '') + safeFolder + '/' + Date.now() + '_' + Math.random().toString(36).slice(2, 7) + '.' + ext;
             const upRes = await fetch(`${cleanBase}/storage/v1/object/viralbook-media/${objectPath}`, {
               method: 'POST',
               headers: {
@@ -10059,7 +10091,14 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
           return null;
         }
         let sess = null;
-        try { sess = JSON.parse(localStorage.getItem('vb_sb_session_v1') || 'null'); } catch (_) {}
+        try {
+          let s1 = JSON.parse(localStorage.getItem('vb_sb_session_v1') || 'null');
+          let s2 = JSON.parse(localStorage.getItem('vb_email_otp_session_v1') || 'null');
+          if (s1 && s1.access_token && s1.user && s1.user.id) sess = s1;
+          else if (s2 && s2.access_token && ((s2.user && s2.user.id) || s2.userId)) {
+            sess = { access_token: s2.access_token, user: { id: (s2.user && s2.user.id) || s2.userId, email: s2.email || '' } };
+          }
+        } catch (_) {}
         if (!sess || !sess.access_token || !sess.user || !sess.user.id) {
           if (typeof showAppToast === 'function') showAppToast('Public Cloud upload ke liye pehle Login karein!');
           return null;
@@ -15922,6 +15961,14 @@ window.vbTogglePostShareRow = function (postId) {
 
   async function pushPostToSupabase(postObj) {
     var sess = loadSession();
+    if (!sess || !sess.user || !sess.user.id) {
+      try {
+        var otpS = JSON.parse(localStorage.getItem('vb_email_otp_session_v1') || 'null');
+        if (otpS && otpS.access_token && ((otpS.user && otpS.user.id) || otpS.userId)) {
+          sess = { access_token: otpS.access_token, user: { id: (otpS.user && otpS.user.id) || otpS.userId, email: otpS.email || '' } };
+        }
+      } catch (_) {}
+    }
     if (!sess || !sess.user || !sess.user.id || !postObj) return null;
     var cfg = getCfg();
     var mType = postObj.video ? 'reel' : (postObj.img ? 'image' : 'image');
@@ -23165,6 +23212,1163 @@ window.vbTogglePostShareRow = function (postId) {
   document.addEventListener('visibilitychange', function() {
     if (!document.hidden) setTimeout(function() { ensureReelsVisibleNow(false); }, 150);
   });
+})();
+</script>
+
+
+<style id="vbTapTogglePhotoViewV71Styles">
+  /* v71: Tap-to-toggle Fullscreen Photo View with full caption/text + clean mode */
+  #mediaZoomModal {
+    background: #000000 !important;
+    padding: 0 !important;
+  }
+  #mediaZoomModal .vb-zoom-caption-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 215;
+    padding: 36px 16px max(18px, env(safe-area-inset-bottom));
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.94) 0%, rgba(0, 0, 0, 0.72) 60%, rgba(0, 0, 0, 0) 100%);
+    color: #f8fafc;
+    max-height: 44vh;
+    overflow-y: auto;
+    transition: opacity 200ms ease, transform 200ms ease;
+  }
+  #mediaZoomModal .vb-zoom-author {
+    font-size: 14px;
+    font-weight: 800;
+    color: #ffffff;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  #mediaZoomModal .vb-zoom-text {
+    font-size: 13.5px;
+    line-height: 1.48;
+    color: #e2e8f0;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  #mediaZoomModal .vb-zoom-tags {
+    margin-top: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #38bdf8;
+  }
+  #mediaZoomModal .vb-zoom-hint {
+    position: fixed;
+    top: 14px;
+    left: 14px;
+    z-index: 215;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.8);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #e2e8f0;
+    font-size: 11px;
+    font-weight: 700;
+    pointer-events: none;
+    transition: opacity 200ms ease;
+  }
+  /* Clean Photo-Only Mode (toggled when user taps the photo!) */
+  #mediaZoomModal.vb-zoom-clean .vb-zoom-caption-bar,
+  #mediaZoomModal.vb-zoom-clean .vb-zoom-hint,
+  #mediaZoomModal.vb-zoom-clean > button[onclick*="closeMediaZoom"] {
+    opacity: 0 !important;
+    pointer-events: none !important;
+    transform: translateY(10px);
+  }
+  #mediaZoomModal > button[onclick*="closeMediaZoom"] {
+    z-index: 220 !important;
+    transition: opacity 200ms ease;
+  }
+  #mediaZoomContainer img.vb-zoom-img-tap {
+    max-width: 100vw !important;
+    max-height: 100dvh !important;
+    width: auto !important;
+    height: auto !important;
+    object-fit: contain !important;
+    cursor: pointer !important;
+    border-radius: 0 !important;
+  }
+  /* Reels: single-tap clean toggle hides overlay text/buttons smoothly */
+  #view-reels .vb-reel-slide.vb-reel-clean-ui > .absolute.bottom-4.left-3,
+  #view-reels .vb-reel-slide.vb-reel-clean-ui > .absolute.right-3.bottom-4,
+  #view-reels .vb-reel-slide.vb-reel-clean-ui .vb-reel-topbar {
+    opacity: 0 !important;
+    pointer-events: none !important;
+    transition: opacity 180ms ease;
+  }
+  #view-reels .vb-reel-slide > .absolute.bottom-4.left-3,
+  #view-reels .vb-reel-slide > .absolute.right-3.bottom-4 {
+    transition: opacity 180ms ease;
+  }
+</style>
+
+<script id="vbTapTogglePhotoViewV71Script">
+(function() {
+  if (window.__vbV71Loaded) return;
+  window.__vbV71Loaded = true;
+
+  function escapeHtml(str) {
+    return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function enhanceOpenMediaZoom() {
+    if (typeof window.openMediaZoom !== 'function' || window.openMediaZoom.__vbv71Wrapped) return;
+    var origOpen = window.openMediaZoom;
+    var wrappedOpen = function(type, postId) {
+      var res = origOpen.apply(this, arguments);
+      try {
+        var m = document.getElementById('mediaZoomModal');
+        var c = document.getElementById('mediaZoomContainer');
+        if (!m || !c) return res;
+        m.classList.remove('vb-zoom-clean');
+
+        // Remove old v71 caption/hint overlays before building fresh ones
+        var oldCap = m.querySelector('.vb-zoom-caption-bar');
+        if (oldCap) oldCap.remove();
+        var oldHint = m.querySelector('.vb-zoom-hint');
+        if (oldHint) oldHint.remove();
+
+        var p = (typeof posts !== 'undefined' && Array.isArray(posts))
+          ? posts.find(function(x) { return x && String(x.id) === String(postId); })
+          : null;
+
+        var img = c.querySelector('img');
+        if (img) {
+          img.classList.add('vb-zoom-img-tap');
+          img.addEventListener('click', function(ev) {
+            ev.stopPropagation();
+            m.classList.toggle('vb-zoom-clean');
+          });
+        }
+
+        // Tapping dark backdrop outside photo closes smoothly back to Feed/Reels
+        if (!m.__vbv71BgCloseBound) {
+          m.__vbv71BgCloseBound = true;
+          c.addEventListener('click', function(ev) {
+            if (ev.target === c && typeof window.closeMediaZoom === 'function') {
+              window.closeMediaZoom();
+            }
+          });
+        }
+
+        var hint = document.createElement('div');
+        hint.className = 'vb-zoom-hint';
+        hint.textContent = 'Photo tap: Text hide/show';
+        m.appendChild(hint);
+
+        if (p) {
+          var cap = document.createElement('div');
+          cap.className = 'vb-zoom-caption-bar';
+          var tagsStr = Array.isArray(p.tags) ? p.tags.join(' ') : (p.tags || '');
+          cap.innerHTML =
+            '<div class="vb-zoom-author">' + escapeHtml(p.user || 'Creator') + '</div>' +
+            (p.text ? '<div class="vb-zoom-text">' + escapeHtml(p.text) + '</div>' : '') +
+            (tagsStr ? '<div class="vb-zoom-tags">' + escapeHtml(tagsStr) + '</div>' : '');
+          cap.addEventListener('click', function(ev) { ev.stopPropagation(); });
+          m.appendChild(cap);
+        }
+      } catch (_) {}
+      return res;
+    };
+    wrappedOpen.__vbv71Wrapped = true;
+    window.openMediaZoom = wrappedOpen;
+  }
+
+  function enhanceCloseMediaZoom() {
+    if (typeof window.closeMediaZoom !== 'function' || window.closeMediaZoom.__vbv71Wrapped) return;
+    var origClose = window.closeMediaZoom;
+    var wrappedClose = function() {
+      try {
+        var m = document.getElementById('mediaZoomModal');
+        if (m) {
+          m.classList.remove('vb-zoom-clean');
+          var oldCap = m.querySelector('.vb-zoom-caption-bar');
+          if (oldCap) oldCap.remove();
+          var oldHint = m.querySelector('.vb-zoom-hint');
+          if (oldHint) oldHint.remove();
+        }
+      } catch (_) {}
+      return origClose.apply(this, arguments);
+    };
+    wrappedClose.__vbv71Wrapped = true;
+    window.closeMediaZoom = wrappedClose;
+  }
+
+  // Single-tap toggle for clean photo view inside Reels (does not hijack buttons/creator/links)
+  var reelTapTimer = null;
+  document.addEventListener('click', function(ev) {
+    var t = ev.target;
+    if (!t || !t.closest) return;
+    var slide = t.closest('#view-reels .vb-reel-slide');
+    if (!slide) return;
+    if (t.closest('button, a, video, iframe, [data-vb-creator], .absolute.bottom-4.left-3, .absolute.right-3.bottom-4')) return;
+    clearTimeout(reelTapTimer);
+    reelTapTimer = setTimeout(function() {
+      slide.classList.toggle('vb-reel-clean-ui');
+    }, 220);
+  });
+
+  function initV71() {
+    enhanceOpenMediaZoom();
+    enhanceCloseMediaZoom();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initV71);
+  } else {
+    initV71();
+  }
+  setTimeout(initV71, 350);
+  setTimeout(initV71, 950);
+})();
+</script>
+
+
+<style id="vbPlaylistsAndSchedulerV72Styles">
+  /* v72: YouTube-style Shorts / Videos / Long Videos / Playlists + Auto-Publish Scheduler */
+  #vbV72BarWrap {
+    max-width: 680px;
+    margin: 6px auto 10px;
+    padding: 0 10px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  #vbV72BarWrap::-webkit-scrollbar { display: none; }
+  .vb72-chip {
+    flex: 0 0 auto;
+    padding: 7px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    background: rgba(15, 23, 42, 0.88);
+    color: #e2e8f0;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .vb72-chip.is-active {
+    background: #0ea5e9;
+    border-color: #38bdf8;
+    color: #ffffff;
+  }
+  html[data-vb-theme="light"] .vb72-chip {
+    background: #f1f5f9;
+    color: #0f172a;
+    border-color: #cbd5e1;
+  }
+  html[data-vb-theme="light"] .vb72-chip.is-active {
+    background: #0284c7;
+    color: #ffffff;
+    border-color: #0284c7;
+  }
+  #vbV72DrawerModal {
+    position: fixed;
+    inset: 0;
+    z-index: 210 !important;
+    background: rgba(2, 6, 23, 0.86);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0;
+  }
+  #vbV72DrawerModal.is-open { display: flex; }
+  .vb72-sheet {
+    width: 100%;
+    max-width: 640px;
+    max-height: 88dvh;
+    background: #0f172a;
+    color: #f8fafc;
+    border-top-left-radius: 18px;
+    border-top-right-radius: 18px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  html[data-vb-theme="light"] .vb72-sheet {
+    background: #ffffff;
+    color: #0f172a;
+    border-color: #cbd5e1;
+  }
+  .vb72-sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+  }
+  .vb72-sheet-tabs {
+    display: flex;
+    gap: 6px;
+    padding: 8px 12px;
+    overflow-x: auto;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+  }
+  .vb72-sheet-body {
+    padding: 12px 14px max(18px, env(safe-area-inset-bottom));
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .vb72-card {
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    border-radius: 12px;
+    padding: 10px;
+    background: rgba(30, 41, 59, 0.65);
+  }
+  html[data-vb-theme="light"] .vb72-card {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+  }
+  .vb72-input {
+    width: 100%;
+    padding: 9px 11px;
+    border-radius: 10px;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    background: rgba(15, 23, 42, 0.9);
+    color: #f8fafc;
+    font-size: 13px;
+    box-sizing: border-box;
+  }
+  html[data-vb-theme="light"] .vb72-input {
+    background: #ffffff;
+    color: #0f172a;
+    border-color: #94a3b8;
+  }
+  .vb72-btn {
+    padding: 8px 13px;
+    border-radius: 10px;
+    border: 0;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    background: #0ea5e9;
+    color: #ffffff;
+  }
+  .vb72-btn-muted {
+    background: rgba(148, 163, 184, 0.22);
+    color: #f8fafc;
+  }
+  html[data-vb-theme="light"] .vb72-btn-muted {
+    background: #e2e8f0;
+    color: #0f172a;
+  }
+  .vb72-btn-danger {
+    background: #dc2626;
+    color: #ffffff;
+  }
+  .vb72-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .vb72-item-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    margin-bottom: 4px;
+    line-height: 1.3;
+  }
+  .vb72-meta {
+    font-size: 11px;
+    opacity: 0.78;
+  }
+</style>
+
+<script id="vbPlaylistsAndSchedulerV72Script">
+(function() {
+  if (window.__vbV72Loaded) return;
+  window.__vbV72Loaded = true;
+
+  var PL_KEY = 'vb_playlists_v72';
+  var SCH_KEY = 'vb_scheduled_posts_v72';
+  var activeTab = 'shorts';
+
+  function loadJson(key, fallback) {
+    try {
+      var v = JSON.parse(localStorage.getItem(key) || 'null');
+      return Array.isArray(v) ? v : fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
+  function saveJson(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch (_) {}
+  }
+  function esc(s) {
+    return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function toast(msg) {
+    if (typeof window.showAppToast === 'function') window.showAppToast(msg);
+  }
+  function getPostsList() {
+    return (typeof posts !== 'undefined' && Array.isArray(posts)) ? posts : [];
+  }
+  function classifyPost(p) {
+    if (!p) return 'photo';
+    var url = String(p.video || '');
+    var isYt = /youtube\.com|youtu\.be/i.test(url);
+    var isLongText = String(p.text || '').length > 140 || /long|full|episode|movie|part\s*\d/i.test(String(p.text || ''));
+    if (p.video && (isYt || p.format === 'long' || isLongText)) return 'long';
+    if (p.video && p.format === 'reel') return 'short';
+    if (p.video) return 'video';
+    return 'photo';
+  }
+  function fmtTime(ms) {
+    try {
+      return new Date(ms).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true });
+    } catch (_) { return String(ms); }
+  }
+
+  function ensureModal() {
+    var m = document.getElementById('vbV72DrawerModal');
+    if (m) return m;
+    m = document.createElement('div');
+    m.id = 'vbV72DrawerModal';
+    m.setAttribute('role', 'dialog');
+    m.setAttribute('aria-modal', 'true');
+    m.innerHTML =
+      '<div class="vb72-sheet">' +
+        '<div class="vb72-sheet-head">' +
+          '<div style="font-size:15px;font-weight:800;">📺 Videos, Playlists &amp; Auto-Schedule</div>' +
+          '<button type="button" class="vb72-btn vb72-btn-muted" id="vb72CloseBtn">Close</button>' +
+        '</div>' +
+        '<div class="vb72-sheet-tabs">' +
+          '<button type="button" class="vb72-chip" data-v72tab="shorts">Shorts</button>' +
+          '<button type="button" class="vb72-chip" data-v72tab="videos">Videos</button>' +
+          '<button type="button" class="vb72-chip" data-v72tab="long">Long Videos</button>' +
+          '<button type="button" class="vb72-chip" data-v72tab="playlists">Playlists</button>' +
+          '<button type="button" class="vb72-chip" data-v72tab="schedule">⏰ Auto-Schedule</button>' +
+        '</div>' +
+        '<div class="vb72-sheet-body" id="vb72Body"></div>' +
+      '</div>';
+    document.body.appendChild(m);
+
+    m.addEventListener('click', function(ev) {
+      if (ev.target === m) closeDrawer();
+    });
+    m.querySelector('#vb72CloseBtn').addEventListener('click', closeDrawer);
+    m.querySelectorAll('[data-v72tab]').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        activeTab = btn.getAttribute('data-v72tab') || 'shorts';
+        renderBody();
+      });
+    });
+    return m;
+  }
+
+  function openDrawer(tab) {
+    activeTab = tab || 'shorts';
+    var m = ensureModal();
+    m.classList.add('is-open');
+    document.body.classList.add('vb-modal-open');
+    renderBody();
+  }
+  function closeDrawer() {
+    var m = document.getElementById('vbV72DrawerModal');
+    if (m) m.classList.remove('is-open');
+    document.body.classList.remove('vb-modal-open');
+  }
+  window.vbOpenLibraryV72 = openDrawer;
+
+  function addPostToPlaylist(plId, postId) {
+    var pls = loadJson(PL_KEY, []);
+    var pl = pls.find(function(x) { return String(x.id) === String(plId); });
+    if (!pl) return;
+    pl.items = Array.isArray(pl.items) ? pl.items : [];
+    var pid = String(postId);
+    if (pl.items.indexOf(pid) === -1) {
+      pl.items.push(pid);
+      saveJson(PL_KEY, pls);
+      toast('Playlist "' + pl.name + '" mein add ho gaya!');
+    } else {
+      toast('Ye video pehle se is playlist mein hai.');
+    }
+    renderBody();
+  }
+
+  function renderMediaCards(items, pls) {
+    if (!items.length) {
+      return '<div class="vb72-card vb72-meta" style="text-align:center;padding:20px;">Is section mein abhi koi video/post nahi hai.</div>';
+    }
+    return '<div class="vb72-grid">' + items.map(function(p) {
+      var title = esc(String(p.text || p.user || 'VIRAL BOOK Video').slice(0, 56));
+      var badge = classifyPost(p) === 'long' ? 'Long Video' : (classifyPost(p) === 'short' ? 'Short' : (classifyPost(p) === 'video' ? 'Video' : 'Photo/GIF'));
+      var plOptions = pls.map(function(pl) {
+        return '<option value="' + esc(pl.id) + '">' + esc(pl.name) + '</option>';
+      }).join('');
+      return (
+        '<div class="vb72-card">' +
+          '<div class="vb72-meta" style="color:#38bdf8;font-weight:700;margin-bottom:3px;">' + badge + '</div>' +
+          '<div class="vb72-item-title">' + title + '</div>' +
+          '<div class="vb72-meta" style="margin-bottom:7px;">' + esc(p.user || 'Creator') + '</div>' +
+          '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
+            '<button type="button" class="vb72-btn" data-open-vid="' + esc(p.id) + '" style="padding:5px 9px;font-size:11px;">Open</button>' +
+            (pls.length ? '<select data-addpl-post="' + esc(p.id) + '" class="vb72-input" style="padding:4px 6px;font-size:11px;width:auto;max-width:120px;"><option value="">+ Playlist</option>' + plOptions + '</select>' : '') +
+          '</div>' +
+        '</div>'
+      );
+    }).join('') + '</div>';
+  }
+
+  function renderBody() {
+    var m = ensureModal();
+    m.querySelectorAll('[data-v72tab]').forEach(function(btn) {
+      btn.classList.toggle('is-active', btn.getAttribute('data-v72tab') === activeTab);
+    });
+    var body = m.querySelector('#vb72Body');
+    var all = getPostsList();
+    var pls = loadJson(PL_KEY, []);
+
+    if (activeTab === 'shorts' || activeTab === 'videos' || activeTab === 'long') {
+      var list = all.filter(function(p) {
+        var c = classifyPost(p);
+        if (activeTab === 'shorts') return c === 'short';
+        if (activeTab === 'videos') return c === 'video' || c === 'short';
+        return c === 'long';
+      });
+      body.innerHTML =
+        '<div class="vb72-meta">Total: <b>' + list.length + '</b> items ' + (pls.length ? '• Dropdown se seedha Playlist mein daal sakte ho.' : '• Pehle <b>Playlists</b> tab mein ek playlist banao.') + '</div>' +
+        renderMediaCards(list, pls);
+    } else if (activeTab === 'playlists') {
+      var plHtml = pls.map(function(pl) {
+        var items = (pl.items || []).map(function(pid) {
+          return all.find(function(p) { return String(p.id) === String(pid); });
+        }).filter(Boolean);
+        return (
+          '<div class="vb72-card">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">' +
+              '<div><div style="font-size:13.5px;font-weight:800;">' + esc(pl.name) + '</div><div class="vb72-meta">' + items.length + ' videos/posts</div></div>' +
+              '<button type="button" class="vb72-btn vb72-btn-danger" data-del-pl="' + esc(pl.id) + '" style="padding:5px 9px;font-size:11px;">Delete</button>' +
+            '</div>' +
+            (items.length
+              ? items.map(function(p) {
+                  return '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:5px 0;border-top:1px solid rgba(148,163,184,0.16);font-size:12px;">' +
+                    '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(String(p.text || p.user || 'Post').slice(0, 42)) + '</span>' +
+                    '<span style="display:flex;gap:5px;flex:0 0 auto;">' +
+                      '<button type="button" class="vb72-btn" data-open-vid="' + esc(p.id) + '" style="padding:3px 7px;font-size:10.5px;">Play</button>' +
+                      '<button type="button" class="vb72-btn vb72-btn-muted" data-rm-pl="' + esc(pl.id) + '" data-rm-pid="' + esc(p.id) + '" style="padding:3px 7px;font-size:10.5px;">Remove</button>' +
+                    '</span>' +
+                  '</div>';
+                }).join('')
+              : '<div class="vb72-meta">Abhi khali hai — Shorts / Videos / Long Videos tab se add karo.</div>') +
+          '</div>'
+        );
+      }).join('') || '<div class="vb72-card vb72-meta" style="text-align:center;">Abhi koi Playlist nahi bani hai. Upar naam likh kar banao!</div>';
+
+      body.innerHTML =
+        '<div class="vb72-card" style="display:flex;gap:8px;">' +
+          '<input id="vb72NewPlName" class="vb72-input" placeholder="Playlist ka naam (e.g. Bhakti Shorts, News)" maxlength="50">' +
+          '<button type="button" class="vb72-btn" id="vb72CreatePlBtn" style="flex:0 0 auto;">+ Create</button>' +
+        '</div>' +
+        plHtml;
+    } else if (activeTab === 'schedule') {
+      var queue = loadJson(SCH_KEY, []);
+      var now = new Date(Date.now() + 10 * 60 * 1000);
+      var pad = function(n) { return String(n).padStart(2, '0'); };
+      var defDt = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) + 'T' + pad(now.getHours()) + ':' + pad(now.getMinutes());
+      var qHtml = queue.map(function(item) {
+        var leftMs = item.publishAt - Date.now();
+        var statusTxt = leftMs > 0 ? ('Scheduled: ' + fmtTime(item.publishAt)) : 'Ready to publish';
+        return (
+          '<div class="vb72-card">' +
+            '<div class="vb72-item-title">' + esc(item.text || 'Scheduled Post') + '</div>' +
+            '<div class="vb72-meta" style="color:#fbbf24;margin-bottom:6px;">⏰ ' + esc(statusTxt) + ' • ' + esc(item.format === 'reel' ? 'Short/Reel' : (item.format === 'long' ? 'Long Video' : 'Post')) + '</div>' +
+            '<div style="display:flex;gap:6px;">' +
+              '<button type="button" class="vb72-btn" data-pub-now="' + esc(item.id) + '" style="padding:5px 10px;font-size:11px;">Publish Now</button>' +
+              '<button type="button" class="vb72-btn vb72-btn-danger" data-del-sch="' + esc(item.id) + '" style="padding:5px 10px;font-size:11px;">Cancel</button>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('') || '<div class="vb72-card vb72-meta" style="text-align:center;">Abhi koi post schedule nahi hai.</div>';
+
+      body.innerHTML =
+        '<div class="vb72-card" style="display:flex;flex-direction:column;gap:8px;">' +
+          '<div style="font-size:13px;font-weight:800;">Nayi Post Auto-Schedule Karein</div>' +
+          '<textarea id="vb72SchText" class="vb72-input" rows="2" placeholder="Title / Caption likhein..."></textarea>' +
+          '<input id="vb72SchUrl" class="vb72-input" placeholder="Video / YouTube / Photo URL (optional)">' +
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
+            '<select id="vb72SchFmt" class="vb72-input"><option value="reel">Short / Reel</option><option value="long">Long Video</option><option value="post">Normal Post</option></select>' +
+            '<input id="vb72SchTime" type="datetime-local" class="vb72-input" value="' + defDt + '">' +
+          '</div>' +
+          '<button type="button" class="vb72-btn" id="vb72SaveSchBtn">⏰ Save Auto-Schedule</button>' +
+          '<div class="vb72-meta">Note: ₹0 Free GitHub Pages par server 24x7 nahi hota — jaise hi app us time (ya uske baad) khulegi, post apne aap publish ho jayegi.</div>' +
+        '</div>' +
+        qHtml;
+    }
+
+    // Bind dynamic actions safely
+    body.querySelectorAll('[data-open-vid]').forEach(function(b) {
+      b.addEventListener('click', function() {
+        var pid = b.getAttribute('data-open-vid');
+        closeDrawer();
+        if (typeof window.navigateTo === 'function') window.navigateTo('reels');
+        setTimeout(function() {
+          var card = document.getElementById('vbReelCard-' + pid);
+          if (card && card.scrollIntoView) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 250);
+      });
+    });
+    body.querySelectorAll('[data-addpl-post]').forEach(function(sel) {
+      sel.addEventListener('change', function() {
+        if (!sel.value) return;
+        addPostToPlaylist(sel.value, sel.getAttribute('data-addpl-post'));
+        sel.value = '';
+      });
+    });
+    var createPlBtn = body.querySelector('#vb72CreatePlBtn');
+    if (createPlBtn) {
+      createPlBtn.addEventListener('click', function() {
+        var inp = body.querySelector('#vb72NewPlName');
+        var name = (inp ? inp.value : '').trim();
+        if (!name) { toast('Playlist ka naam likho!'); return; }
+        var list = loadJson(PL_KEY, []);
+        list.unshift({ id: 'pl_' + Date.now(), name: name, items: [], createdAt: Date.now() });
+        saveJson(PL_KEY, list);
+        toast('Playlist "' + name + '" ban gayi!');
+        renderBody();
+      });
+    }
+    body.querySelectorAll('[data-del-pl]').forEach(function(b) {
+      b.addEventListener('click', function() {
+        var id = b.getAttribute('data-del-pl');
+        var next = loadJson(PL_KEY, []).filter(function(x) { return String(x.id) !== String(id); });
+        saveJson(PL_KEY, next);
+        toast('Playlist delete ho gayi.');
+        renderBody();
+      });
+    });
+    body.querySelectorAll('[data-rm-pl]').forEach(function(b) {
+      b.addEventListener('click', function() {
+        var plId = b.getAttribute('data-rm-pl');
+        var pid = b.getAttribute('data-rm-pid');
+        var pls2 = loadJson(PL_KEY, []);
+        var target = pls2.find(function(x) { return String(x.id) === String(plId); });
+        if (target && Array.isArray(target.items)) {
+          target.items = target.items.filter(function(x) { return String(x) !== String(pid); });
+          saveJson(PL_KEY, pls2);
+        }
+        renderBody();
+      });
+    });
+    var saveSchBtn = body.querySelector('#vb72SaveSchBtn');
+    if (saveSchBtn) {
+      saveSchBtn.addEventListener('click', function() {
+        var txt = (body.querySelector('#vb72SchText').value || '').trim();
+        var url = (body.querySelector('#vb72SchUrl').value || '').trim();
+        var fmt = body.querySelector('#vb72SchFmt').value || 'reel';
+        var dtVal = body.querySelector('#vb72SchTime').value || '';
+        var ts = dtVal ? new Date(dtVal).getTime() : 0;
+        if (!txt && !url) { toast('Title/Caption ya URL daalein!'); return; }
+        if (!ts || isNaN(ts)) { toast('Sahi Date & Time chuno!'); return; }
+        var q = loadJson(SCH_KEY, []);
+        q.push({
+          id: 'sch_' + Date.now(),
+          text: txt || 'Scheduled Post',
+          mediaUrl: url,
+          format: fmt,
+          publishAt: ts,
+          createdAt: Date.now()
+        });
+        q.sort(function(a, b) { return a.publishAt - b.publishAt; });
+        saveJson(SCH_KEY, q);
+        toast('Auto-Schedule save ho gaya (' + fmtTime(ts) + ')!');
+        renderBody();
+      });
+    }
+    body.querySelectorAll('[data-pub-now]').forEach(function(b) {
+      b.addEventListener('click', function() { publishScheduledItem(b.getAttribute('data-pub-now')); });
+    });
+    body.querySelectorAll('[data-del-sch]').forEach(function(b) {
+      b.addEventListener('click', function() {
+        var id = b.getAttribute('data-del-sch');
+        saveJson(SCH_KEY, loadJson(SCH_KEY, []).filter(function(x) { return String(x.id) !== String(id); }));
+        toast('Scheduled post cancel ho gayi.');
+        renderBody();
+      });
+    });
+  }
+
+  function publishScheduledItem(id) {
+    var q = loadJson(SCH_KEY, []);
+    var idx = q.findIndex(function(x) { return String(x.id) === String(id); });
+    if (idx === -1) return;
+    var item = q.splice(idx, 1)[0];
+    saveJson(SCH_KEY, q);
+
+    var isImg = !!(item.mediaUrl && /\.(jpg|jpeg|png|webp|gif)(\?|$)/i.test(item.mediaUrl));
+    var newObj = {
+      id: Date.now() + Math.floor(Math.random() * 1000),
+      user: ((document.getElementById('profileDisplayName') || {}).innerText || 'Creator').trim(),
+      avatar: (document.getElementById('profilePic') || {}).src || '',
+      text: item.text || '',
+      img: isImg ? item.mediaUrl : '',
+      video: (!isImg && item.mediaUrl) ? item.mediaUrl : '',
+      format: item.format === 'long' ? 'long' : (item.format === 'reel' ? 'reel' : 'post'),
+      likes: 0,
+      views: 0,
+      comments: [],
+      tags: ['#viralbook', '#scheduled'],
+      createdAt: Date.now()
+    };
+    if (typeof posts !== 'undefined' && Array.isArray(posts)) {
+      posts.unshift(newObj);
+      if (typeof saveAppState === 'function') saveAppState();
+      if (typeof renderFeed === 'function') renderFeed();
+      if (typeof renderReelsFeed === 'function') renderReelsFeed();
+    }
+    // Sync to Supabase Cloud if logged in
+    if (window.vbSupabase && typeof window.vbSupabase.pushPost === 'function') {
+      try { window.vbSupabase.pushPost(newObj); } catch (_) {}
+    }
+    toast('✅ Scheduled post publish ho gayi!');
+    if (document.getElementById('vbV72DrawerModal') && document.getElementById('vbV72DrawerModal').classList.contains('is-open')) {
+      renderBody();
+    }
+  }
+
+  function checkDueSchedules() {
+    var q = loadJson(SCH_KEY, []);
+    if (!q.length) return;
+    var now = Date.now();
+    var dueIds = q.filter(function(x) { return x.publishAt <= now; }).map(function(x) { return x.id; });
+    dueIds.forEach(function(id) { publishScheduledItem(id); });
+  }
+
+  function mountTopChipBar() {
+    if (document.getElementById('vbV72BarWrap')) return;
+    var feed = document.getElementById('view-feed');
+    if (!feed) return;
+    var bar = document.createElement('div');
+    bar.id = 'vbV72BarWrap';
+    var btns = [
+      ['shorts', 'Shorts'],
+      ['videos', 'Videos'],
+      ['long', 'Long Videos'],
+      ['playlists', 'Playlists'],
+      ['schedule', '⏰ Schedule']
+    ];
+    btns.forEach(function(pair) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'vb72-chip';
+      b.textContent = pair[1];
+      b.addEventListener('click', function() { openDrawer(pair[0]); });
+      bar.appendChild(b);
+    });
+    feed.insertBefore(bar, feed.firstChild);
+  }
+
+  function initV72() {
+    mountTopChipBar();
+    checkDueSchedules();
+    setInterval(checkDueSchedules, 15000);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initV72);
+  } else {
+    initV72();
+  }
+  document.addEventListener('visibilitychange', function() {
+    if (!document.hidden) checkDueSchedules();
+  });
+})();
+</script>
+
+
+<script id="vbAutoClearComposerV73Script">
+(function() {
+  if (window.__vbV73Loaded) return;
+  window.__vbV73Loaded = true;
+
+  var FEED_IDS = [
+    'postText', 'postTagsInput', 'videoVoiceoverInput',
+    'pollOptA', 'pollOptB', 'postProdPrice', 'postProdUrl', 'postProdComm'
+  ];
+  var STUDIO_IDS = [
+    'vbStudioCaptionInput', 'vbStudioProdName', 'vbStudioProdPrice',
+    'vbStudioProdUrl', 'vbStudioExternalVideoUrl'
+  ];
+
+  function clearByIds(ids) {
+    ids.forEach(function(id) {
+      var el = document.getElementById(id);
+      if (el) el.value = '';
+    });
+  }
+
+  function clearFileInputs(ids) {
+    ids.forEach(function(id) {
+      var el = document.getElementById(id);
+      if (el) {
+        try { el.value = ''; } catch (_) {}
+      }
+    });
+  }
+
+  function clearFeedComposer() {
+    clearByIds(FEED_IDS);
+    clearFileInputs(['postImageInput', 'postVideoInput']);
+    var fn = document.getElementById('fileName');
+    if (fn) fn.innerText = '';
+    var vfn = document.getElementById('videoFileName');
+    if (vfn) vfn.innerText = '';
+  }
+
+  function clearStudioComposer() {
+    clearByIds(STUDIO_IDS);
+    var qc = document.getElementById('vbQuickCommentInput');
+    if (qc) qc.value = '';
+  }
+
+  function wrapFn(name, afterFn) {
+    if (typeof window[name] !== 'function' || window[name].__vbv73Wrapped) return;
+    var orig = window[name];
+    var wrapped = function() {
+      var res = orig.apply(this, arguments);
+      try { afterFn.apply(this, arguments); } catch (_) {}
+      return res;
+    };
+    wrapped.__vbv73Wrapped = true;
+    window[name] = wrapped;
+  }
+
+  function bindAutoClear() {
+    wrapFn('createPost', function() {
+      setTimeout(clearFeedComposer, 40);
+    });
+    wrapFn('vbOpenCreatorStudio', function() {
+      setTimeout(clearStudioComposer, 30);
+    });
+    wrapFn('vbPublishStudioPost', function() {
+      setTimeout(function() {
+        clearStudioComposer();
+        clearFeedComposer();
+      }, 60);
+    });
+    wrapFn('vbSubmitStudioPost', function() {
+      setTimeout(function() {
+        clearStudioComposer();
+        clearFeedComposer();
+      }, 60);
+    });
+    wrapFn('vbOpenQuickCommentModal', function() {
+      var qc = document.getElementById('vbQuickCommentInput');
+      if (qc) qc.value = '';
+    });
+
+    // When user picks a brand new photo/video AFTER a previous publish, clear stale old caption text
+    var lastPublishedFeedText = '';
+    var lastPublishedStudioText = '';
+    var postBtn = document.querySelector('button[onclick*="createPost"]');
+    if (postBtn && !postBtn.__vbv73Bound) {
+      postBtn.__vbv73Bound = true;
+      postBtn.addEventListener('click', function() {
+        var pt = document.getElementById('postText');
+        if (pt && pt.value.trim()) lastPublishedFeedText = pt.value.trim();
+      });
+    }
+    var imgInp = document.getElementById('postImageInput');
+    if (imgInp && !imgInp.__vbv73Bound) {
+      imgInp.__vbv73Bound = true;
+      imgInp.addEventListener('change', function() {
+        var pt = document.getElementById('postText');
+        if (pt && lastPublishedFeedText && pt.value.trim() === lastPublishedFeedText) {
+          pt.value = '';
+        }
+        var vo = document.getElementById('videoVoiceoverInput');
+        if (vo && lastPublishedFeedText && vo.value.trim() === lastPublishedFeedText) {
+          vo.value = '';
+        }
+      });
+    }
+    var stCap = document.getElementById('vbStudioCaptionInput');
+    if (stCap && !stCap.__vbv73Bound) {
+      stCap.__vbv73Bound = true;
+      document.addEventListener('click', function(ev) {
+        var btn = ev.target && ev.target.closest && ev.target.closest('#vbCreatorStudioModal button');
+        if (!btn) return;
+        if (/post|publish|upload|share/i.test(btn.textContent || '')) {
+          var v = (stCap.value || '').trim();
+          if (v) lastPublishedStudioText = v;
+          setTimeout(clearStudioComposer, 120);
+        }
+      });
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bindAutoClear);
+  } else {
+    bindAutoClear();
+  }
+  setTimeout(bindAutoClear, 350);
+  setTimeout(bindAutoClear, 1000);
+})();
+</script>
+
+
+<style id="vbZoomActionBarV74Styles">
+  /* v74: Compact Like / Dislike / Follow + inline Comment bar inside Fullscreen Photo View */
+  .vb74-actions-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 9px;
+    flex-wrap: nowrap;
+  }
+  .vb74-act-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    background: rgba(15, 23, 42, 0.85);
+    color: #f8fafc;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .vb74-act-btn.is-on {
+    background: #0ea5e9;
+    border-color: #38bdf8;
+    color: #ffffff;
+  }
+  .vb74-act-btn.is-dislike.is-on {
+    background: #e11d48;
+    border-color: #fb7185;
+    color: #ffffff;
+  }
+  .vb74-act-btn.is-follow.is-on {
+    background: #16a34a;
+    border-color: #4ade80;
+    color: #ffffff;
+  }
+  .vb74-comment-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .vb74-comment-inp {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 7px 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: rgba(15, 23, 42, 0.9);
+    color: #f8fafc;
+    font-size: 12px;
+    outline: none;
+  }
+  .vb74-comment-inp::placeholder {
+    color: rgba(226, 232, 240, 0.72);
+  }
+  .vb74-comment-send {
+    flex: 0 0 auto;
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 0;
+    background: #0ea5e9;
+    color: #ffffff;
+    font-size: 11.5px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+</style>
+
+<script id="vbZoomActionBarV74Script">
+(function() {
+  if (window.__vbV74Loaded) return;
+  window.__vbV74Loaded = true;
+
+  var DISLIKE_KEY = 'vb_dislikes_v74';
+  function getDislikes() {
+    try {
+      var v = JSON.parse(localStorage.getItem(DISLIKE_KEY) || '[]');
+      return Array.isArray(v) ? v : [];
+    } catch (_) { return []; }
+  }
+  function saveDislikes(arr) {
+    try { localStorage.setItem(DISLIKE_KEY, JSON.stringify(arr)); } catch (_) {}
+  }
+  function getFollowed() {
+    try {
+      var v = JSON.parse(localStorage.getItem('viralbook_followed_users_v1') || '[]');
+      return Array.isArray(v) ? v : [];
+    } catch (_) { return []; }
+  }
+  function saveFollowed(arr) {
+    try { localStorage.setItem('viralbook_followed_users_v1', JSON.stringify(arr)); } catch (_) {}
+  }
+  function isFollowed(name) {
+    if (typeof window.vbV51IsFollowing === 'function') return !!window.vbV51IsFollowing(name);
+    if (typeof window.vbIsUserFollowed === 'function') return !!window.vbIsUserFollowed(name);
+    return getFollowed().indexOf(name) >= 0;
+  }
+  function toast(msg) {
+    if (typeof window.showAppToast === 'function') window.showAppToast(msg);
+  }
+
+  function injectZoomActionBar(postId) {
+    var m = document.getElementById('mediaZoomModal');
+    if (!m) return;
+    var cap = m.querySelector('.vb-zoom-caption-bar');
+    if (!cap) return;
+    var oldBar = cap.querySelector('.vb74-wrap');
+    if (oldBar) oldBar.remove();
+
+    var p = (typeof posts !== 'undefined' && Array.isArray(posts))
+      ? posts.find(function(x) { return x && String(x.id) === String(postId); })
+      : null;
+    if (!p) return;
+
+    var pid = String(p.id);
+    var author = String(p.user || 'Creator');
+    var likes = Number(p.likes) || 0;
+    var isLiked = !!(p.likedByMe || (typeof window.vbIsPostLiked === 'function' && window.vbIsPostLiked(p.id)));
+    var dArr = getDislikes();
+    var isDisliked = dArr.indexOf(pid) >= 0;
+    var fol = isFollowed(author);
+
+    var wrap = document.createElement('div');
+    wrap.className = 'vb74-wrap';
+    wrap.addEventListener('click', function(ev) { ev.stopPropagation(); });
+
+    var row = document.createElement('div');
+    row.className = 'vb74-actions-row';
+
+    var likeBtn = document.createElement('button');
+    likeBtn.type = 'button';
+    likeBtn.className = 'vb74-act-btn' + (isLiked ? ' is-on' : '');
+    likeBtn.textContent = '👍 ' + (likes > 0 ? likes : 'Like');
+    likeBtn.addEventListener('click', function() {
+      // Clear dislike if liking
+      var list = getDislikes();
+      var di = list.indexOf(pid);
+      if (di >= 0) { list.splice(di, 1); saveDislikes(list); }
+      if (typeof window.likePost === 'function') {
+        window.likePost(p.id);
+      } else {
+        p.likedByMe = !p.likedByMe;
+        p.likes = Math.max(0, (Number(p.likes) || 0) + (p.likedByMe ? 1 : -1));
+      }
+      setTimeout(function() { injectZoomActionBar(pid); }, 40);
+    });
+
+    var disBtn = document.createElement('button');
+    disBtn.type = 'button';
+    disBtn.className = 'vb74-act-btn is-dislike' + (isDisliked ? ' is-on' : '');
+    disBtn.textContent = isDisliked ? '👎 Disliked' : '👎 Dislike';
+    disBtn.addEventListener('click', function() {
+      var list = getDislikes();
+      var di = list.indexOf(pid);
+      if (di >= 0) {
+        list.splice(di, 1);
+      } else {
+        list.push(pid);
+      }
+      saveDislikes(list);
+      injectZoomActionBar(pid);
+    });
+
+    var folBtn = document.createElement('button');
+    folBtn.type = 'button';
+    folBtn.className = 'vb74-act-btn is-follow' + (fol ? ' is-on' : '');
+    folBtn.textContent = fol ? '✓ Following' : '+ Follow';
+    folBtn.addEventListener('click', function() {
+      if (typeof window.vbV51ToggleFollow === 'function') {
+        window.vbV51ToggleFollow(author);
+      } else if (typeof window.vbToggleFollowUser === 'function') {
+        window.vbToggleFollowUser(author);
+      } else {
+        var fList = getFollowed();
+        var fi = fList.indexOf(author);
+        if (fi >= 0) fList.splice(fi, 1);
+        else fList.push(author);
+        saveFollowed(fList);
+      }
+      setTimeout(function() { injectZoomActionBar(pid); }, 60);
+    });
+
+    row.appendChild(likeBtn);
+    row.appendChild(disBtn);
+    row.appendChild(folBtn);
+
+    var cRow = document.createElement('div');
+    cRow.className = 'vb74-comment-row';
+    var cInp = document.createElement('input');
+    cInp.type = 'text';
+    cInp.className = 'vb74-comment-inp';
+    cInp.placeholder = 'Comment likhein...';
+    cInp.maxLength = 300;
+    var cSend = document.createElement('button');
+    cSend.type = 'button';
+    cSend.className = 'vb74-comment-send';
+    cSend.textContent = 'Send';
+
+    function submitInlineComment() {
+      var txt = (cInp.value || '').trim();
+      if (!txt) return;
+      p.comments = Array.isArray(p.comments) ? p.comments : [];
+      var myName = ((document.getElementById('profileDisplayName') || {}).innerText || 'Creator').trim();
+      p.comments.push({ user: myName, text: txt, time: 'Just now' });
+      cInp.value = '';
+      if (typeof window.saveAppState === 'function') window.saveAppState();
+      if (typeof window.renderFeed === 'function') window.renderFeed();
+      if (window.vbSupabase && typeof window.vbSupabase.pushComment === 'function' && p._sbId) {
+        try { window.vbSupabase.pushComment(p._sbId, txt); } catch (_) {}
+      }
+      toast('Comment post ho gaya!');
+    }
+    cSend.addEventListener('click', submitInlineComment);
+    cInp.addEventListener('keydown', function(ev) {
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        submitInlineComment();
+      }
+    });
+
+    cRow.appendChild(cInp);
+    cRow.appendChild(cSend);
+
+    wrap.appendChild(row);
+    wrap.appendChild(cRow);
+    cap.appendChild(wrap);
+  }
+
+  function wrapZoomV74() {
+    if (typeof window.openMediaZoom !== 'function' || window.openMediaZoom.__vbv74Wrapped) return;
+    var prev = window.openMediaZoom;
+    var wrapped = function(type, postId) {
+      var res = prev.apply(this, arguments);
+      setTimeout(function() { injectZoomActionBar(postId); }, 40);
+      return res;
+    };
+    wrapped.__vbv74Wrapped = true;
+    window.openMediaZoom = wrapped;
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', wrapZoomV74);
+  } else {
+    wrapZoomV74();
+  }
+  setTimeout(wrapZoomV74, 400);
+  setTimeout(wrapZoomV74, 1100);
 })();
 </script>
 
