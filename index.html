@@ -28440,13 +28440,18 @@ window.vbTogglePostShareRow = function (postId) {
   // Inject 'Thumbnail' button cleanly into Creator Studio preview when video is loaded
   setInterval(function() {
     const vid = document.getElementById('vbStudioVideo');
-    if (!vid || vid.classList.contains('hidden')) return;
-    if (document.getElementById('vb102StudioThumbBtn')) return;
+    const existing = document.getElementById('vb102StudioThumbBtn');
+    const vidActive = !!(vid && !vid.classList.contains('hidden') && vid.offsetParent !== null && (vid.src || vid.currentSrc));
+    if (!vidActive) {
+      if (existing) existing.remove();
+      return;
+    }
+    if (existing) return;
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.id = 'vb102StudioThumbBtn';
     btn.className = 'vb102-studio-btn';
-    btn.innerHTML = '<span class="material-symbols-outlined text-[15px]">add_photo_alternate</span><span>Set Thumbnail (Short/Long)</span>';
+    btn.innerHTML = '<span class="material-symbols-outlined text-[15px]">add_photo_alternate</span><span>Set Thumbnail</span>';
     btn.onclick = function(e) {
       e.stopPropagation();
       window.vb102OpenThumbPicker(null, vid.src || '');
@@ -29201,13 +29206,43 @@ window.vbTogglePostShareRow = function (postId) {
   #vb102ThumbModal .vb102-btn,
   #vb102ThumbModal .vb102-btn-primary,
   #vb102ThumbModal .vb102-close,
-  #vb102ThumbModal #vb102FrameSlider,
-  #vb102StudioThumbBtn {
+  #vb102ThumbModal #vb102FrameSlider {
     pointer-events: auto !important;
     touch-action: manipulation !important;
     position: relative !important;
     z-index: 15 !important;
     cursor: pointer !important;
+  }
+  /* Float Set Thumbnail cleanly centered above Camera Studio controls (zero side-shift!) */
+  #vb102StudioThumbBtn {
+    position: fixed !important;
+    top: auto !important;
+    bottom: 168px !important;
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+    margin: 0 !important;
+    z-index: 9998 !important;
+    pointer-events: auto !important;
+    touch-action: manipulation !important;
+    cursor: pointer !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    padding: 7px 14px !important;
+    border-radius: 999px !important;
+    background: rgba(15, 23, 42, 0.88) !important;
+    border: 1px solid rgba(255, 255, 255, 0.28) !important;
+    color: #FFFFFF !important;
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    white-space: nowrap !important;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45) !important;
+  }
+  html[data-vb-theme="light"] #vb102StudioThumbBtn {
+    background: rgba(255, 255, 255, 0.94) !important;
+    color: #111827 !important;
+    border-color: #D1D5DB !important;
   }
   #vb102ThumbModal .vb102-btn:disabled {
     opacity: 0.5 !important;
