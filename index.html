@@ -3895,12 +3895,20 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
       'all': { rev: '$0.00', views: '0', eng: '0%', roi: '0x', peak: 'Peak: $0.00', labels: ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], values: [0, 0, 0, 0, 0, 0, 0] }
     };
 
+    var _vbToastTimer = null;
     function showAppToast(msg) {
       if (typeof appSettings !== 'undefined' && !appSettings.alertsOn) return;
-      document.getElementById('appToastText').innerText = msg;
+      const t = document.getElementById('appToastText');
       const b = document.getElementById('appToast');
+      if (!t || !b) return;
+      t.innerText = msg;
       b.classList.remove('hidden');
       b.classList.add('flex');
+      if (_vbToastTimer) clearTimeout(_vbToastTimer);
+      _vbToastTimer = setTimeout(function(){
+        b.classList.add('hidden');
+        b.classList.remove('flex');
+      }, 2200);
     }
 
     function hideAppToast() {
@@ -4849,6 +4857,7 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
                 <button type="button" class="vb86-menu-item" onclick="window.vbCloseAllPostMenusV86();window.vbDownloadMediaV86('image', '${p.id}')"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">download</span><span>Download Photo</span></button>` : ''}
                 ${p.video && !getYoutubeEmbedUrl(p.video) ? `<button type="button" class="vb86-menu-item" onclick="window.vbCloseAllPostMenusV86();window.vbRotateFullscreenV80 && window.vbRotateFullscreenV80('feedVid-${p.id}')"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">fullscreen</span><span>16:9 Fullscreen</span></button>
                 <button type="button" class="vb86-menu-item" onclick="window.vbCloseAllPostMenusV86();openMediaZoom('video', '${p.id}')"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">zoom_in</span><span>Zoom Video</span></button>
+                <button type="button" class="vb86-menu-item" onclick="window.vbCloseAllPostMenusV86();window.vb102OpenThumbPicker('${p.id}')"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">add_photo_alternate</span><span>Change Thumbnail</span></button>
                 <button type="button" class="vb86-menu-item" onclick="window.vbCloseAllPostMenusV86();window.vbDownloadMediaV86('video', '${p.id}')"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">download</span><span>Download Video</span></button>` : ''}
                 <button type="button" class="vb86-menu-item" onclick="window.vbCloseAllPostMenusV86();vbToggleSavePost('${p.id}')"><span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' ${(typeof vbIsPostSaved === 'function' && vbIsPostSaved(p.id)) ? '1' : '0'};" aria-hidden="true">bookmark</span><span>${(typeof vbIsPostSaved === 'function' && vbIsPostSaved(p.id)) ? 'Saved' : 'Save Post'}</span></button>
                 <button type="button" class="vb86-menu-item" onclick="window.vbCloseAllPostMenusV86();vbOpenSafetyModal('${p.id}')"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">flag</span><span>Report / Block</span></button>
@@ -4862,21 +4871,46 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
           </button>` : ''}
           ${p.video ? (getYoutubeEmbedUrl(p.video)
             ? `<iframe src="${getYoutubeEmbedUrl(p.video)}" class="w-full h-64 rounded-lg border border-dark-outline-variant" allowfullscreen></iframe>`
-            : `<div class="flex flex-col gap-1.5">
-                <div class="vb78-media-bleed relative"><video id="feedVid-${p.id}" src="${p.video}" controls playsinline webkit-playsinline preload="metadata" onclick="event.stopPropagation();toggleFeedVideoPlay('feedVid-${p.id}')" onerror="handleVideoError(this)" style="${p.videoFilter === 'vivid' ? 'filter:contrast(1.12) saturate(1.22);' : (p.videoFilter === 'cinema' ? 'filter:contrast(1.18) brightness(0.95) saturate(0.9);' : '')}" class="vb78-bleed-vid w-full bg-black cursor-pointer"></video></div>
-                <div class="vb92-vid-controls flex items-center justify-between gap-1 bg-dark-surface-container px-2 py-1.5 border-y border-dark-outline-variant">
-                  <div class="flex items-center gap-1 flex-wrap">
-                    <button type="button" onclick="seekVideoBy('feedVid-${p.id}', -10)" class="px-2 py-0.5 rounded bg-dark-surface-container-high text-[11px] font-label text-dark-on-surface">-10s</button>
-                    <button type="button" onclick="toggleFeedVideoPlay('feedVid-${p.id}')" class="px-2 py-0.5 rounded bg-brand-blue text-white text-[11px] font-label">Play/Pause</button>
-                    <button type="button" onclick="seekVideoBy('feedVid-${p.id}', 10)" class="px-2 py-0.5 rounded bg-dark-surface-container-high text-[11px] font-label text-dark-on-surface">+10s</button>
-                    <button type="button" onclick="cycleVideoSpeed('feedVid-${p.id}', this)" class="px-2 py-0.5 rounded bg-dark-surface-container-high text-[11px] font-label text-gold">1x</button>
-                    <button type="button" onclick="toggleFeedVideoMute('feedVid-${p.id}', this)" title="Video Speaker" class="px-2 py-0.5 rounded bg-dark-surface-container-high text-[11px] font-label text-dark-primary inline-flex items-center gap-0.5"><span class="material-symbols-outlined text-[13px]">volume_up</span></button><input type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume" class="vb78-vol-slider" oninput="window.vbSetFeedVideoVolume && window.vbSetFeedVideoVolume('feedVid-${p.id}', this.value)" />
-                    <button type="button" onclick="openVoiceAssistantDrawer();startVoiceRecognition()" title="Talk with AI Mic" class="px-2 py-0.5 rounded bg-success/20 border border-success/50 text-success text-[11px] font-label inline-flex items-center gap-0.5"><span class="material-symbols-outlined text-[13px]">mic</span><span>Mic</span></button>
-                    ${p.videoVoiceover ? `<button type="button" onclick="speakCustomText(${JSON.stringify(p.videoVoiceover).replace(/"/g, '&quot;')})" class="px-2 py-0.5 rounded bg-success text-on-success text-[11px] font-label font-bold">AI Voice</button>` : ''}
+            : (() => {
+                const isShortFmt = (p.format === 'reel' || p.format === 'short');
+                const vLiked = !!(p.likedByMe || (typeof vbIsPostLiked === 'function' && vbIsPostLiked(p.id)));
+                const vSaved = !!(typeof vbIsPostSaved === 'function' && vbIsPostSaved(p.id));
+                const vFollow = !!((typeof window.vbV51IsFollowing === 'function' && window.vbV51IsFollowing(p.user)) || (typeof vbIsUserFollowed === 'function' && vbIsUserFollowed(p.user)));
+                const vUser = String(p.user || 'Creator').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                const vUserAttr = String(p.user || 'Creator').replace(/"/g, '&quot;');
+                const vAvatar = (typeof vbSafeAvatarUrl === 'function') ? vbSafeAvatarUrl(p.avatar, (typeof DEFAULT_BRAND_LOGO !== 'undefined' ? DEFAULT_BRAND_LOGO : '')) : p.avatar;
+                const vRawTime = (typeof window.vbFormatUploadTime === 'function') ? window.vbFormatUploadTime(p) : '';
+                const vRelTime = vRawTime ? (vRawTime.split('·').pop() || vRawTime).trim() : 'Just now';
+                const vLikesTxt = (typeof window.vb94FormatCount === 'function') ? window.vb94FormatCount(p.likes || 0) : String(p.likes || 0);
+                const vCmtCnt = (p.comments || []).length;
+                const vShareCnt = Number(p.shares || 0);
+                const vAudio = p.audioTitle ? String(p.audioTitle).replace(/</g, '&lt;').replace(/>/g, '&gt;') : ('Original Audio • ' + vUser);
+                const vCap = p.text ? String(p.text).replace(/</g, '&lt;').replace(/>/g, '&gt;') : '';
+                const vFilter = p.videoFilter === 'vivid' ? 'filter:contrast(1.12) saturate(1.22);' : (p.videoFilter === 'cinema' ? 'filter:contrast(1.18) brightness(0.95) saturate(0.9);' : '');
+                const vPh = 'Reply to ' + vUser.toLowerCase().slice(0, 16) + '...';
+                return `<div class="vb94-feed-stage vb100-clean-stage vb101-stage ${isShortFmt ? 'is-short' : 'is-long'}" id="vb94Stage-${p.id}" ondblclick="window.vb101DblTapSkip(event, 'feedVid-${p.id}', 'home-${p.id}', this)">
+                  <video id="feedVid-${p.id}" src="${p.video}" poster="${(p.thumb || (window.vb102GetThumb ? window.vb102GetThumb(p.id) : ''))}" playsinline webkit-playsinline loop preload="metadata" onloadedmetadata="window.vb94DetectAspect && window.vb94DetectAspect(this, 'vb94Stage-${p.id}');window.vb100SyncTime(this, 'home-${p.id}')" ontimeupdate="window.vb100SyncTime(this, 'home-${p.id}')" onplay="window.vb100SyncState(this, 'home-${p.id}')" onpause="window.vb100SyncState(this, 'home-${p.id}')" onclick="event.stopPropagation();window.vb100TogglePlay('feedVid-${p.id}', 'home-${p.id}')" onerror="handleVideoError(this)" style="${vFilter}" class="vb94-stage-video"></video>
+                  <button type="button" id="vb100Center-home-${p.id}" onclick="event.stopPropagation();window.vb100TogglePlay('feedVid-${p.id}', 'home-${p.id}')" aria-label="Play or Pause" class="vb100-center-btn vb101-round-btn">
+                    <span id="vb100CenterIco-home-${p.id}" class="material-symbols-outlined" style="font-variation-settings:'FILL' 1;">play_arrow</span>
+                  </button>
+                  <div class="vb100-bar vb101-yt-bar" onclick="event.stopPropagation()" ontouchend="event.stopPropagation()">
+                    <div class="vb100-row">
+                      <span class="vb100-time" id="vb100Time-home-${p.id}">0:00 / 0:00</span>
+                      <div class="vb100-tools">
+                        <button type="button" onclick="window.vb100ToggleMute('feedVid-${p.id}', this)" aria-label="Mute or Unmute" class="vb100-ico">
+                          <span class="material-symbols-outlined text-[18px]">volume_up</span>
+                        </button>
+                        <button type="button" onclick="window.vb94OpenPlayer('${p.id}')" aria-label="Open Watch Player" class="vb100-ico" title="YouTube Watch View">
+                          <span class="material-symbols-outlined text-[18px]">fullscreen</span>
+                        </button>
+                      </div>
+                    </div>
+                    <div class="vb100-seek vb101-red-seek" onpointerdown="window.vb100StartSeek(event, 'feedVid-${p.id}', 'home-${p.id}')">
+                      <div class="vb100-seek-fill vb101-red-fill" id="vb100Fill-home-${p.id}"><span class="vb100-seek-dot vb101-red-dot"></span></div>
+                    </div>
                   </div>
-
-                </div>
-              </div>`
+                </div>`;
+              })()
           ) : ''}
           ${p.poll ? `
             <div class="grid grid-cols-2 gap-gutter-sm">
@@ -4905,13 +4939,13 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
               <button type="button" onclick="togglePostComments('${p.id}')" title="Comments" class="vb78-pill-btn">
                 <span>💬 Comment${(p.comments || []).length > 0 ? ' ' + p.comments.length : ''}</span>
               </button>
-              <button type="button" onclick="window.vbQuickFollowV78 && window.vbQuickFollowV78(this.getAttribute('data-creator'), this)" data-creator="${String(p.user || 'Creator').replace(/"/g, '&quot;')}" title="Follow" class="vb78-pill-btn vb78-follow-pill ${(typeof vbIsUserFollowed === 'function' && vbIsUserFollowed(p.user)) ? 'is-following' : ''}">
-                <span>${(typeof vbIsUserFollowed === 'function' && vbIsUserFollowed(p.user)) ? '✓ Following' : '+ Follow'}</span>
+              <button type="button" onclick="event.stopPropagation();window.vbQuickFollowV78 && window.vbQuickFollowV78(this.getAttribute('data-creator'), this)" data-creator="${String(p.user || 'Creator').replace(/"/g, '&quot;')}" title="Follow / Unfollow" class="vb78-pill-btn vb78-follow-pill ${((typeof window.vbV51IsFollowing === 'function' && window.vbV51IsFollowing(p.user)) || (typeof vbIsUserFollowed === 'function' && vbIsUserFollowed(p.user))) ? 'is-following' : ''}">
+                <span>${((typeof window.vbV51IsFollowing === 'function' && window.vbV51IsFollowing(p.user)) || (typeof vbIsUserFollowed === 'function' && vbIsUserFollowed(p.user))) ? 'Unfollow' : 'Follow'}</span>
               </button>
             </div>
             <div class="vb78-sub-tools">
               <button type="button" onclick="vbTogglePostShareRow('${p.id}')" class="vb78-mini-link">Share</button>
-              <button type="button" onclick="shareSocialTarget('copy', '${p.id}')" class="vb78-mini-link">Copy Link</button>
+              
               <button type="button" onclick="boostPost('${p.id}')" class="vb78-mini-link">Boost</button>
             </div>
             <div id="vbPostShareRow-${p.id}" class="hidden vb-flat-row-4">
@@ -7897,8 +7931,8 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
           const vid = entry.target.querySelector('video');
           const aud = entry.target.querySelector('audio.vb-reel-audio');
           if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
-            if (vid) { vid.muted = vbReelsMuted; vid.play().catch(() => {}); }
-            if (aud) { aud.muted = vbReelsMuted; aud.play().catch(() => {}); }
+            if (vid && vid.dataset.vbUserPaused !== '1') { vid.muted = vbReelsMuted; vid.play().catch(() => {}); }
+            if (aud && (!vid || vid.dataset.vbUserPaused !== '1')) { aud.muted = vbReelsMuted; aud.play().catch(() => {}); }
           } else {
             if (vid) vid.pause();
             if (aud) aud.pause();
@@ -7919,98 +7953,104 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
       const blocked = (typeof vbGetSafetyState === 'function') ? vbGetSafetyState().blockedUsers : [];
       const reelItems = posts.filter((p) => !blocked.includes(p.user) && (p.video || p.format === 'reel' || p.img));
       if (!reelItems.length) {
-        box.innerHTML = '<div class="h-full flex flex-col items-center justify-center gap-3 text-dark-on-surface-variant text-sm p-6 text-center"><span>अभी कोई Reel नहीं है — अपना पहला वीडियो अपलोड करें!</span><button type="button" onclick="vbOpenCreatorStudio()" class="px-4 py-2 rounded-full bg-brand-pink text-white text-xs font-bold">+ New Reel</button></div>';
+        box.innerHTML = '<div class="h-full flex flex-col items-center justify-center gap-3 text-dark-on-surface-variant text-sm p-6 text-center"><span>अभी कोई Short नहीं है — अपना पहला वीडियो अपलोड करें!</span><button type="button" onclick="vbOpenCreatorStudio()" class="px-4 py-2 rounded-full bg-red-600 text-white text-xs font-bold">+ Create Short</button></div>';
         return;
       }
       const prevScroll = box.scrollTop || 0;
       box.innerHTML = reelItems.map((p, idx) => {
-        const isActive = ((p.likedByMe || (typeof vbIsPostLiked === 'function' && vbIsPostLiked(p.id))) && (typeof vbIsUserFollowed === 'function' && vbIsUserFollowed(p.user)));
+        const isLiked = !!(p.likedByMe || (typeof vbIsPostLiked === 'function' && vbIsPostLiked(p.id)));
+        const isDisliked = !!(typeof window.vbIsDislikedV78 === 'function' && window.vbIsDislikedV78(p.id));
+        const isFollowing = !!((typeof window.vbV51IsFollowing === 'function' && window.vbV51IsFollowing(p.user)) || (typeof vbIsUserFollowed === 'function' && vbIsUserFollowed(p.user)));
+        const isSaved = !!(typeof vbIsPostSaved === 'function' && vbIsPostSaved(p.id));
         const avatarSrc = (typeof vbSafeAvatarUrl === 'function') ? vbSafeAvatarUrl(p.avatar, (window.__VB_ASSETS && window.__VB_ASSETS.VB_ASSET_0) || '') : (p.avatar || (window.__VB_ASSETS && window.__VB_ASSETS.VB_ASSET_0) || '');
         const safeUser = String(p.user || 'Creator').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const safeUserAttr = String(p.user || 'Creator').replace(/"/g, '&quot;');
+        const handle = '@' + safeUser.toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '').slice(0, 18);
         const safeCaption = vbFormatReelCaption(p.text);
+        const likeCountTxt = (typeof window.vb94FormatCount === 'function') ? window.vb94FormatCount(p.likes || 0) : String(p.likes || 0);
+        const cmtCount = (p.comments || []).length;
+        const audioName = p.audioTitle ? String(p.audioTitle).replace(/</g, '&lt;').replace(/>/g, '&gt;') : ('Original audio - ' + safeUser);
+        const hasDirectVid = !!(p.video && !getYoutubeEmbedUrl(p.video));
         return `
-        <div id="vbReelCard-${p.id}" ondblclick="vbTriggerReelHeart('${p.id}', this)" ontouchend="vbHandleReelTap(event, '${p.id}', this)" class="vb-reel-slide snap-start snap-always shrink-0 h-full w-full relative flex items-center justify-center bg-black overflow-hidden select-none">
+        <div id="vbReelCard-${p.id}" ondblclick="vbTriggerReelHeart('${p.id}', this)" ontouchend="vbHandleReelTap(event, '${p.id}', this)" class="vb-reel-slide vb100-reel-slide vb101-short-slide snap-start snap-always shrink-0 h-full w-full relative flex items-center justify-center bg-black overflow-hidden select-none">
           ${p.video && getYoutubeEmbedUrl(p.video)
-            ? `<iframe src="${getYoutubeEmbedUrl(p.video)}" title="Video Reel" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen class="w-full h-[65vh] max-h-full bg-black border-0 z-[2]"></iframe>`
-            : (p.video
-              ? `<video id="vbReelVid-${p.id}" src="${p.video}" playsinline loop preload="metadata" onclick="event.stopPropagation();vbToggleDirectVideoPlay(this, 'vbReelPlayBtn-${p.id}')" class="w-full h-full object-contain bg-black cursor-pointer"></video>
-                 <div id="vbReelPlayOverlay-${p.id}" class="vb-video-play-overlay">
-                   <button type="button" id="vbReelPlayBtn-${p.id}" onclick="event.stopPropagation();vbToggleDirectVideoPlay(document.getElementById('vbReelVid-${p.id}'), 'vbReelPlayBtn-${p.id}')" aria-label="Play or Pause Video" class="vb-video-play-btn">
-                     <span class="material-symbols-outlined text-[38px]" style="font-variation-settings:'FILL' 1;" aria-hidden="true">play_arrow</span>
-                   </button>
-                 </div>`
-              : (p.img ? `<img src="${p.img}" alt="${safeUser}" loading="lazy" decoding="async" class="w-full h-full object-contain bg-black opacity-95 pointer-events-none" />` : `<div class="p-6 text-center text-white text-xl font-bold pointer-events-none">${safeCaption}</div>`))
+            ? `<iframe src="${getYoutubeEmbedUrl(p.video)}" title="Video Short" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen class="w-full h-[65vh] max-h-full bg-black border-0 z-[2]"></iframe>`
+            : (hasDirectVid
+              ? `<video id="vbReelVid-${p.id}" src="${p.video}" poster="${(p.thumb || (window.vb102GetThumb ? window.vb102GetThumb(p.id) : ''))}" playsinline webkit-playsinline loop preload="metadata" onloadedmetadata="window.vb100SyncTime(this, 'reel-${p.id}')" ontimeupdate="window.vb100SyncTime(this, 'reel-${p.id}')" onplay="window.vb100SyncState(this, 'reel-${p.id}')" onpause="window.vb100SyncState(this, 'reel-${p.id}')" onclick="event.stopPropagation();window.vb100TogglePlay('vbReelVid-${p.id}', 'reel-${p.id}')" class="w-full h-full object-cover bg-black cursor-pointer"></video>
+                 <button type="button" id="vb100Center-reel-${p.id}" onclick="event.stopPropagation();window.vb100TogglePlay('vbReelVid-${p.id}', 'reel-${p.id}')" aria-label="Play or Pause" class="vb100-center-btn vb101-round-btn">
+                   <span id="vb100CenterIco-reel-${p.id}" class="material-symbols-outlined" style="font-variation-settings:'FILL' 1;">play_arrow</span>
+                 </button>`
+              : (p.img ? `<img src="${p.img}" alt="${safeUser}" loading="lazy" decoding="async" class="w-full h-full object-cover pointer-events-none" />` : `<div class="w-full h-full flex items-center justify-center p-8 text-center text-white text-2xl font-extrabold pointer-events-none" style="background:radial-gradient(circle at 30% 25%, #ec489955, #1e1b4b 55%, #090d16 100%);">${safeCaption}</div>`))
           }
-          <button type="button" onclick="event.stopPropagation();vbOwnerDeletePost('${p.id}')" title="Owner Only: Delete Short Video" aria-label="Delete Short Video" class="vb-owner-only-del absolute top-16 right-3 z-20 w-9 h-9 rounded-full bg-rose-600/95 border border-white/45 text-white items-center justify-center shadow-lg active:scale-95">
-            <span class="material-symbols-outlined text-[19px]" aria-hidden="true">delete</span>
-          </button>
 
-          <!-- Top Scrim & Controls (matches 3D Demo) -->
-          <div class="vb-reel-scrim-top absolute top-0 inset-x-0 h-20 pointer-events-none z-[5]"></div>
-          <div class="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 z-10 pointer-events-none">
-            <div class="flex items-center gap-1.5 pointer-events-auto">
-              <button type="button" onclick="event.stopPropagation();navigateTo('feed')" aria-label="Back to Feed" class="w-9 h-9 rounded-full bg-black/55 border border-white/25 text-white flex items-center justify-center backdrop-blur-md active:scale-95">
-                <span class="material-symbols-outlined text-[19px]" aria-hidden="true">arrow_back</span>
+          <div class="vb94-scrim-top"></div>
+          <div class="vb94-top-bar">
+            <div class="vb94-top-left">
+              <button type="button" onclick="event.stopPropagation();navigateTo('feed')" aria-label="Back to Feed" class="vb94-icon-circle">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
               </button>
-              <span class="px-2.5 py-1 rounded-full bg-black/50 border border-white/20 text-white text-[11px] font-extrabold tracking-wide drop-shadow backdrop-blur-md">VIRAL BOOK</span>
             </div>
-            <div class="flex items-center gap-1.5 pointer-events-auto">
-              <span class="px-2 py-1 rounded-full bg-black/55 border border-white/20 text-white text-[10.5px] font-bold tabular-nums backdrop-blur-md">${idx + 1} / ${reelItems.length}</span>
-              <button type="button" onclick="event.stopPropagation();vbToggleReelsMute()" aria-label="Mute or Unmute" class="w-8 h-8 rounded-full bg-black/55 border border-white/25 text-white flex items-center justify-center backdrop-blur-md active:scale-95">
+            <div class="vb94-top-right">
+              <span class="vb94-count-pill">${idx + 1}/${reelItems.length}</span>
+              <button type="button" onclick="event.stopPropagation();vbToggleReelsMute()" aria-label="Mute or Unmute" class="vb94-icon-circle vb94-icon-sm">
                 <span class="material-symbols-outlined vb-reel-mute-icon text-[17px]" aria-hidden="true">${vbReelsMuted ? 'volume_off' : 'volume_up'}</span>
               </button>
-              <button type="button" onclick="event.stopPropagation();vbOpenCreatorStudio()" title="Create Reel with Camera" aria-label="Open Reel Camera" class="px-3 py-1.5 rounded-full bg-gradient-to-r from-pink-500 via-fuchsia-500 to-sky-400 border border-white/45 text-white text-[11.5px] font-extrabold shadow-[0_4px_16px_rgba(236,72,153,0.5)] flex items-center gap-1 active:scale-95">
-                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">photo_camera</span>
-                <span>Create</span>
+              <button type="button" onclick="event.stopPropagation();vbOpenCreatorStudio()" aria-label="Create Short" class="vb94-create-pill">
+                <span class="material-symbols-outlined text-[15px]" aria-hidden="true">photo_camera</span>
               </button>
             </div>
           </div>
 
-          <!-- Bottom Scrim -->
-          <div class="vb-reel-scrim-bottom absolute bottom-0 inset-x-0 h-56 pointer-events-none z-[5]"></div>
+          <div class="vb94-scrim-bottom"></div>
 
-          <!-- Lower-Left Creator Info, YouTube-Style Product Tag & Caption -->
-          <div class="absolute bottom-4 left-3 right-20 z-10 flex flex-col gap-1.5 text-white pointer-events-none">
+          <!-- YouTube Shorts Right Icon Rail (NO Delete — Owner Panel only!) -->
+          <div class="vb94-rail vb101-short-rail" onclick="event.stopPropagation()">
+            <button type="button" onclick="event.stopPropagation();window.vb94ToggleLike('${p.id}')" aria-label="Like" class="vb94-rail-btn ${isLiked ? 'is-liked' : ''}">
+              <span id="vbReelHeartIcon-${p.id}" class="vb94-rail-ico material-symbols-outlined" style="font-variation-settings:'FILL' ${isLiked ? '1' : '0'};">thumb_up</span>
+              <span id="vbReelLikeCount-${p.id}" class="vb94-rail-cnt">${likeCountTxt}</span>
+            </button>
+            <button type="button" onclick="event.stopPropagation();window.vbToggleDislikeV78 && window.vbToggleDislikeV78('${p.id}', this)" aria-label="Dislike" class="vb94-rail-btn ${isDisliked ? 'is-disliked' : ''}">
+              <span class="vb94-rail-ico material-symbols-outlined">thumb_down</span>
+              <span class="vb94-rail-cnt">Dislike</span>
+            </button>
+            <button type="button" onclick="event.stopPropagation();vbOpenCommentDrawer('${p.id}')" aria-label="Comments" class="vb94-rail-btn">
+              <span class="vb94-rail-ico material-symbols-outlined">chat_bubble</span>
+              <span id="vbReelCmtCount-${p.id}" class="vb94-rail-cnt">${cmtCount}</span>
+            </button>
+            <button type="button" onclick="event.stopPropagation();window.vb94SharePost('${p.id}')" aria-label="Share" class="vb94-rail-btn">
+              <span class="vb94-rail-ico material-symbols-outlined">share</span>
+              <span class="vb94-rail-cnt">Share</span>
+            </button>
+            <button type="button" onclick="event.stopPropagation();window.vb94ToggleSave('${p.id}', this)" aria-label="Save" class="vb94-rail-btn ${isSaved ? 'is-saved' : ''}">
+              <span class="vb94-rail-ico material-symbols-outlined" style="font-variation-settings:'FILL' ${isSaved ? '1' : '0'};">bookmark</span>
+              <span class="vb94-rail-cnt">${isSaved ? 'Saved' : 'Save'}</span>
+            </button>
+            <button type="button" class="vb101-disc vb105-disc-btn" title="Sound / Music" aria-label="Sound and Music" onclick="event.stopPropagation();window.vb105OpenMusic('${p.id}')">
+              <img src="${avatarSrc}" alt="" class="vb101-disc-img rounded-full" data-vb-profile-avatar="true" />
+            </button>
+          </div>
 
-            <div class="flex items-center gap-2 pointer-events-auto cursor-pointer" data-vb-creator="${safeUser}" onclick="event.stopPropagation();vbOpenCreatorProfile(this.getAttribute('data-vb-creator'))" style="cursor:pointer;pointer-events:auto;">
-              <img src="${avatarSrc}" alt="${safeUser}" class="w-9 h-9 rounded-full object-cover border-2 border-white/75 shadow-md bg-dark-surface-container shrink-0" loading="lazy" decoding="async"/>
-              <span class="font-extrabold text-[15px] drop-shadow truncate hover:underline">${safeUser}</span>
-              <span class="material-symbols-outlined text-[16px] text-sky-400 shrink-0" style="font-variation-settings:'FILL' 1;" aria-hidden="true">verified</span>
+          <!-- YouTube Shorts Bottom-Left Creator & Follow/Unfollow Pill -->
+          <div class="vb94-bottom-left vb101-short-bl" onclick="event.stopPropagation()">
+            <div class="vb94-creator-row">
+              <div class="vb94-creator-tap" data-vb-creator="${safeUserAttr}" onclick="event.stopPropagation();vbOpenCreatorProfile(this.getAttribute('data-vb-creator'))">
+                <img src="${avatarSrc}" alt="${safeUser}" data-vb-profile-avatar="true" class="vb94-bl-avatar rounded-full" loading="lazy" decoding="async" />
+                <span class="vb94-bl-name">${handle}</span>
+              </div>
+              <button type="button" data-creator="${safeUserAttr}" onclick="event.stopPropagation();window.vbQuickFollowV78 && window.vbQuickFollowV78(this.getAttribute('data-creator'), this);window.vb94SyncFollowPills(this.getAttribute('data-creator'))" class="vb101-sub-pill ${isFollowing ? 'is-following' : ''}">${isFollowing ? 'Unfollow' : 'Follow'}</button>
             </div>
-            <p class="text-[12.5px] leading-snug text-white/95 line-clamp-3 drop-shadow">${safeCaption}</p>
-            <div class="flex items-center gap-1.5 text-[11px] text-sky-200 drop-shadow mt-0.5">
-              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">music_note</span>
-              <span class="truncate">${p.audioTitle ? String(p.audioTitle).replace(/</g, '&lt;').replace(/>/g, '&gt;') : ('Original Audio • ' + safeUser)}</span>
+            ${safeCaption ? `<p class="vb94-caption">${safeCaption}</p>` : ''}
+            <div class="vb94-audio-row vb105-audio-tap" role="button" tabindex="0" onclick="event.stopPropagation();window.vb105OpenMusic('${p.id}')">
+              <span class="material-symbols-outlined text-[13px]" aria-hidden="true">music_note</span>
+              <span class="truncate" data-vb105-audio-lbl="${p.id}">${audioName}</span>
             </div>
             ${p.audioUrl ? `<audio id="vbReelAudio-${p.id}" src="${String(p.audioUrl).replace(/"/g, '')}" loop ${vbReelsMuted ? 'muted' : ''} preload="metadata" class="hidden vb-reel-audio"></audio>` : ''}
           </div>
 
-          <!-- Lower-Right 3D Glass Floating Action Buttons (Right Thumb Friendly!) -->
-          <div class="absolute right-3 bottom-4 z-10 flex flex-col items-center gap-3.5">
-            <button type="button" onclick="event.stopPropagation();vbToggleLikeAndFollow('${p.id}', document.getElementById('vbReelCard-${p.id}'))" title="${isActive ? 'Unlike & Unfollow' : 'Like & Follow'}" class="flex flex-col items-center gap-1 text-white">
-              <span id="vbReelHeartIcon-${p.id}" class="vb-reel-3d-btn vb-reel-3d-like ${isActive ? 'is-active' : ''} material-symbols-outlined text-[27px] text-white" style="font-variation-settings: 'FILL' 1;">favorite</span>
-              <span id="vbReelLikeCount-${p.id}" class="text-[11px] font-extrabold drop-shadow tabular-nums">${p.likes || 0}</span>
-              <span id="vbReelLikeLabel-${p.id}" class="sr-only">${isActive ? 'Following' : 'Follow'}</span>
-            </button>
-
-            <button type="button" onclick="event.stopPropagation();vbOpenCommentDrawer('${p.id}')" title="Comments" class="flex flex-col items-center gap-1 text-white">
-              <span class="vb-reel-3d-btn vb-reel-3d-comment material-symbols-outlined text-[25px] text-white" style="font-variation-settings: 'FILL' 1;">chat_bubble</span>
-              <span id="vbReelCmtCount-${p.id}" class="text-[11px] font-extrabold drop-shadow tabular-nums">${(p.comments || []).length}</span>
-            </button>
-
-            <button type="button" onclick="event.stopPropagation();vbShareContent('${p.id}')" title="Share Reel" aria-label="Share Reel" class="flex flex-col items-center text-white">
-              <span class="vb-reel-3d-btn vb-reel-3d-share material-symbols-outlined text-[25px] text-white" style="font-variation-settings: 'FILL' 1;">share</span>
-            </button>
-
-            <button type="button" onclick="event.stopPropagation();vbOpenReelProductDrawer('${p.id}')" title="Product" aria-label="Product" class="flex flex-col items-center gap-1 text-white">
-              <span class="vb-reel-3d-btn material-symbols-outlined text-[24px] text-amber-300" style="font-variation-settings: 'FILL' 1;">shopping_bag</span>
-              <span class="text-[10px] font-bold drop-shadow">Product</span>
-            </button>
-
-            <button type="button" onclick="event.stopPropagation();vbOpenReelMoreSheet('${p.id}')" title="More Options" aria-label="More Options" class="w-9 h-9 rounded-full bg-black/65 border border-white/30 text-white flex items-center justify-center active:scale-95 shadow-md">
-              <span class="material-symbols-outlined text-[19px]" aria-hidden="true">more_horiz</span>
-            </button>
-          </div>
+          ${hasDirectVid ? `
+          <div class="vb101-short-scrub" onpointerdown="window.vb100StartSeek(event, 'vbReelVid-${p.id}', 'reel-${p.id}')" onclick="event.stopPropagation()" ontouchend="event.stopPropagation()">
+            <div class="vb101-short-scrub-fill" id="vb100Fill-reel-${p.id}"></div>
+          </div>` : ''}
         </div>
       `;
       }).join('');
@@ -9999,7 +10039,7 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
   </script>
 
   <!-- IN-APP SLIDE-UP COMMENT DRAWER (INSTAGRAM REELS STYLE) -->
-  <div id="vbCommentDrawer" class="hidden fixed inset-0 z-[90] flex flex-col justify-end bg-black/55" onclick="if(event.target===this)vbCloseCommentDrawer()">
+  <div id="vbCommentDrawer" class="hidden fixed inset-0 flex flex-col justify-end bg-black/55" style="z-index:10050;" onclick="if(event.target===this)vbCloseCommentDrawer()">
     <div id="vbCommentDrawerSheet" class="w-full max-w-[680px] mx-auto max-h-[72dvh] bg-[#0f172a] border-t border-white/20 rounded-t-3xl flex flex-col overflow-hidden shadow-2xl">
       <div class="flex items-center justify-between px-4 py-3 border-b border-white/10">
         <div class="flex flex-col">
@@ -18920,7 +18960,7 @@ window.vbTogglePostShareRow = function (postId) {
           const v = en.target;
           if (en.isIntersecting && en.intersectionRatio >= 0.6) {
             if (v.preload !== 'auto') v.preload = 'auto';
-            if (v.paused) {
+            if (v.paused && v.dataset.vbUserPaused !== '1') {
               v.muted = true;
               v.play().catch(() => {});
             }
@@ -21116,20 +21156,15 @@ window.vbTogglePostShareRow = function (postId) {
     var h = el.naturalHeight || el.videoHeight || 0;
     if (!w || !h) return;
     el.__vbSmartFitDone = true;
-    var isPortraitOrSquare = (h >= w * 0.85);
-    if (isPortraitOrSquare) {
-      el.classList.remove('vb-fit-contain');
-      el.classList.add('vb-fit-cover');
-    } else {
-      el.classList.remove('vb-fit-cover');
-      el.classList.add('vb-fit-contain');
-    }
+    // v96: Always default Reels media to full-bleed cover (kills black top/bottom bars!)
+    el.classList.remove('vb-fit-contain');
+    el.classList.add('vb-fit-cover');
   }
 
   function scanReelsMediaFit() {
     var nodes = document.querySelectorAll('#view-reels .vb-reel-slide img, #view-reels .vb-reel-slide video');
     nodes.forEach(function(el) {
-      if (el.closest('button') || el.classList.contains('rounded-full')) return;
+      if (el.closest('button') || el.classList.contains('rounded-full') || el.classList.contains('vb94-bl-avatar') || el.classList.contains('vb94-top-avatar') || el.hasAttribute('data-vb-profile-avatar')) return;
       if (el.tagName === 'IMG') {
         if (el.complete && el.naturalWidth) applySmartFitToMedia(el);
         else if (!el.__vbFitLoadBound) {
@@ -21268,7 +21303,7 @@ window.vbTogglePostShareRow = function (postId) {
   // 3) V4: Reels Speed Control (0.5x / 1x / 1.5x / 2x) + Full/Fit Ratio Toggle
   var speedSteps = [1, 1.5, 2, 0.5];
   var speedIdx = 0;
-  var forceCover = false;
+  var forceCover = true;
 
   function mountReelsQuickBar() {
     if (document.getElementById('vbv46ReelsQuickBar')) return;
@@ -24671,6 +24706,10 @@ window.vbTogglePostShareRow = function (postId) {
     background: linear-gradient(90deg, #7c3aed, #06b6d4);
     border-color: transparent;
     color: #fff;
+    position: relative;
+    z-index: 10;
+    pointer-events: auto;
+    touch-action: manipulation;
   }
   .vb78-follow-pill.is-following {
     background: rgba(34, 197, 94, 0.2);
@@ -24774,16 +24813,39 @@ window.vbTogglePostShareRow = function (postId) {
   };
   window.vbQuickFollowV78 = function(creatorName, btnEl) {
     var name = String(creatorName || 'Creator').trim();
+    if (!name) return false;
+    var nowFol = false;
     if (typeof window.vbV51ToggleFollow === 'function') {
-      window.vbV51ToggleFollow(name);
+      nowFol = !!window.vbV51ToggleFollow(name);
+      // Keep legacy followed-users list in sync so all checks agree
+      try {
+        if (typeof vbGetFollowedUsers === 'function' && typeof vbSaveFollowedUsers === 'function') {
+          var legacy = vbGetFollowedUsers().filter(function(u){ return String(u || '').trim().toLowerCase() !== name.toLowerCase(); });
+          if (nowFol) legacy.push(name);
+          vbSaveFollowedUsers(legacy);
+        }
+      } catch (_) {}
     } else if (typeof window.vbToggleFollowUser === 'function') {
       window.vbToggleFollowUser(name);
+      nowFol = !!(typeof window.vbIsUserFollowed === 'function' && window.vbIsUserFollowed(name));
     }
-    var nowFol = (typeof window.vbIsUserFollowed === 'function') ? window.vbIsUserFollowed(name) : false;
     if (btnEl) {
       btnEl.classList.toggle('is-following', nowFol);
-      btnEl.textContent = nowFol ? '✓ Following' : '+ Follow';
+      var lbl = nowFol ? 'Unfollow' : 'Follow';
+      var sp = btnEl.querySelector ? btnEl.querySelector('span') : null;
+      if (sp) sp.textContent = lbl;
+      else btnEl.textContent = lbl;
     }
+    if (typeof window.vb94SyncFollowPills === 'function') {
+      window.vb94SyncFollowPills(name, nowFol);
+    }
+    if (typeof window.vbSyncFollowingCount === 'function') {
+      try { window.vbSyncFollowingCount(); } catch (_) {}
+    }
+    if (typeof showAppToast === 'function') {
+      showAppToast(nowFol ? ('Following ' + name) : ('Unfollowed ' + name));
+    }
+    return nowFol;
   };
   window.vbSetFeedVideoVolume = function(vidId, val) {
     var v = document.getElementById(vidId);
@@ -26353,6 +26415,3021 @@ window.vbTogglePostShareRow = function (postId) {
     padding-left: 10px !important;
     padding-right: 10px !important;
     box-sizing: border-box !important;
+  }
+</style>
+
+
+<style id="vbReelsFullCoverV93Styles">
+  /* 1) Reels slide locked EXACTLY down to the real measured bottom nav height (zero gap!) */
+  body.vb-reels-fullscreen #view-reels,
+  body.vb-reels-fullscreen #reelsSwipeContainer {
+    position: fixed !important;
+    inset: 0 0 var(--vb-real-nav-h, var(--vb-nav-h, 60px)) 0 !important;
+    width: 100vw !important;
+    height: calc(100dvh - var(--vb-real-nav-h, var(--vb-nav-h, 60px))) !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #000 !important;
+  }
+  body.vb-reels-fullscreen #reelsSwipeContainer > .vb-reel-slide,
+  body.vb-reels-fullscreen #reelsSwipeContainer > div {
+    position: relative !important;
+    width: 100vw !important;
+    height: calc(100dvh - var(--vb-real-nav-h, var(--vb-nav-h, 60px))) !important;
+    min-height: calc(100dvh - var(--vb-real-nav-h, var(--vb-nav-h, 60px))) !important;
+    max-height: calc(100dvh - var(--vb-real-nav-h, var(--vb-nav-h, 60px))) !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    background: #000 !important;
+  }
+
+  /* 2) Reels Photos & Videos ALWAYS cover full screen edge-to-edge (kills top & bottom black strips!) */
+  #view-reels .vb-reel-slide > img:not(.rounded-full),
+  #view-reels .vb-reel-slide > video,
+  #view-reels .vb-reel-slide img:not(.rounded-full):not([data-vb-profile-avatar]):not(.vb-fit-contain),
+  #view-reels .vb-reel-slide video:not(.vb-fit-contain) {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    object-fit: cover !important;
+    object-position: center center !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+  }
+
+  /* Keep manual Fit toggle working ONLY if user taps Auto Fit to switch to contain */
+  #view-reels .vb-reel-slide img.vb-fit-contain:not(.rounded-full),
+  #view-reels .vb-reel-slide video.vb-fit-contain {
+    object-fit: contain !important;
+  }
+
+  /* Subtle transparent bottom gradient so creator name/hashtags stay readable WITHOUT a solid black bar */
+  #view-reels .vb-reel-slide::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 36%;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.65) 0%, rgba(0, 0, 0, 0.22) 55%, transparent 100%);
+    pointer-events: none;
+    z-index: 2;
+  }
+  #view-reels .vb-reel-slide > .absolute.bottom-4.left-3,
+  #view-reels .vb-reel-slide > .absolute.right-3.bottom-4 {
+    z-index: 12 !important;
+    bottom: 12px !important;
+    background: transparent !important;
+  }
+
+  /* 3) Also ensure <main> stays clean full-width on Feed/Home without stray side margins */
+  main {
+    max-width: 100% !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+</style>
+
+
+<!-- === VB V94 INSTA-STYLE SHORT + LONG VIDEO PLAYER === -->
+<style id="vb94-insta-player-css">
+  /* Common Insta-Style Overlay Tokens (Matches Approved 2K Short & Long Demos) */
+  .vb94-scrim-top {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 76px;
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0.58) 0%, rgba(0, 0, 0, 0.18) 60%, transparent 100%);
+    pointer-events: none;
+    z-index: 6;
+  }
+  .vb94-scrim-bottom {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 52%;
+    max-height: 260px;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.84) 0%, rgba(0, 0, 0, 0.42) 48%, transparent 100%);
+    pointer-events: none;
+    z-index: 6;
+  }
+
+  /* Floating Top Bar */
+  .vb94-top-bar {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    z-index: 16;
+    pointer-events: none;
+  }
+  .vb94-top-left, .vb94-top-right {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    pointer-events: auto;
+  }
+  .vb94-icon-circle {
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.38);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: transform 0.12s ease;
+  }
+  .vb94-icon-circle.vb94-icon-sm {
+    width: 30px;
+    height: 30px;
+  }
+  .vb94-icon-circle:active { transform: scale(0.92); }
+  .vb94-top-creator {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    cursor: pointer;
+  }
+  .vb94-top-avatar {
+    width: 30px !important;
+    height: 30px !important;
+    min-width: 30px !important;
+    border-radius: 999px !important;
+    object-fit: cover !important;
+    border: 1.5px solid rgba(255, 255, 255, 0.85) !important;
+    position: static !important;
+    inset: auto !important;
+  }
+  .vb94-top-meta {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.1;
+    min-width: 0;
+  }
+  .vb94-top-name {
+    color: #fff;
+    font-size: 13px;
+    font-weight: 800;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 170px;
+  }
+  .vb94-top-time {
+    color: rgba(255, 255, 255, 0.82);
+    font-size: 10.5px;
+    font-weight: 600;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+  }
+  .vb94-count-pill {
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.38);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #fff;
+    font-size: 10.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    backdrop-filter: blur(8px);
+  }
+  .vb94-create-pill {
+    width: 30px;
+    height: 30px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #ec4899, #8b5cf6, #38bdf8);
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 10px rgba(236, 72, 153, 0.45);
+    cursor: pointer;
+  }
+
+  /* Right Vertical Translucent White Glass Action Rail */
+  .vb94-rail {
+    position: absolute;
+    right: 10px;
+    bottom: 58px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 11px;
+    z-index: 16;
+  }
+  .vb94-rail-btn {
+    background: transparent !important;
+    border: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    color: #fff;
+    cursor: pointer;
+    transition: transform 0.12s ease;
+  }
+  .vb94-rail-btn:active { transform: scale(0.9); }
+  .vb94-rail-ico {
+    font-size: 26px !important;
+    line-height: 1 !important;
+    color: rgba(255, 255, 255, 0.96);
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+  }
+  .vb94-rail-btn.is-liked .vb94-rail-ico {
+    color: #ff2f6a !important;
+  }
+  .vb94-rail-btn.is-saved .vb94-rail-ico {
+    color: #facc15 !important;
+  }
+  .vb94-rail-cnt {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #fff;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.72);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.05;
+  }
+
+  /* Bottom-Left Creator, Follow Pill, Audio & Caption */
+  .vb94-bottom-left {
+    position: absolute;
+    left: 12px;
+    right: 68px;
+    bottom: 56px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    z-index: 15;
+    color: #fff;
+  }
+  .vb94-creator-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: nowrap;
+    min-width: 0;
+  }
+  .vb94-creator-tap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    cursor: pointer;
+  }
+  .vb94-bl-avatar {
+    width: 28px !important;
+    height: 28px !important;
+    min-width: 28px !important;
+    border-radius: 999px !important;
+    object-fit: cover !important;
+    border: 1.5px solid rgba(255, 255, 255, 0.85) !important;
+    position: static !important;
+    inset: auto !important;
+  }
+  .vb94-bl-name {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #fff;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .vb94-follow-pill {
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1.2px solid rgba(255, 255, 255, 0.78);
+    background: rgba(0, 0, 0, 0.28);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    backdrop-filter: blur(6px);
+    white-space: nowrap;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+  .vb94-follow-pill.is-following {
+    background: rgba(255, 255, 255, 0.92);
+    color: #111827;
+    border-color: #fff;
+  }
+  .vb94-audio-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.9);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+    max-width: 100%;
+  }
+  .vb94-caption {
+    font-size: 12px;
+    line-height: 1.28;
+    color: rgba(255, 255, 255, 0.96);
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.75);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    margin: 0;
+  }
+
+  /* Slim Bottom Reply Bar + Quick Emoji Reactions */
+  .vb94-reply-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 46px;
+    padding: 6px 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(8, 10, 15, 0.72);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    z-index: 18;
+  }
+  .vb94-reply-form {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+  }
+  .vb94-reply-input {
+    width: 100%;
+    height: 32px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    padding: 0 12px;
+    font-size: 12px;
+    outline: none;
+  }
+  .vb94-reply-input::placeholder {
+    color: rgba(255, 255, 255, 0.72);
+  }
+  .vb94-emoji-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .vb94-emoji-row button {
+    background: transparent;
+    border: 0;
+    padding: 0 2px;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    color: #fff;
+    transition: transform 0.12s ease;
+  }
+  .vb94-emoji-row button:active { transform: scale(1.28); }
+  .vb94-emoji-plus {
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.36) !important;
+    font-size: 16px !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Home Page Feed Video Stage (Short 9:16 AND Long 16:9 Edge-to-Edge!) */
+  .vb94-feed-stage {
+    position: relative;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden;
+    background: #000;
+    border-radius: 0 !important;
+  }
+  .vb94-feed-stage.is-short {
+    aspect-ratio: 9 / 16;
+    max-height: 76dvh;
+  }
+  .vb94-feed-stage.is-long {
+    aspect-ratio: 16 / 9;
+    min-height: 260px;
+  }
+  /* Compact spacing on 16:9 Home Feed video card so nothing overlaps */
+  .vb94-feed-stage.is-long .vb94-rail {
+    bottom: 50px;
+    gap: 6px;
+  }
+  .vb94-feed-stage.is-long .vb94-rail-ico {
+    font-size: 21px !important;
+  }
+  .vb94-feed-stage.is-long .vb94-rail-cnt {
+    font-size: 9.5px;
+  }
+  .vb94-feed-stage.is-long .vb94-bottom-left {
+    bottom: 50px;
+    gap: 2px;
+  }
+  .vb94-feed-stage.is-long .vb94-caption {
+    -webkit-line-clamp: 1;
+    font-size: 11px;
+  }
+  .vb94-feed-stage.is-long .vb94-reply-bar {
+    height: 40px;
+    padding: 4px 8px;
+  }
+  .vb94-feed-stage.is-long .vb94-reply-input {
+    height: 28px;
+    font-size: 11.5px;
+  }
+  .vb94-stage-video {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    object-position: center center !important;
+    cursor: pointer;
+    background: #000;
+  }
+  .vb94-center-play {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 58px;
+    height: 58px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.42);
+    border: 1.5px solid rgba(255, 255, 255, 0.65);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(6px);
+    z-index: 12;
+    cursor: pointer;
+    transition: opacity 0.2s ease;
+  }
+  .vb94-center-play.is-hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .vb94-prog-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 46px;
+    height: 4px;
+    background: rgba(255, 255, 255, 0.24);
+    z-index: 19;
+    cursor: pointer;
+  }
+  .vb94-feed-stage.is-long .vb94-prog-track {
+    bottom: 40px;
+  }
+  .vb94-prog-fill {
+    width: 0%;
+    height: 100%;
+    background: linear-gradient(90deg, #ec4899, #38bdf8);
+  }
+
+  /* Keep Reels avatars static inside flex containers (override v93 wildcard) */
+  #view-reels .vb-reel-slide img.vb94-top-avatar,
+  #view-reels .vb-reel-slide img.vb94-bl-avatar {
+    position: static !important;
+    inset: auto !important;
+    border-radius: 999px !important;
+    object-fit: cover !important;
+  }
+  #view-reels .vb-reel-slide::after {
+    display: none !important;
+  }
+
+  /* Floating Emoji Pop Animation */
+  .vb94-float-emoji {
+    position: fixed;
+    font-size: 32px;
+    pointer-events: none;
+    z-index: 99999;
+    animation: vb94PopFloat 0.9s ease-out forwards;
+  }
+  @keyframes vb94PopFloat {
+    0% { opacity: 1; transform: translate(-50%, 0) scale(0.8); }
+    100% { opacity: 0; transform: translate(-50%, -90px) scale(1.45); }
+  }
+
+  /* Fullscreen Short / Long Player Modal */
+  #vb94PlayerModal {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    z-index: 9995;
+    display: none;
+    flex-direction: column;
+    width: 100vw;
+    height: 100dvh;
+    overflow: hidden;
+  }
+  #vb94PlayerModal.open {
+    display: flex;
+  }
+  #vb94PlayerModal .vb94-modal-stage {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    background: #000;
+    overflow: hidden;
+  }
+</style>
+
+<div id="vb94PlayerModal" aria-hidden="true">
+  <div class="vb94-modal-stage" id="vb94PlayerStage"></div>
+</div>
+
+<script id="vb94-insta-player-js">
+  window.vb94FormatCount = function(n) {
+    n = Number(n || 0);
+    if (n >= 1000000) return (n / 1000000).toFixed(1).replace(/\.0$/, '') + 'M';
+    if (n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, '') + 'K';
+    return String(n);
+  };
+
+  window.vb94DetectAspect = function(videoEl, stageId) {
+    try {
+      const stage = document.getElementById(stageId);
+      if (!stage || !videoEl || !videoEl.videoWidth || !videoEl.videoHeight) return;
+      if (videoEl.videoHeight > videoEl.videoWidth) {
+        stage.classList.add('is-short');
+        stage.classList.remove('is-long');
+      } else {
+        stage.classList.add('is-long');
+        stage.classList.remove('is-short');
+      }
+    } catch (e) {}
+  };
+
+  window.vb94ToggleFeedPlay = function(vidId, icoId) {
+    const v = document.getElementById(vidId);
+    if (!v) return;
+    const btn = v.parentElement ? v.parentElement.querySelector('.vb94-center-play') : null;
+    const ico = document.getElementById(icoId);
+    if (v.paused) {
+      v.play().catch(function(){});
+      if (ico) ico.textContent = 'pause';
+      if (btn) btn.classList.add('is-hidden');
+    } else {
+      v.pause();
+      if (ico) ico.textContent = 'play_arrow';
+      if (btn) btn.classList.remove('is-hidden');
+    }
+  };
+
+  window.vb94ToggleMute = function(vidId, btn) {
+    const v = document.getElementById(vidId);
+    if (!v) return;
+    v.muted = !v.muted;
+    const ic = btn ? btn.querySelector('.material-symbols-outlined') : null;
+    if (ic) ic.textContent = v.muted ? 'volume_off' : 'volume_up';
+  };
+
+  window.vb94UpdateProg = function(v, fillId) {
+    if (!v || !v.duration) return;
+    const fill = document.getElementById(fillId);
+    if (fill) fill.style.width = Math.min(100, (v.currentTime / v.duration) * 100) + '%';
+  };
+
+  window.vb94SeekStage = function(e, vidId) {
+    const v = document.getElementById(vidId);
+    if (!v || !v.duration) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    v.currentTime = pct * v.duration;
+  };
+
+  window.vb94ToggleLike = function(postId) {
+    if (typeof likePost === 'function') likePost(postId);
+    const p = (typeof posts !== 'undefined') ? posts.find(function(x){ return String(x.id) === String(postId); }) : null;
+    if (!p) return;
+    const liked = !!(p.likedByMe || (typeof vbIsPostLiked === 'function' && vbIsPostLiked(p.id)));
+    const cntTxt = window.vb94FormatCount(p.likes || 0);
+    document.querySelectorAll('[data-vb94-like="' + postId + '"], #vbReelLikeCount-' + postId).forEach(function(el){
+      el.textContent = cntTxt;
+      const btn = el.closest('.vb94-rail-btn');
+      if (btn) btn.classList.toggle('is-liked', liked);
+      const ico = btn ? btn.querySelector('.vb94-rail-ico') : null;
+      if (ico) ico.style.fontVariationSettings = "'FILL' " + (liked ? '1' : '0');
+    });
+  };
+
+  window.vb94ToggleSave = function(postId, btn) {
+    if (typeof vbToggleSavePost === 'function') vbToggleSavePost(postId);
+    const saved = !!(typeof vbIsPostSaved === 'function' && vbIsPostSaved(postId));
+    if (btn) {
+      btn.classList.toggle('is-saved', saved);
+      const ico = btn.querySelector('.vb94-rail-ico, .material-symbols-outlined');
+      const cnt = btn.querySelector('.vb94-rail-cnt');
+      if (ico) ico.style.fontVariationSettings = "'FILL' " + (saved ? '1' : '0');
+      if (cnt) {
+        cnt.textContent = saved ? 'Saved' : 'Save';
+      } else {
+        const spans = btn.querySelectorAll('span');
+        const txtSpan = spans.length ? spans[spans.length - 1] : null;
+        if (txtSpan) txtSpan.textContent = saved ? 'Saved' : 'Save';
+      }
+    }
+  };
+
+  window.vb94SharePost = function(postId) {
+    if (typeof vbShareContent === 'function') vbShareContent(postId);
+    else if (typeof shareSocialTarget === 'function') shareSocialTarget('copy', postId);
+  };
+
+  window.vb94SyncFollowPills = function(creator, forcedState) {
+    const isF = (typeof forcedState === 'boolean')
+      ? forcedState
+      : !!((typeof window.vbV51IsFollowing === 'function' && window.vbV51IsFollowing(creator)) || (typeof vbIsUserFollowed === 'function' && vbIsUserFollowed(creator)));
+    const safeC = String(creator || '').replace(/\\/g, '\\\\').replace(/"/g, '&quot;');
+    const lbl = isF ? 'Unfollow' : 'Follow';
+    document.querySelectorAll('.vb94-follow-pill[data-creator="' + safeC + '"], .vb101-sub-pill[data-creator="' + safeC + '"], .vb78-follow-pill[data-creator="' + safeC + '"]').forEach(function(b){
+      b.classList.toggle('is-following', isF);
+      const sp = b.querySelector ? b.querySelector('span') : null;
+      if (sp) sp.textContent = lbl;
+      else b.textContent = lbl;
+    });
+  };
+
+  window.vb94QuickReply = function(postId, inputEl) {
+    if (!inputEl) return;
+    const text = String(inputEl.value || '').trim();
+    if (!text) return;
+    const p = (typeof posts !== 'undefined') ? posts.find(function(x){ return String(x.id) === String(postId); }) : null;
+    if (!p) return;
+    if (!Array.isArray(p.comments)) p.comments = [];
+    const me = (typeof currentUser !== 'undefined' && currentUser && currentUser.name) ? currentUser.name : 'You';
+    p.comments.push({ user: me, text: text, ts: Date.now() });
+    inputEl.value = '';
+    document.querySelectorAll('[data-vb94-cmt="' + postId + '"], #vbReelCmtCount-' + postId).forEach(function(el){
+      el.textContent = String(p.comments.length);
+    });
+    if (typeof saveAppState === 'function') saveAppState();
+    if (typeof showToast === 'function') showToast('Comment added!');
+  };
+
+  window.vb94QuickEmoji = function(postId, emoji, btn) {
+    try {
+      const r = btn.getBoundingClientRect();
+      const span = document.createElement('span');
+      span.className = 'vb94-float-emoji';
+      span.textContent = emoji;
+      span.style.left = (r.left + r.width / 2) + 'px';
+      span.style.top = r.top + 'px';
+      document.body.appendChild(span);
+      setTimeout(function(){ span.remove(); }, 950);
+    } catch (e) {}
+    const p = (typeof posts !== 'undefined') ? posts.find(function(x){ return String(x.id) === String(postId); }) : null;
+    if (!p) return;
+    if (emoji === '❤️') {
+      if (!p.likedByMe) window.vb94ToggleLike(postId);
+    } else {
+      if (!Array.isArray(p.comments)) p.comments = [];
+      const me = (typeof currentUser !== 'undefined' && currentUser && currentUser.name) ? currentUser.name : 'You';
+      p.comments.push({ user: me, text: emoji, ts: Date.now() });
+      document.querySelectorAll('[data-vb94-cmt="' + postId + '"], #vbReelCmtCount-' + postId).forEach(function(el){
+        el.textContent = String(p.comments.length);
+      });
+      if (typeof saveAppState === 'function') saveAppState();
+    }
+  };
+
+  window.vb94OpenPlayer = function(postId) {
+    const allPosts = (typeof posts !== 'undefined' && Array.isArray(posts)) ? posts : [];
+    const p = allPosts.find(function(x){ return String(x.id) === String(postId); });
+    const modal = document.getElementById('vb94PlayerModal');
+    const stage = document.getElementById('vb94PlayerStage');
+    if (!p || !modal || !stage) return;
+    // Pause any background video so only ONE video decodes smoothly (zero lag / double audio!)
+    document.querySelectorAll('video').forEach(function(ov){ try { ov.pause(); } catch(e){} });
+
+    const safeUser = String(p.user || 'Creator').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const safeUserAttr = String(p.user || 'Creator').replace(/"/g, '&quot;');
+    const avatarSrc = (typeof vbSafeAvatarUrl === 'function') ? vbSafeAvatarUrl(p.avatar, '') : (p.avatar || '');
+    const vLiked = !!(p.likedByMe || (typeof vbIsPostLiked === 'function' && vbIsPostLiked(p.id)));
+    const vSaved = !!(typeof vbIsPostSaved === 'function' && vbIsPostSaved(p.id));
+    const vFollow = !!(typeof vbIsUserFollowed === 'function' && vbIsUserFollowed(p.user));
+    const vLikesTxt = window.vb94FormatCount(p.likes || 0);
+    const vCmtCnt = (p.comments || []).length;
+    const topCmt = vCmtCnt > 0 ? String(p.comments[0].text || '').replace(/</g, '&lt;').replace(/>/g, '&gt;').slice(0, 90) : 'Tap to add the first comment...';
+    const vTitle = p.text ? String(p.text).replace(/</g, '&lt;').replace(/>/g, '&gt;').slice(0, 95) : (safeUser + ' — Video');
+    const rawTime = (typeof window.vbFormatUploadTime === 'function') ? window.vbFormatUploadTime(p) : '';
+    const vAge = rawTime ? (rawTime.split('·').pop() || rawTime).trim() : 'Just now';
+
+    const upNextHtml = allPosts.filter(function(x){ return x.video && !getYoutubeEmbedUrl(x.video) && String(x.id) !== String(p.id); }).slice(0, 6).map(function(nx){
+      const nu = String(nx.user || 'Creator').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const nt = String(nx.text || (nu + ' Video')).replace(/</g, '&lt;').replace(/>/g, '&gt;').slice(0, 56);
+      const na = (typeof vbSafeAvatarUrl === 'function') ? vbSafeAvatarUrl(nx.avatar, '') : (nx.avatar || '');
+      return `<button type="button" onclick="window.vb94OpenPlayer('${nx.id}')" class="vb101-next-row">
+        <div class="vb101-next-thumb">${(nx.thumb || (window.vb102GetThumb && window.vb102GetThumb(nx.id))) ? `<img src="${nx.thumb || window.vb102GetThumb(nx.id)}" alt="${nu}" style="width:100%;height:100%;object-fit:cover;" loading="lazy" />` : `<video src="${nx.video}" muted preload="metadata" playsinline></video>`}</div>
+        <div class="vb101-next-meta">
+          <div class="vb101-next-title">${nt}</div>
+          <div class="vb101-next-sub">${nu}</div>
+        </div>
+      </button>`;
+    }).join('');
+
+    stage.innerHTML = `
+      <div class="vb101-watch-shell">
+        <div class="vb101-watch-video-box" ondblclick="window.vb101DblTapSkip(event, 'vb94ModalVid', 'modal', this)">
+          <video id="vb94ModalVid" src="${p.video}" playsinline webkit-playsinline autoplay loop onloadedmetadata="window.vb100SyncTime(this, 'modal')" ontimeupdate="window.vb100SyncTime(this, 'modal')" onplay="window.vb100SyncState(this, 'modal')" onpause="window.vb100SyncState(this, 'modal')" onclick="event.stopPropagation();window.vb100TogglePlay('vb94ModalVid', 'modal')" class="vb94-stage-video"></video>
+          <button type="button" id="vb100Center-modal" onclick="event.stopPropagation();window.vb100TogglePlay('vb94ModalVid', 'modal')" aria-label="Play or Pause" class="vb100-center-btn vb101-round-btn is-playing">
+            <span id="vb100CenterIco-modal" class="material-symbols-outlined" style="font-variation-settings:'FILL' 1;">pause</span>
+          </button>
+          <div class="vb101-watch-top">
+            <button type="button" onclick="window.vb94ClosePlayer()" aria-label="Back" class="vb94-icon-circle vb94-icon-sm">
+              <span class="material-symbols-outlined text-[18px]">arrow_back</span>
+            </button>
+            <div class="vb101-watch-top-r">
+              <button type="button" onclick="window.vb98CycleSpeed('vb94ModalVid', this)" class="vb94-count-pill">1x</button>
+              <button type="button" onclick="window.vb98ToggleModalFit && window.vb98ToggleModalFit('vb94ModalVid', this)" class="vb94-count-pill">Fit</button>
+            </div>
+          </div>
+          <div class="vb100-bar vb101-yt-bar" onclick="event.stopPropagation()" ontouchend="event.stopPropagation()">
+            <div class="vb100-row">
+              <span class="vb100-time" id="vb100Time-modal">0:00 / 0:00</span>
+              <div class="vb100-tools">
+                <button type="button" onclick="window.vb100ToggleMute('vb94ModalVid', this)" aria-label="Mute" class="vb100-ico"><span class="material-symbols-outlined text-[18px]">volume_up</span></button>
+                <button type="button" onclick="window.vb94ClosePlayer()" aria-label="Close" class="vb100-ico"><span class="material-symbols-outlined text-[18px]">fullscreen_exit</span></button>
+              </div>
+            </div>
+            <div class="vb100-seek vb101-red-seek" onpointerdown="window.vb100StartSeek(event, 'vb94ModalVid', 'modal')">
+              <div class="vb100-seek-fill vb101-red-fill" id="vb100Fill-modal"><span class="vb100-seek-dot vb101-red-dot"></span></div>
+            </div>
+          </div>
+        </div>
+        <div class="vb101-watch-scroll">
+          <div class="vb101-w-title">${vTitle}</div>
+          <div class="vb101-w-meta">${vLikesTxt} likes • ${vAge}</div>
+          <div class="vb101-w-channel">
+            <div class="vb101-w-ch-left" data-vb-creator="${safeUserAttr}" onclick="window.vb94ClosePlayer();vbOpenCreatorProfile(this.getAttribute('data-vb-creator'))">
+              <img src="${avatarSrc}" alt="${safeUser}" data-vb-profile-avatar="true" class="vb94-bl-avatar rounded-full" />
+              <span class="vb101-w-ch-name">${safeUser}</span>
+            </div>
+            <button type="button" data-creator="${safeUserAttr}" onclick="event.stopPropagation();window.vbQuickFollowV78 && window.vbQuickFollowV78(this.getAttribute('data-creator'), this)" class="vb101-sub-pill ${vFollow ? 'is-following' : ''}">${vFollow ? 'Unfollow' : 'Follow'}</button>
+          </div>
+          <div class="vb101-w-pills">
+            <button type="button" onclick="window.vb94ToggleLike('${p.id}')" class="vb101-w-pill"><span class="material-symbols-outlined text-[16px]">thumb_up</span><span data-vb94-like="${p.id}">${vLikesTxt}</span></button>
+            <button type="button" onclick="window.vbToggleDislikeV78 && window.vbToggleDislikeV78('${p.id}', this)" class="vb101-w-pill"><span class="material-symbols-outlined text-[16px]">thumb_down</span><span>Dislike</span></button>
+            <button type="button" onclick="window.vb94SharePost('${p.id}')" class="vb101-w-pill"><span class="material-symbols-outlined text-[16px]">share</span><span>Share</span></button>
+            <button type="button" onclick="window.vb94ToggleSave('${p.id}', this)" class="vb101-w-pill"><span class="material-symbols-outlined text-[16px]">bookmark</span><span>${vSaved ? 'Saved' : 'Save'}</span></button>
+            <button type="button" onclick="window.vb102OpenThumbPicker('${p.id}')" class="vb101-w-pill"><span class="material-symbols-outlined text-[16px]">add_photo_alternate</span><span>Thumbnail</span></button>
+            <button type="button" onclick="vbOpenSafetyModal('${p.id}')" class="vb101-w-pill"><span class="material-symbols-outlined text-[16px]">flag</span><span>Report</span></button>
+          </div>
+          <button type="button" onclick="event.stopPropagation();vbOpenCommentDrawer('${p.id}')" class="vb101-w-cmt-card">
+            <div class="vb101-w-cmt-head">Comments • ${vCmtCnt}</div>
+            <div class="vb101-w-cmt-snip">${topCmt}</div>
+          </button>
+          ${upNextHtml ? `<div class="vb101-w-next-lbl">Up Next</div><div class="vb101-w-next-list">${upNextHtml}</div>` : ''}
+        </div>
+      </div>
+    `;
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+  };
+
+  window.vb94ClosePlayer = function() {
+    const modal = document.getElementById('vb94PlayerModal');
+    const stage = document.getElementById('vb94PlayerStage');
+    if (stage) {
+      const v = stage.querySelector('video');
+      if (v) v.pause();
+      stage.innerHTML = '';
+    }
+    if (modal) {
+      modal.classList.remove('open');
+      modal.setAttribute('aria-hidden', 'true');
+    }
+    document.body.style.overflow = '';
+  };
+</script>
+
+
+<style id="vb95-clean-dedup-css">
+  /* v95: Clean uncluttered Home Feed video stage (single header above, single action row below!) */
+  .vb95-stage-tools {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    z-index: 16;
+  }
+  .vb95-prog-bottom {
+    bottom: 0 !important;
+    height: 4px !important;
+  }
+  .vb95-clean-stage.is-long {
+    aspect-ratio: 16 / 9;
+    min-height: 210px;
+    max-height: 62dvh;
+  }
+  .vb95-clean-stage.is-short {
+    aspect-ratio: 9 / 16;
+    max-height: 76dvh;
+  }
+</style>
+
+
+<style id="vb96-avatar-and-cover-lock">
+  /* v96: Ironclad circular avatar lock — prevents ANY global/Reels rule from blowing up avatars into giant ovals! */
+  #view-reels .vb-reel-slide img.vb94-bl-avatar,
+  #view-reels .vb-reel-slide img.vb94-top-avatar,
+  #vb94PlayerModal img.vb94-bl-avatar,
+  #vb94PlayerModal img.vb94-top-avatar,
+  #view-reels .vb-reel-slide img[data-vb-profile-avatar="true"],
+  #vb94PlayerModal img[data-vb-profile-avatar="true"] {
+    position: static !important;
+    inset: auto !important;
+    top: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    left: auto !important;
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    max-width: 34px !important;
+    min-height: 34px !important;
+    max-height: 34px !important;
+    aspect-ratio: 1 / 1 !important;
+    border-radius: 50% !important;
+    object-fit: cover !important;
+    object-position: center center !important;
+    flex: 0 0 34px !important;
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 1.5px solid rgba(255, 255, 255, 0.9) !important;
+  }
+
+  /* v96: Ensure bottom-left creator name + Follow sit cleanly next to the 34px circle */
+  .vb94-bottom-left {
+    left: 12px !important;
+    right: 64px !important;
+    bottom: 56px !important;
+  }
+  .vb94-creator-row {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    min-width: 0 !important;
+  }
+  .vb94-creator-tap {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    min-width: 0 !important;
+    flex: 0 1 auto !important;
+  }
+  .vb94-bl-name {
+    max-width: 155px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  /* v96: Force Reels media videos/photos edge-to-edge full-bleed cover (zero black top/bottom bars!) */
+  #view-reels .vb-reel-slide > video:not(.vb-fit-contain),
+  #view-reels .vb-reel-slide > img:not(.rounded-full):not(.vb94-bl-avatar):not(.vb94-top-avatar):not([data-vb-profile-avatar="true"]):not(.vb-fit-contain) {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    object-fit: cover !important;
+    object-position: center center !important;
+    border-radius: 0 !important;
+  }
+</style>
+
+
+<style id="vb97-zero-black-strip-reels">
+  /* v97: Ensure Reels slide & media fill 100% right down to the top of Bottom Nav — zero gap behind #NeelSaggy! */
+  body.vb-reels-fullscreen #view-reels,
+  body.vb-reels-fullscreen #reelsSwipeContainer,
+  body.vb-reels-fullscreen #reelsSwipeContainer > .vb-reel-slide {
+    background: transparent !important;
+  }
+  #view-reels .vb-reel-slide > img:not(.rounded-full):not(.vb94-bl-avatar):not(.vb94-top-avatar):not([data-vb-profile-avatar="true"]):not(.vb-fit-contain),
+  #view-reels .vb-reel-slide > video:not(.vb-fit-contain) {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 100% !important;
+    min-height: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    object-fit: cover !important;
+    object-position: center center !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    z-index: 1 !important;
+  }
+
+  /* v97: Replace heavy solid black strip behind #NeelSaggy & Reply bar with ultra-soft transparent glass over the photo! */
+  #view-reels .vb94-scrim-bottom,
+  #vb94PlayerModal .vb94-scrim-bottom {
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.52) 0%, rgba(0, 0, 0, 0.22) 45%, transparent 100%) !important;
+    height: 38% !important;
+    max-height: 220px !important;
+    z-index: 4 !important;
+  }
+  #view-reels .vb94-bottom-left,
+  #view-reels .vb94-caption,
+  #view-reels .vb94-caption *,
+  #view-reels .vb94-audio-row,
+  #view-reels .vb94-creator-row {
+    background: transparent !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+  }
+  #view-reels .vb94-caption {
+    color: #fff !important;
+    font-weight: 600 !important;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85) !important;
+  }
+  #view-reels .vb94-caption a,
+  #view-reels .vb94-caption span {
+    color: #7dd3fc !important;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9) !important;
+  }
+  #view-reels .vb94-reply-bar,
+  #vb94PlayerModal .vb94-reply-bar {
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0.14) 100%) !important;
+    border-top: 0 !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  #view-reels .vb94-reply-input,
+  #vb94PlayerModal .vb94-reply-input {
+    background: rgba(255, 255, 255, 0.14) !important;
+    border: 1px solid rgba(255, 255, 255, 0.34) !important;
+    backdrop-filter: blur(8px) !important;
+    -webkit-backdrop-filter: blur(8px) !important;
+  }
+</style>
+
+
+<!-- === VB V98 APPROVED SLEEK VIDEO CONTROLS STRIP === -->
+<script id="vb98-video-controls-js">
+  window.vb98FmtSec = function(s) {
+    s = Number(s || 0);
+    if (!isFinite(s) || s < 0) s = 0;
+    const m = Math.floor(s / 60);
+    const sec = Math.floor(s % 60);
+    return m + ':' + (sec < 10 ? '0' : '') + sec;
+  };
+  window.vb98SyncTime = function(v, key) {
+    if (!v) return;
+    const tEl = document.getElementById('vb98Time-' + key);
+    if (tEl) tEl.textContent = window.vb98FmtSec(v.currentTime) + ' / ' + window.vb98FmtSec(v.duration || 0);
+    const fill = document.getElementById('vb98Fill-' + key);
+    if (fill && v.duration > 0) {
+      fill.style.width = Math.max(0, Math.min(100, (v.currentTime / v.duration) * 100)) + '%';
+    }
+    if (isFinite(v.duration) && v.duration > 0) {
+      const isShort = v.duration < 60;
+      const host = v.closest('.vb94-feed-stage, .vb-reel-slide, .vb94-modal-stage');
+      if (host) {
+        const pills = host.querySelectorAll('.vb98-mid-btns .vb98-pill');
+        if (pills[0]) pills[0].textContent = isShort ? '-5s' : '-10s';
+        if (pills[1]) pills[1].textContent = isShort ? '+5s' : '+10s';
+      }
+    }
+  };
+  window.vb98SyncPlayState = function(v, key) {
+    if (!v) return;
+    const ico = document.getElementById('vb98PlayIco-' + key);
+    const cBtn = document.getElementById('vb98Center-' + key);
+    const cIco = document.getElementById('vb98CenterIco-' + key);
+    if (v.paused) {
+      if (ico) ico.textContent = 'play_arrow';
+      if (cIco) cIco.textContent = 'play_arrow';
+      if (cBtn) cBtn.classList.remove('is-hidden');
+    } else {
+      if (ico) ico.textContent = 'pause';
+      if (cIco) cIco.textContent = 'pause';
+      if (cBtn) cBtn.classList.add('is-hidden');
+    }
+  };
+  window.vb98TogglePlay = function(vidId, key) {
+    const v = document.getElementById(vidId);
+    if (!v) return;
+    if (v.paused) {
+      v.play().catch(function(){});
+    } else {
+      v.pause();
+    }
+    window.vb98SyncPlayState(v, key);
+  };
+  window.vb99Timers = window.vb99Timers || {};
+  window.vb99GetHost = function(vidId) {
+    const v = document.getElementById(vidId);
+    if (!v) return null;
+    return v.closest('.vb94-feed-stage, .vb-reel-slide, .vb94-modal-stage') || v.parentElement;
+  };
+  window.vb99HideCtrl = function(vidId) {
+    const host = window.vb99GetHost(vidId);
+    if (host) host.classList.remove('vb99-ctrl-visible');
+    if (window.vb99Timers[vidId]) {
+      clearTimeout(window.vb99Timers[vidId]);
+      delete window.vb99Timers[vidId];
+    }
+  };
+  window.vb99ShowCtrl = function(vidId, ms) {
+    const host = window.vb99GetHost(vidId);
+    if (!host) return;
+    host.classList.add('vb99-ctrl-visible');
+    if (window.vb99Timers[vidId]) clearTimeout(window.vb99Timers[vidId]);
+    window.vb99Timers[vidId] = setTimeout(function() {
+      const v = document.getElementById(vidId);
+      if (v && !v.paused) host.classList.remove('vb99-ctrl-visible');
+    }, ms || 4000);
+  };
+  window.vb99TapVideo = function(vidId, key) {
+    const host = window.vb99GetHost(vidId);
+    if (!host) return;
+    // Exact toggle: 1st tap shows controls; 2nd tap hides them immediately!
+    if (host.classList.contains('vb99-ctrl-visible')) {
+      window.vb99HideCtrl(vidId);
+    } else {
+      window.vb99ShowCtrl(vidId, 4000);
+    }
+  };
+  window.vb98SeekBy = function(vidId, delta, key) {
+    const v = document.getElementById(vidId);
+    if (!v || !isFinite(v.duration) || v.duration <= 0) return;
+    // Smart step: ±5s for short videos (<60s), ±10s for long videos (>=60s)
+    const step = v.duration < 60 ? (delta < 0 ? -5 : 5) : delta;
+    // Clamp strictly below duration - 0.25s so <video loop> never triggers runaway restart!
+    const maxSafe = Math.max(0, v.duration - 0.25);
+    const target = Math.max(0, Math.min(maxSafe, (v.currentTime || 0) + step));
+    try { v.currentTime = target; } catch (e) {}
+    window.vb98SyncTime(v, key);
+    window.vb99ShowCtrl(vidId, 4000);
+  };
+  window.vb98StartSeek = function(e, vidId, key) {
+    const v = document.getElementById(vidId);
+    const track = e.currentTarget;
+    if (!v || !track || !isFinite(v.duration) || v.duration <= 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    window.vb99ShowCtrl(vidId, 4500);
+    const maxSafe = Math.max(0, v.duration - 0.25);
+    const apply = function(clientX) {
+      const r = track.getBoundingClientRect();
+      const pct = Math.max(0, Math.min(1, (clientX - r.left) / r.width));
+      try { v.currentTime = Math.min(maxSafe, pct * v.duration); } catch (err) {}
+      window.vb98SyncTime(v, key);
+    };
+    apply(e.clientX);
+    const move = function(ev) { apply(ev.clientX); window.vb99ShowCtrl(vidId, 4500); };
+    const stop = function() {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', stop);
+      window.removeEventListener('pointercancel', stop);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', stop);
+    window.addEventListener('pointercancel', stop);
+  };
+  window.vb98CycleSpeed = function(vidId, btn) {
+    const v = document.getElementById(vidId);
+    if (!v) return;
+    const speeds = [1, 1.25, 1.5, 2];
+    const cur = Number(v.playbackRate || 1);
+    const next = speeds[(speeds.indexOf(cur) + 1) % speeds.length] || 1;
+    v.playbackRate = next;
+    if (btn) btn.textContent = next + 'x';
+  };
+  window.vb98ToggleMute = function(vidId, btn) {
+    const v = document.getElementById(vidId);
+    if (!v) return;
+    v.muted = !v.muted;
+    const ic = btn ? btn.querySelector('.material-symbols-outlined') : null;
+    if (ic) ic.textContent = v.muted ? 'volume_off' : 'volume_up';
+  };
+  window.vb98ToggleModalFit = function(vidId, btn) {
+    const v = document.getElementById(vidId);
+    if (!v) return;
+    const isContain = v.style.objectFit === 'contain';
+    v.style.objectFit = isContain ? 'cover' : 'contain';
+    const lbl = btn ? btn.querySelector('span:last-child') : null;
+    if (lbl) lbl.textContent = isContain ? 'Fit' : 'Cover';
+  };
+</script>
+
+
+<!-- === VB V100 FINAL CLEAN LONG + SHORT PLAYER & PERMANENT PAUSE FIX === -->
+<style id="vb100-final-player-css">
+  /* Clean centered Play/Pause button (always crisp when paused; fades cleanly while playing!) */
+  .vb100-center-btn {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 62px;
+    height: 62px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(255, 255, 255, 0.72);
+    background: rgba(15, 18, 25, 0.42);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    z-index: 15;
+    cursor: pointer;
+    transition: opacity 0.2s ease, transform 0.12s ease;
+  }
+  .vb100-center-btn:active { transform: translate(-50%, -50%) scale(0.92); }
+  .vb100-center-btn.is-playing {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* Clean native-style bottom bar (slim white draggable seek bar + 0:04 / 0:12 + Mute + Fullscreen) */
+  .vb100-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 12px 12px 8px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.62) 0%, rgba(0, 0, 0, 0.24) 60%, transparent 100%);
+    z-index: 20;
+    box-sizing: border-box;
+  }
+  .vb100-seek {
+    position: relative;
+    width: 100%;
+    height: 18px;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    touch-action: none;
+  }
+  .vb100-seek::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 3.5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.35);
+  }
+  .vb100-seek-fill {
+    position: relative;
+    height: 3.5px;
+    width: 0%;
+    border-radius: 999px;
+    background: #fff;
+    pointer-events: none;
+  }
+  .vb100-seek-dot {
+    position: absolute;
+    right: -6px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 6px rgba(0, 0, 0, 0.65);
+  }
+  .vb100-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .vb100-time {
+    color: #fff;
+    font-size: 11.5px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+    line-height: 1;
+  }
+  .vb100-tools {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .vb100-ico {
+    background: transparent;
+    border: 0;
+    color: #fff;
+    padding: 3px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+  }
+  .vb100-ico:active { transform: scale(0.9); }
+
+  /* Lift Reels creator caption & right rail slightly above the clean white seek bar */
+  #view-reels .vb100-reel-slide .vb100-bl {
+    bottom: 62px !important;
+  }
+  #view-reels .vb100-reel-slide .vb100-rail {
+    bottom: 62px !important;
+  }
+
+  /* Clean Home Feed video stage sizing */
+  .vb100-clean-stage.is-long {
+    aspect-ratio: 16 / 9;
+    min-height: 210px;
+    max-height: 62dvh;
+  }
+  .vb100-clean-stage.is-short {
+    aspect-ratio: 9 / 16;
+    max-height: 76dvh;
+  }
+</style>
+<script id="vb100-final-player-js">
+  window.vb100FmtSec = function(s) {
+    s = Number(s || 0);
+    if (!isFinite(s) || s < 0) s = 0;
+    const m = Math.floor(s / 60);
+    const sec = Math.floor(s % 60);
+    return m + ':' + (sec < 10 ? '0' : '') + sec;
+  };
+  window.vb100SyncTime = function(v, key) {
+    if (!v) return;
+    const tEl = document.getElementById('vb100Time-' + key);
+    if (tEl) tEl.textContent = window.vb100FmtSec(v.currentTime) + ' / ' + window.vb100FmtSec(v.duration || 0);
+    const fill = document.getElementById('vb100Fill-' + key);
+    if (fill && isFinite(v.duration) && v.duration > 0) {
+      fill.style.width = Math.max(0, Math.min(100, (v.currentTime / v.duration) * 100)) + '%';
+    }
+  };
+  window.vb100SyncState = function(v, key) {
+    if (!v) return;
+    const btn = document.getElementById('vb100Center-' + key);
+    const ico = document.getElementById('vb100CenterIco-' + key);
+    if (v.paused) {
+      if (ico) ico.textContent = 'play_arrow';
+      if (btn) btn.classList.remove('is-playing');
+    } else {
+      if (ico) ico.textContent = 'pause';
+      if (btn) btn.classList.add('is-playing');
+    }
+  };
+  window.vb100TogglePlay = function(vidId, key) {
+    const v = document.getElementById(vidId);
+    if (!v) return;
+    // Blur active button so mobile browser NEVER auto-scrolls the page on tap!
+    try {
+      if (document.activeElement && typeof document.activeElement.blur === 'function') {
+        document.activeElement.blur();
+      }
+    } catch (e) {}
+    if (v.paused) {
+      delete v.dataset.vbUserPaused;
+      // Pause other videos so mobile decoder doesn't stutter with multiple decoding streams!
+      document.querySelectorAll('video').forEach(function(other) {
+        if (other !== v && !other.paused) {
+          try { other.pause(); } catch (e) {}
+        }
+      });
+      const pr = v.play();
+      if (pr && typeof pr.catch === 'function') pr.catch(function(){});
+    } else {
+      v.dataset.vbUserPaused = '1';
+      v.pause();
+      if (key && key.indexOf('reel-') === 0) {
+        const ra = document.getElementById('vbReelAudio-' + key.slice(5));
+        if (ra) try { ra.pause(); } catch(e){}
+      }
+    }
+    window.vb100SyncState(v, key);
+  };
+  window.vb100ToggleMute = function(vidId, btn) {
+    const v = document.getElementById(vidId);
+    if (!v) return;
+    v.muted = !v.muted;
+    const ic = btn ? btn.querySelector('.material-symbols-outlined') : null;
+    if (ic) ic.textContent = v.muted ? 'volume_off' : 'volume_up';
+  };
+  window.vb100StartSeek = function(e, vidId, key) {
+    const v = document.getElementById(vidId);
+    const track = e.currentTarget;
+    if (!v || !track || !isFinite(v.duration) || v.duration <= 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const maxSafe = Math.max(0, v.duration - 0.2);
+    const apply = function(clientX) {
+      const r = track.getBoundingClientRect();
+      const pct = Math.max(0, Math.min(1, (clientX - r.left) / r.width));
+      try { v.currentTime = Math.min(maxSafe, pct * v.duration); } catch (err) {}
+      window.vb100SyncTime(v, key);
+    };
+    apply(e.clientX);
+    const move = function(ev) { apply(ev.clientX); };
+    const stop = function() {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', stop);
+      window.removeEventListener('pointercancel', stop);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', stop);
+    window.addEventListener('pointercancel', stop);
+  };
+</script>
+
+
+<style id="vb100-2-smooth-and-dead-center-css">
+  /* v100.2: Ensure video stage containers are strictly positioned relative & zero layout shift */
+  .vb100-clean-stage,
+  #view-reels .vb100-reel-slide,
+  #vb94PlayerModal .vb94-modal-stage {
+    position: relative !important;
+    overflow: hidden !important;
+    contain: layout paint !important;
+  }
+
+  /* v100.2: GPU hardware-accelerated smooth video playback (fixes stutter/lag on Android!) */
+  .vb100-clean-stage video,
+  #view-reels .vb100-reel-slide video,
+  #vb94PlayerModal video {
+    transform: translateZ(0) !important;
+    -webkit-transform: translateZ(0) !important;
+    will-change: transform !important;
+    backface-visibility: hidden !important;
+    -webkit-backface-visibility: hidden !important;
+  }
+
+  /* v100.2: DEAD-CENTER PERFECT CIRCLE Play/Pause button (removed heavy backdrop-filter lag!) */
+  .vb100-center-btn {
+    position: absolute !important;
+    top: 50% !important;
+    left: 50% !important;
+    right: auto !important;
+    bottom: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 64px !important;
+    height: 64px !important;
+    min-width: 64px !important;
+    max-width: 64px !important;
+    min-height: 64px !important;
+    max-height: 64px !important;
+    aspect-ratio: 1 / 1 !important;
+    border-radius: 50% !important;
+    transform: translate(-50%, -50%) translateZ(0) !important;
+    -webkit-transform: translate(-50%, -50%) translateZ(0) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    line-height: 1 !important;
+    box-sizing: border-box !important;
+    flex: 0 0 64px !important;
+    background: rgba(0, 0, 0, 0.56) !important;
+    border: 2px solid rgba(255, 255, 255, 0.9) !important;
+    color: #fff !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45) !important;
+    -webkit-tap-highlight-color: transparent !important;
+    outline: none !important;
+    z-index: 22 !important;
+    transition: opacity 0.16s ease !important;
+  }
+  .vb100-center-btn:focus,
+  .vb100-center-btn:focus-visible {
+    outline: none !important;
+  }
+  .vb100-center-btn:active {
+    transform: translate(-50%, -50%) scale(0.93) translateZ(0) !important;
+  }
+  .vb100-center-btn .material-symbols-outlined {
+    font-size: 38px !important;
+    line-height: 1 !important;
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* Kill heavy backdrop-filter over playing Reels video bar for silky 60fps Android playback */
+  .vb100-bar {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+</style>
+
+
+<!-- === VB V101 YOUTUBE LONG + SHORT PLAYER === -->
+<style id="vb101-youtube-player-css">
+  /* Guarantee ONLY ONE perfectly circular 64x64 Play/Pause button (never square, never duplicate!) */
+  .vb101-round-btn,
+  .vb100-center-btn {
+    width: 64px !important;
+    height: 64px !important;
+    min-width: 64px !important;
+    max-width: 64px !important;
+    min-height: 64px !important;
+    max-height: 64px !important;
+    border-radius: 50% !important;
+    aspect-ratio: 1 / 1 !important;
+    background: rgba(0, 0, 0, 0.54) !important;
+    border: 2px solid rgba(255, 255, 255, 0.88) !important;
+    color: #fff !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    position: absolute !important;
+    top: 50% !important;
+    left: 50% !important;
+    transform: translate(-50%, -50%) translateZ(0) !important;
+    z-index: 22 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .vb101-round-btn .material-symbols-outlined {
+    font-size: 36px !important;
+    line-height: 1 !important;
+  }
+  .vb100-center-btn.is-playing {
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+
+  /* YouTube Red Progress Seek Bar */
+  .vb101-red-seek::before {
+    background: rgba(255, 255, 255, 0.34) !important;
+    height: 3px !important;
+  }
+  .vb101-red-fill {
+    background: #ff0033 !important;
+    height: 3px !important;
+  }
+  .vb101-red-dot {
+    background: #ff0033 !important;
+    width: 12px !important;
+    height: 12px !important;
+  }
+
+  /* YouTube Shorts razor-thin bottom red scrub bar */
+  .vb101-short-scrub {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 10px;
+    display: flex;
+    align-items: flex-end;
+    cursor: pointer;
+    z-index: 25;
+    touch-action: none;
+  }
+  .vb101-short-scrub::before {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 3px;
+    background: rgba(255, 255, 255, 0.28);
+  }
+  .vb101-short-scrub-fill {
+    position: relative;
+    height: 3px;
+    width: 0%;
+    background: #ff0033;
+    pointer-events: none;
+  }
+  #view-reels .vb101-short-slide .vb101-short-bl { bottom: 18px !important; right: 72px !important; }
+  #view-reels .vb101-short-slide .vb101-short-rail { bottom: 18px !important; gap: 12px !important; }
+
+  /* White rounded Follow / Unfollow pill for Short & Long video */
+  .vb101-sub-pill {
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 0;
+    background: #fff;
+    color: #0f0f0f;
+    font-size: 11.5px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 25;
+    pointer-events: auto;
+    touch-action: manipulation;
+  }
+  .vb101-sub-pill.is-following {
+    background: rgba(255, 255, 255, 0.18);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.45);
+  }
+
+  /* Spinning circular audio disc on Shorts */
+  .vb101-disc {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    padding: 5px;
+    background: radial-gradient(circle, #111 40%, #333 100%);
+    border: 1.5px solid rgba(255, 255, 255, 0.65);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: vb101Spin 5s linear infinite;
+  }
+  .vb101-disc-img {
+    width: 20px !important;
+    height: 20px !important;
+    min-width: 20px !important;
+    max-width: 20px !important;
+    min-height: 20px !important;
+    max-height: 20px !important;
+    border-radius: 50% !important;
+    object-fit: cover !important;
+    position: static !important;
+    inset: auto !important;
+  }
+  @keyframes vb101Spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+  /* YouTube Watch Page Modal Shell */
+  .vb101-watch-shell {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    background: #0f0f0f;
+    color: #fff;
+    overflow: hidden;
+  }
+  .vb101-watch-video-box {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    max-height: 44dvh;
+    background: #000;
+    flex-shrink: 0;
+    overflow: hidden;
+  }
+  .vb101-watch-top {
+    position: absolute;
+    top: 8px; left: 8px; right: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 24;
+    pointer-events: none;
+  }
+  .vb101-watch-top > *, .vb101-watch-top-r {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .vb101-watch-scroll {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 12px 12px 28px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .vb101-w-title { font-size: 16px; font-weight: 800; line-height: 1.3; color: #fff; }
+  .vb101-w-meta { font-size: 12px; color: #aaa; }
+  .vb101-w-channel { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .vb101-w-ch-left { display: flex; align-items: center; gap: 8px; min-width: 0; cursor: pointer; }
+  .vb101-w-ch-name { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vb101-w-pills { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .vb101-w-pills::-webkit-scrollbar { display: none; }
+  .vb101-w-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 7px 12px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12); color: #fff;
+    font-size: 12px; font-weight: 700; border: 0; white-space: nowrap; flex-shrink: 0; cursor: pointer;
+  }
+  .vb101-w-cmt-card {
+    text-align: left; width: 100%; border: 0; border-radius: 12px;
+    background: rgba(255, 255, 255, 0.08); padding: 10px 12px; color: #fff; cursor: pointer;
+  }
+  .vb101-w-cmt-head { font-size: 12.5px; font-weight: 800; margin-bottom: 3px; }
+  .vb101-w-cmt-snip { font-size: 12px; color: #d1d5db; }
+  .vb101-w-next-lbl { font-size: 13px; font-weight: 800; color: #e5e7eb; margin-top: 4px; }
+  .vb101-w-next-list { display: flex; flex-direction: column; gap: 10px; }
+  .vb101-next-row { display: flex; gap: 10px; background: transparent; border: 0; padding: 0; color: #fff; text-align: left; cursor: pointer; align-items: flex-start; }
+  .vb101-next-thumb { width: 136px; height: 76px; border-radius: 8px; overflow: hidden; background: #000; flex-shrink: 0; }
+  .vb101-next-thumb video { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+  .vb101-next-meta { flex: 1 1 auto; min-width: 0; }
+  .vb101-next-title { font-size: 13px; font-weight: 700; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .vb101-next-sub { font-size: 11px; color: #aaa; margin-top: 3px; }
+
+  /* Floating double-tap -10s / +10s ripple */
+  .vb101-skip-toast {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.72);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 800;
+    z-index: 30;
+    pointer-events: none;
+  }
+</style>
+<script id="vb101-youtube-player-js">
+  window.vb101DblTapSkip = function(e, vidId, key, host) {
+    const v = document.getElementById(vidId);
+    if (!v || !isFinite(v.duration) || v.duration <= 0) return;
+    e.stopPropagation();
+    const rect = host.getBoundingClientRect();
+    const isLeft = (e.clientX - rect.left) < rect.width / 2;
+    const step = v.duration < 60 ? 5 : 10;
+    const maxSafe = Math.max(0, v.duration - 0.25);
+    v.currentTime = isLeft ? Math.max(0, v.currentTime - step) : Math.min(maxSafe, v.currentTime + step);
+    window.vb100SyncTime(v, key);
+    const badge = document.createElement('div');
+    badge.className = 'vb101-skip-toast';
+    badge.textContent = (isLeft ? '-' : '+') + step + 's';
+    badge.style[isLeft ? 'left' : 'right'] = '16px';
+    host.appendChild(badge);
+    setTimeout(function(){ badge.remove(); }, 650);
+  };
+  // Also keep Shorts red scrub pill updated smoothly on vb100SyncTime
+  const _vb100OrigSync = window.vb100SyncTime;
+  window.vb100SyncTime = function(v, key) {
+    if (typeof _vb100OrigSync === 'function') _vb100OrigSync(v, key);
+    if (!v || !isFinite(v.duration) || v.duration <= 0) return;
+    const fill = document.getElementById('vb100Fill-' + key);
+    if (fill) fill.style.width = Math.max(0, Math.min(100, (v.currentTime / v.duration) * 100)) + '%';
+  };
+</script>
+
+
+<!-- === VB V102 YOUTUBE-STYLE SHORT + LONG VIDEO THUMBNAIL SYSTEM === -->
+<style id="vb102-thumb-css">
+  #vb102ThumbModal {
+    position: fixed;
+    inset: 0;
+    z-index: 10050;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.78);
+    padding: 14px;
+    box-sizing: border-box;
+  }
+  #vb102ThumbModal.open { display: flex; }
+  .vb102-card {
+    width: 100%;
+    max-width: 420px;
+    max-height: 92dvh;
+    overflow-y: auto;
+    background: #141821;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 16px;
+    padding: 14px;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .vb102-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .vb102-title { font-size: 15px; font-weight: 800; }
+  .vb102-close {
+    width: 30px; height: 30px; border-radius: 50%; border: 0;
+    background: rgba(255,255,255,0.12); color: #fff; font-size: 16px; cursor: pointer;
+  }
+  .vb102-preview-box {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    max-height: 280px;
+    background: #000;
+    border-radius: 10px;
+    overflow: hidden;
+    position: relative;
+    border: 1px solid rgba(255,255,255,0.14);
+  }
+  .vb102-preview-box.is-short {
+    aspect-ratio: 9 / 16;
+    max-width: 170px;
+    margin: 0 auto;
+  }
+  .vb102-preview-box img, .vb102-preview-box video {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+  }
+  .vb102-slider-row { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: #cbd5e1; }
+  .vb102-slider-row input[type="range"] { width: 100%; accent-color: #ff0033; }
+  .vb102-btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .vb102-btn {
+    height: 38px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.18);
+    background: rgba(255,255,255,0.08); color: #fff; font-size: 12px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px; cursor: pointer;
+  }
+  .vb102-btn-primary {
+    background: #ff0033; border-color: #ff0033; color: #fff; width: 100%;
+    height: 40px; border-radius: 10px; font-size: 13px; font-weight: 800; cursor: pointer; border: 0;
+  }
+  .vb102-studio-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 6px 11px; border-radius: 999px;
+    background: rgba(255, 0, 51, 0.16); border: 1px solid rgba(255, 0, 51, 0.55);
+    color: #fff; font-size: 11.5px; font-weight: 700; cursor: pointer; margin-top: 6px;
+  }
+  .vb102-status { font-size: 11.5px; color: #94a3b8; text-align: center; min-height: 16px; }
+</style>
+
+<div id="vb102ThumbModal" aria-hidden="true" onclick="if(event.target===this)window.vb102CloseThumbPicker()">
+  <div class="vb102-card">
+    <div class="vb102-head">
+      <div class="vb102-title">Video Thumbnail Set Karein</div>
+      <button type="button" class="vb102-close" onclick="window.vb102CloseThumbPicker()" aria-label="Close">×</button>
+    </div>
+    <div class="vb102-preview-box" id="vb102PreviewBox">
+      <img id="vb102PreviewImg" alt="Thumbnail preview" style="display:none;" />
+      <video id="vb102FrameVid" muted playsinline preload="metadata" crossorigin="anonymous" onerror="window.vb102OnVidError(this)" style="display:none;"></video>
+    </div>
+    <div class="vb102-slider-row" id="vb102FrameRow" style="display:none;">
+      <span>Video Frame Chuno (slider drag karein):</span>
+      <input type="range" id="vb102FrameSlider" min="0" max="100" step="1" value="10" oninput="window.vb102SeekFrame(this.value)" onchange="window.vb102SeekFrameNow(this.value)" />
+    </div>
+    <div class="vb102-btn-row">
+      <button type="button" class="vb102-btn" onclick="document.getElementById('vb102FileInput').click()">
+        <span class="material-symbols-outlined text-[16px]">upload</span><span>Gallery Photo</span>
+      </button>
+      <button type="button" class="vb102-btn" id="vb102UseFrameBtn" onclick="window.vb102CaptureFrame()">
+        <span class="material-symbols-outlined text-[16px]">photo_camera</span><span>Use This Frame</span>
+      </button>
+    </div>
+    <input type="file" id="vb102FileInput" accept="image/jpeg,image/png,image/webp" style="display:none;" onchange="window.vb102OnFilePick(this)" />
+    <div class="vb102-status" id="vb102Status"></div>
+    <button type="button" class="vb102-btn-primary" onclick="window.vb102SaveThumb()">Save Thumbnail</button>
+  </div>
+</div>
+
+<script id="vb102-thumb-js">
+  window.__vb102StoreKey = 'vb102_thumbs_v1';
+  window.__vb102ActivePostId = null;
+  window.__vb102DraftDataUrl = '';
+  window.__vb102PendingThumb = '';
+
+  window.vb102LoadMap = function() {
+    try { return JSON.parse(localStorage.getItem(window.__vb102StoreKey) || '{}') || {}; }
+    catch (e) { return {}; }
+  };
+  window.vb102GetThumb = function(postId) {
+    const m = window.vb102LoadMap();
+    return m[String(postId)] || '';
+  };
+  window.vb102SetThumbLocal = function(postId, url) {
+    try {
+      const m = window.vb102LoadMap();
+      m[String(postId)] = url;
+      localStorage.setItem(window.__vb102StoreKey, JSON.stringify(m));
+    } catch (e) {}
+  };
+
+  window.vb102OpenThumbPicker = function(postId, customVideoSrc) {
+    if (typeof window.vb106StopAllMedia === 'function') window.vb106StopAllMedia(null, null);
+    window.__vb102ActivePostId = postId ? String(postId) : '__STUDIO__';
+    window.__vb102DraftDataUrl = '';
+    const _fv = document.getElementById('vb102FrameVid');
+    if (_fv) { _fv.removeAttribute('data-cors-retried'); _fv.setAttribute('crossorigin', 'anonymous'); }
+    const modal = document.getElementById('vb102ThumbModal');
+    const pBox = document.getElementById('vb102PreviewBox');
+    const pImg = document.getElementById('vb102PreviewImg');
+    const pVid = document.getElementById('vb102FrameVid');
+    const fRow = document.getElementById('vb102FrameRow');
+    const status = document.getElementById('vb102Status');
+    const useBtn = document.getElementById('vb102UseFrameBtn');
+    if (!modal) return;
+    if (status) status.textContent = '';
+
+    const p = (postId && typeof posts !== 'undefined') ? posts.find(function(x){ return String(x.id) === String(postId); }) : null;
+    const isShort = p ? (p.format === 'reel' || p.format === 'short') : false;
+    pBox.classList.toggle('is-short', isShort);
+
+    const existingThumb = p ? (p.thumb || window.vb102GetThumb(p.id)) : (window.__vb102PendingThumb || '');
+    const vSrc = customVideoSrc || (p ? p.video : '') || '';
+
+    if (vSrc && (!existingThumb || customVideoSrc)) {
+      pImg.style.display = 'none';
+      pVid.style.display = 'block';
+      pVid.src = vSrc;
+      fRow.style.display = 'flex';
+      useBtn.disabled = false;
+      useBtn.style.opacity = '1';
+    } else if (existingThumb) {
+      pImg.src = existingThumb;
+      pImg.style.display = 'block';
+      pVid.style.display = vSrc ? 'none' : 'none';
+      if (vSrc) pVid.src = vSrc;
+      fRow.style.display = vSrc ? 'flex' : 'none';
+      useBtn.disabled = !vSrc;
+      useBtn.style.opacity = vSrc ? '1' : '0.5';
+    } else {
+      pImg.style.display = 'none';
+      pVid.style.display = 'none';
+      fRow.style.display = 'none';
+      useBtn.disabled = true;
+      useBtn.style.opacity = '0.5';
+      if (status) status.textContent = 'Gallery se photo chuno ya video select karke frame capture karo.';
+    }
+
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+  };
+
+  window.vb102CloseThumbPicker = function() {
+    const modal = document.getElementById('vb102ThumbModal');
+    const pVid = document.getElementById('vb102FrameVid');
+    if (pVid) {
+      try { pVid.pause(); pVid.removeAttribute('src'); pVid.load(); } catch (e) {}
+    }
+    if (modal) {
+      modal.classList.remove('open');
+      modal.setAttribute('aria-hidden', 'true');
+    }
+  };
+
+  window.__vb102SeekTimer = null;
+  window.vb102SeekFrameNow = function(pct) {
+    const pVid = document.getElementById('vb102FrameVid');
+    const pImg = document.getElementById('vb102PreviewImg');
+    if (!pVid || !isFinite(pVid.duration) || pVid.duration <= 0) return;
+    if (pImg) pImg.style.display = 'none';
+    pVid.style.display = 'block';
+    try { pVid.currentTime = Math.max(0, Math.min(pVid.duration - 0.1, (Number(pct) / 100) * pVid.duration)); } catch (e) {}
+  };
+  window.vb102SeekFrame = function(pct) {
+    if (window.__vb102SeekTimer) clearTimeout(window.__vb102SeekTimer);
+    window.__vb102SeekTimer = setTimeout(function(){ window.vb102SeekFrameNow(pct); }, 90);
+  };
+
+  window.vb102CaptureFrame = function() {
+    const pVid = document.getElementById('vb102FrameVid');
+    const pImg = document.getElementById('vb102PreviewImg');
+    const status = document.getElementById('vb102Status');
+    if (!pVid || !pVid.videoWidth || !pVid.videoHeight) {
+      if (status) status.textContent = 'Video frame abhi ready nahi — pehle slider hilaao ya Gallery Photo chuno.';
+      return;
+    }
+    try {
+      const maxW = 540;
+      const scale = Math.min(1, maxW / pVid.videoWidth);
+      const cw = Math.round(pVid.videoWidth * scale);
+      const ch = Math.round(pVid.videoHeight * scale);
+      const c = document.createElement('canvas');
+      c.width = cw; c.height = ch;
+      c.getContext('2d').drawImage(pVid, 0, 0, cw, ch);
+      const dataUrl = c.toDataURL('image/jpeg', 0.76);
+      window.__vb102DraftDataUrl = dataUrl;
+      pImg.src = dataUrl;
+      pImg.style.display = 'block';
+      pVid.style.display = 'none';
+      if (status) status.textContent = 'Frame capture ho gaya! Save Thumbnail dabao.';
+    } catch (e) {
+      if (status) status.textContent = 'Is external video se frame capture blocked hai — Gallery Photo upload karein.';
+    }
+  };
+
+  window.vb102OnFilePick = function(input) {
+    const file = input && input.files && input.files[0];
+    if (!file) return;
+    const status = document.getElementById('vb102Status');
+    const pImg = document.getElementById('vb102PreviewImg');
+    const pVid = document.getElementById('vb102FrameVid');
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      const img = new Image();
+      img.onload = function() {
+        const maxW = 540;
+        const scale = Math.min(1, maxW / img.width);
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * scale);
+        c.height = Math.round(img.height * scale);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        const dataUrl = c.toDataURL('image/jpeg', 0.76);
+        window.__vb102DraftDataUrl = dataUrl;
+        pImg.src = dataUrl;
+        pImg.style.display = 'block';
+        pVid.style.display = 'none';
+        if (status) status.textContent = 'Photo ready! Save Thumbnail dabao.';
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+    input.value = '';
+  };
+
+  window.vb102OnVidError = function(vid) {
+    if (!vid || vid.getAttribute('data-cors-retried')) return;
+    vid.setAttribute('data-cors-retried', '1');
+    const curSrc = vid.getAttribute('src') || vid.src;
+    vid.removeAttribute('crossorigin');
+    if (curSrc) {
+      vid.src = curSrc;
+      try { vid.load(); } catch (_) {}
+    }
+  };
+
+  window.vb102ApplyThumbUrl = function(pid, url) {
+    if (!pid || !url) return;
+    if (pid === '__STUDIO__') {
+      window.__vb102PendingThumb = url;
+      return;
+    }
+    window.vb102SetThumbLocal(pid, url);
+    if (typeof posts !== 'undefined' && Array.isArray(posts)) {
+      const p = posts.find(function(x){ return String(x.id) === String(pid); });
+      if (p) p.thumb = url;
+    }
+    ['feedVid-' + pid, 'vbReelVid-' + pid, 'vb94ModalVid'].forEach(function(vidId) {
+      const v = document.getElementById(vidId);
+      if (v && (vidId !== 'vb94ModalVid' || String(window.__vb94ActiveId || '') === String(pid))) {
+        v.setAttribute('poster', url);
+      }
+    });
+    if (typeof saveAppState === 'function') {
+      try { saveAppState(); } catch (_) {}
+    }
+  };
+
+  window.vb102SaveThumb = function() {
+    const status = document.getElementById('vb102Status');
+    if (!window.__vb102DraftDataUrl) {
+      const pVid = document.getElementById('vb102FrameVid');
+      if (pVid && pVid.style.display !== 'none' && pVid.videoWidth > 0) {
+        window.vb102CaptureFrame();
+      }
+    }
+    const dataUrl = window.__vb102DraftDataUrl;
+    if (!dataUrl) {
+      if (status) status.textContent = 'Pehle Gallery Photo chuno ya video frame load hone do.';
+      if (typeof showAppToast === 'function') showAppToast('Pehle Gallery Photo ya Frame chuno!');
+      return;
+    }
+
+    const pid = window.__vb102ActivePostId;
+    window.vb102ApplyThumbUrl(pid, dataUrl);
+    if (typeof showAppToast === 'function') {
+      showAppToast(pid === '__STUDIO__' ? 'Studio Thumbnail ready!' : 'Thumbnail saved!');
+    }
+    window.vb102CloseThumbPicker();
+
+    if (typeof window.vbUploadMediaToSupabase === 'function' && /^data:image\//i.test(dataUrl)) {
+      (async function() {
+        try {
+          const uploadJob = (async function() {
+            const res = await fetch(dataUrl);
+            const blob = await res.blob();
+            const file = new File([blob], 'thumb_' + Date.now() + '.jpg', { type: 'image/jpeg' });
+            return await window.vbUploadMediaToSupabase(file, 'image');
+          })();
+          const timeoutJob = new Promise(function(_, rej){ setTimeout(function(){ rej(new Error('timeout')); }, 5000); });
+          const uploaded = await Promise.race([uploadJob, timeoutJob]);
+          if (uploaded && typeof uploaded === 'string' && /^https?:/i.test(uploaded)) {
+            window.vb102ApplyThumbUrl(pid, uploaded);
+          }
+        } catch (_) {}
+      })();
+    }
+  };
+
+  // Inject 'Thumbnail' button cleanly into Creator Studio preview when video is loaded
+  setInterval(function() {
+    const vid = document.getElementById('vbStudioVideo');
+    if (!vid || vid.classList.contains('hidden')) return;
+    if (document.getElementById('vb102StudioThumbBtn')) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'vb102StudioThumbBtn';
+    btn.className = 'vb102-studio-btn';
+    btn.innerHTML = '<span class="material-symbols-outlined text-[15px]">add_photo_alternate</span><span>Set Thumbnail (Short/Long)</span>';
+    btn.onclick = function(e) {
+      e.stopPropagation();
+      window.vb102OpenThumbPicker(null, vid.src || '');
+    };
+    if (vid.parentElement) vid.parentElement.appendChild(btn);
+  }, 1500);
+</script>
+
+
+<!-- VIRAL BOOK v104: Unified YouTube-Style Share Bottom Sheet + Z-Index & Tap-Safety Audit Fix -->
+<style id="vb104ButtonAuditStyles">
+  #vbCommentDrawer { z-index: 10050 !important; }
+  #vb102ThumbModal { z-index: 10040 !important; }
+  #appToast { z-index: 10080 !important; position: fixed !important; }
+  #vbViralShareModal { z-index: 10065 !important; }
+  #vbSafetyModal, #mediaZoomModal { z-index: 10045 !important; }
+  #vb104ShareSheet {
+    position: fixed;
+    inset: 0;
+    z-index: 10060;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.58);
+    padding: 0;
+  }
+  #vb104ShareSheet.open { display: flex; }
+  .vb104-sheet-card {
+    width: 100%;
+    max-width: 520px;
+    background: #141926;
+    color: #fff;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 22px 22px 0 0;
+    padding: 14px 16px 22px;
+    box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.55);
+  }
+  .vb104-sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .vb104-sheet-title { font-size: 15px; font-weight: 800; }
+  .vb104-sheet-close {
+    width: 32px; height: 32px; border-radius: 999px;
+    border: 0; background: rgba(255,255,255,0.12); color: #fff;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .vb104-sheet-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .vb104-sh-btn {
+    border: 1px solid rgba(255,255,255,0.12);
+    background: rgba(255,255,255,0.06);
+    color: #fff;
+    border-radius: 14px;
+    padding: 12px 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .vb104-sh-btn:active { transform: scale(0.95); }
+  .vb104-sh-url {
+    display: flex; gap: 8px; align-items: center;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 12px;
+    padding: 8px 10px;
+  }
+  .vb104-sh-url input {
+    flex: 1; min-width: 0; background: transparent; border: 0; color: #e2e8f0;
+    font-size: 12px; outline: none;
+  }
+  .vb104-sh-copy {
+    border: 0; border-radius: 999px; background: #fff; color: #0f172a;
+    padding: 6px 12px; font-size: 12px; font-weight: 800; cursor: pointer; flex-shrink: 0;
+  }
+  /* Guarantee ALL small card buttons stay clickable across Post, Short & Long video */
+  .vb94-rail, .vb94-rail-btn, .vb94-bottom-left, .vb94-creator-tap,
+  .vb101-w-pills, .vb101-w-pill, .vb101-w-cmt-card, .vb101-sub-pill,
+  .vb78-pill-btn, .vb78-mini-link, .vb78-follow-pill, .vb86-menu-trigger, .vb86-menu-box, .vb86-menu-box button {
+    pointer-events: auto !important;
+    touch-action: manipulation;
+  }
+  .vb94-rail { z-index: 30 !important; }
+  .vb94-bottom-left { z-index: 28 !important; }
+  .vb86-menu-box { z-index: 120 !important; }
+  .vb78-pill-btn, .vb78-mini-link, .vb86-menu-trigger { position: relative; z-index: 10; }
+</style>
+<div id="vb104ShareSheet" role="dialog" aria-modal="true" aria-label="Share" onclick="if(event.target===this)window.vb104CloseShare()">
+  <div class="vb104-sheet-card" onclick="event.stopPropagation()">
+    <div class="vb104-sheet-head">
+      <span class="vb104-sheet-title">Share</span>
+      <button type="button" class="vb104-sheet-close" onclick="window.vb104CloseShare()" aria-label="Close">
+        <span class="material-symbols-outlined text-[18px]">close</span>
+      </button>
+    </div>
+    <div class="vb104-sheet-grid">
+      <button type="button" class="vb104-sh-btn" onclick="window.vb104ShareVia('whatsapp')">
+        <span class="material-symbols-outlined text-[21px]" style="color:#22c55e;">chat</span>
+        <span>WhatsApp</span>
+      </button>
+      <button type="button" class="vb104-sh-btn" onclick="window.vb104ShareVia('facebook')">
+        <span class="material-symbols-outlined text-[21px]" style="color:#3b82f6;">public</span>
+        <span>Facebook</span>
+      </button>
+      <button type="button" class="vb104-sh-btn" onclick="window.vb104ShareVia('instagram')">
+        <span class="material-symbols-outlined text-[21px]" style="color:#f472b6;">photo_camera</span>
+        <span>Instagram</span>
+      </button>
+      <button type="button" class="vb104-sh-btn" onclick="window.vb104ShareVia('youtube')">
+        <span class="material-symbols-outlined text-[21px]" style="color:#ef4444;">play_circle</span>
+        <span>YouTube</span>
+      </button>
+      <button type="button" class="vb104-sh-btn" onclick="window.vb104ShareVia('x')">
+        <span class="material-symbols-outlined text-[21px]" style="color:#e2e8f0;">alternate_email</span>
+        <span>X</span>
+      </button>
+      <button type="button" class="vb104-sh-btn" onclick="window.vb104ShareVia('telegram')">
+        <span class="material-symbols-outlined text-[21px]" style="color:#38bdf8;">send</span>
+        <span>Telegram</span>
+      </button>
+      <button type="button" class="vb104-sh-btn" onclick="window.vb104ShareVia('native')">
+        <span class="material-symbols-outlined text-[21px]" style="color:#facc15;">share</span>
+        <span>More</span>
+      </button>
+      <button type="button" class="vb104-sh-btn" onclick="window.vb104ShareVia('copy')">
+        <span class="material-symbols-outlined text-[21px]" style="color:#c084fc;">link</span>
+        <span>Copy</span>
+      </button>
+    </div>
+    <div class="vb104-sh-url">
+      <input id="vb104ShareUrlInput" type="text" readonly value="" />
+      <button type="button" class="vb104-sh-copy" onclick="window.vb104ShareVia('copy')">Copy</button>
+    </div>
+  </div>
+</div>
+<script id="vb104ButtonAuditScript">
+(function() {
+  var _shPostId = '';
+  var _shUrl = '';
+  var _shTitle = 'VIRAL BOOK';
+  var _shText = 'Dekho yeh VIRAL BOOK par!';
+
+  function buildUrl(postId) {
+    if (typeof window.vbBuildPostShareUrl === 'function') {
+      try { return window.vbBuildPostShareUrl(postId); } catch (_) {}
+    }
+    var base = (window.location && /^https?:/.test(window.location.origin || ''))
+      ? (window.location.origin + window.location.pathname)
+      : 'https://viralap1991-star.github.io/viralbook-live/';
+    return postId ? (base + '?post=' + encodeURIComponent(postId)) : base;
+  }
+
+  function copyFallback(text) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      return navigator.clipboard.writeText(text).then(function(){ return true; }).catch(function(){ return execCopy(text); });
+    }
+    return Promise.resolve(execCopy(text));
+  }
+  function execCopy(text) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.focus(); ta.select();
+      var ok = document.execCommand('copy');
+      ta.remove();
+      return !!ok;
+    } catch (_) { return false; }
+  }
+
+  window.vb104OpenShare = function(postId) {
+    _shPostId = postId || '';
+    _shUrl = buildUrl(_shPostId);
+    _shTitle = 'VIRAL BOOK';
+    _shText = 'Dekho yeh VIRAL BOOK par!';
+    try {
+      if (_shPostId && typeof posts !== 'undefined' && Array.isArray(posts)) {
+        var p = posts.find(function(x){ return x && String(x.id) === String(_shPostId); });
+        if (p) {
+          _shTitle = (p.user || 'Creator') + ' on VIRAL BOOK';
+          if (p.text) _shText = String(p.text).slice(0, 140);
+        }
+      }
+    } catch (_) {}
+    var inp = document.getElementById('vb104ShareUrlInput');
+    if (inp) inp.value = _shUrl;
+    var sh = document.getElementById('vb104ShareSheet');
+    if (sh) sh.classList.add('open');
+  };
+
+  window.vb104CloseShare = function() {
+    var sh = document.getElementById('vb104ShareSheet');
+    if (sh) sh.classList.remove('open');
+  };
+
+  window.vb104ShareVia = function(target) {
+    var msg = _shTitle + ': ' + _shText + ' ' + _shUrl;
+    if (target === 'whatsapp') {
+      window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+      return;
+    }
+    if (target === 'facebook') {
+      window.open('https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(_shUrl), '_blank', 'noopener');
+      return;
+    }
+    if (target === 'x') {
+      window.open('https://twitter.com/intent/tweet?text=' + encodeURIComponent(_shTitle + ' — ' + _shText) + '&url=' + encodeURIComponent(_shUrl), '_blank', 'noopener');
+      return;
+    }
+    if (target === 'telegram') {
+      window.open('https://t.me/share/url?url=' + encodeURIComponent(_shUrl) + '&text=' + encodeURIComponent(_shTitle + ': ' + _shText), '_blank', 'noopener');
+      return;
+    }
+    if (target === 'instagram') {
+      copyFallback(_shTitle + ': ' + _shText + ' ' + _shUrl).then(function(){
+        if (typeof showAppToast === 'function') showAppToast('Link + Caption copied! Instagram par paste karein');
+        window.open('https://www.instagram.com/', '_blank', 'noopener');
+        window.vb104CloseShare();
+      });
+      return;
+    }
+    if (target === 'youtube') {
+      copyFallback(_shUrl).then(function(){
+        if (typeof showAppToast === 'function') showAppToast('Link copied! YouTube par paste karein');
+        window.open('https://www.youtube.com/', '_blank', 'noopener');
+        window.vb104CloseShare();
+      });
+      return;
+    }
+    if (target === 'native') {
+      if (navigator.share) {
+        navigator.share({ title: _shTitle, text: _shText, url: _shUrl }).catch(function(err){
+          if (err && err.name === 'AbortError') return;
+          copyFallback(_shUrl).then(function(){
+            if (typeof showAppToast === 'function') showAppToast('Link copied!');
+          });
+        });
+      } else {
+        copyFallback(_shUrl).then(function(){
+          if (typeof showAppToast === 'function') showAppToast('Phone Share yahan available nahi — Link copied!');
+        });
+      }
+      return;
+    }
+    copyFallback(_shUrl).then(function(){
+      if (typeof showAppToast === 'function') showAppToast('Link copied!');
+      window.vb104CloseShare();
+    });
+  };
+
+  // Unified Share Sheet across Shorts, Long Video Watch Player, and Home Feed Posts
+  window.vb94SharePost = function(postId) {
+    window.vb104OpenShare(postId);
+  };
+  window.vbTogglePostShareRow = function(postId) {
+    window.vb104OpenShare(postId);
+  };
+})();
+</script>
+
+
+<!-- VIRAL BOOK v105: Bottom Auto-Hide Toast + Dislike/Save Highlights + Shorts Music Disc Sheet -->
+<style id="vb105Styles">
+  /* Clean bottom-centered auto-hide toast (never stuck at top!) */
+  #appToast {
+    position: fixed !important;
+    top: auto !important;
+    bottom: 84px !important;
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+    max-width: calc(100vw - 32px) !important;
+    width: max-content !important;
+    border-radius: 999px !important;
+    padding: 8px 16px !important;
+    z-index: 10080 !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45) !important;
+    pointer-events: auto !important;
+  }
+  /* Clear Dislike & Save active highlights */
+  .vb94-rail-btn.is-disliked .vb94-rail-ico { color: #f87171 !important; font-variation-settings: 'FILL' 1; }
+  .vb101-w-pill.is-disliked { background: rgba(239, 68, 68, 0.25) !important; color: #fca5a5 !important; border: 1px solid rgba(248, 113, 113, 0.5) !important; }
+  .vb101-w-pill.is-saved { background: rgba(250, 204, 21, 0.22) !important; color: #fde047 !important; border: 1px solid rgba(250, 204, 21, 0.5) !important; }
+  /* Clickable Shorts spinning disc & audio row */
+  .vb105-disc-btn {
+    border: 0 !important;
+    background: transparent !important;
+    padding: 0 !important;
+    cursor: pointer !important;
+    pointer-events: auto !important;
+    touch-action: manipulation;
+  }
+  .vb105-audio-tap {
+    cursor: pointer !important;
+    pointer-events: auto !important;
+    touch-action: manipulation;
+  }
+  /* Music Disc Bottom Sheet */
+  #vb105MusicModal {
+    position: fixed;
+    inset: 0;
+    z-index: 10070;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.62);
+  }
+  #vb105MusicModal.open { display: flex; }
+  .vb105-sheet {
+    width: 100%;
+    max-width: 520px;
+    background: #121826;
+    color: #fff;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 22px 22px 0 0;
+    padding: 14px 16px 24px;
+    max-height: 78dvh;
+    overflow-y: auto;
+    box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.6);
+  }
+  .vb105-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .vb105-title { font-size: 15px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+  .vb105-close {
+    width: 32px; height: 32px; border-radius: 999px; border: 0;
+    background: rgba(255,255,255,0.12); color: #fff;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .vb105-track {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 14px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+  }
+  .vb105-track.active { border-color: #38bdf8; background: rgba(56, 189, 248, 0.12); }
+  .vb105-tr-info { min-width: 0; flex: 1; }
+  .vb105-tr-name { font-size: 13px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vb105-tr-sub { font-size: 11px; color: rgba(255,255,255,0.62); }
+  .vb105-tr-acts { display: flex; gap: 6px; flex-shrink: 0; }
+  .vb105-btn {
+    border: 0; border-radius: 999px; padding: 6px 11px;
+    font-size: 11.5px; font-weight: 800; cursor: pointer;
+    background: rgba(255,255,255,0.14); color: #fff;
+  }
+  .vb105-btn.primary { background: #fff; color: #0f172a; }
+  .vb105-upload-btn {
+    width: 100%; margin-top: 8px; border-radius: 14px;
+    border: 1px dashed rgba(255,255,255,0.28);
+    background: rgba(255,255,255,0.05);
+    color: #fff; padding: 11px; font-size: 12.5px; font-weight: 800;
+    cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .vb105-mute-row {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 10px; padding-top: 10px;
+    border-top: 1px solid rgba(255,255,255,0.1);
+    font-size: 12.5px; color: rgba(255,255,255,0.85);
+  }
+</style>
+<div id="vb105MusicModal" role="dialog" aria-modal="true" aria-label="Sound and Music" onclick="if(event.target===this)window.vb105CloseMusic()">
+  <div class="vb105-sheet" onclick="event.stopPropagation()">
+    <div class="vb105-head">
+      <span class="vb105-title"><span class="material-symbols-outlined text-[19px]" style="color:#38bdf8;">music_note</span><span id="vb105ModalHeading">Sound &amp; Music</span></span>
+      <button type="button" class="vb105-close" onclick="window.vb105CloseMusic()" aria-label="Close"><span class="material-symbols-outlined text-[18px]">close</span></button>
+    </div>
+    <div id="vb105TrackList"></div>
+    <input type="file" id="vb105AudioFileInput" accept="audio/*" class="hidden" onchange="window.vb105HandleAudioFile(this)" />
+    <button type="button" class="vb105-upload-btn" onclick="document.getElementById('vb105AudioFileInput').click()">
+      <span class="material-symbols-outlined text-[18px]">upload_file</span>
+      <span>Upload Audio (MP3 / WAV / M4A)</span>
+    </button>
+    <div class="vb105-mute-row">
+      <span>Original Video Sound</span>
+      <button type="button" id="vb105OrigMuteBtn" class="vb105-btn" onclick="window.vb105ToggleOrigSound()">On</button>
+    </div>
+  </div>
+</div>
+<script id="vb105MusicScript">
+(function(){
+  var STORE_KEY = 'vb105_music_v1';
+  var _activePostId = '';
+  var _audioCtx = null;
+  var _previewTimer = null;
+  var _previewKey = '';
+  var _customUrls = {};
+
+  var TRACKS = [
+    { key: 'original', name: 'Original Audio', sub: 'Video ka asli sound' },
+    { key: 'lofi', name: 'Chill Lo-Fi Beat', sub: '₹0 Built-in • No Copyright' },
+    { key: 'pop', name: 'Upbeat Pop Groove', sub: '₹0 Built-in • No Copyright' },
+    { key: 'pulse', name: 'Cinematic Pulse', sub: '₹0 Built-in • No Copyright' }
+  ];
+
+  function loadMap() {
+    try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {}; } catch (_) { return {}; }
+  }
+  function saveMap(m) {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(m)); } catch (_) {}
+  }
+
+  function stopPreview() {
+    if (_previewTimer) { clearInterval(_previewTimer); _previewTimer = null; }
+    _previewKey = '';
+    var list = document.getElementById('vb105TrackList');
+    if (list) list.querySelectorAll('[data-vb105-prev]').forEach(function(b){ b.textContent = 'Play'; });
+  }
+
+  function playSynthStep(key, step) {
+    try {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!_audioCtx) _audioCtx = new Ctx();
+      if (_audioCtx.state === 'suspended') _audioCtx.resume();
+      var now = _audioCtx.currentTime;
+      var osc = _audioCtx.createOscillator();
+      var gain = _audioCtx.createGain();
+      var notes = {
+        lofi: [261.6, 329.6, 392.0, 329.6, 293.7, 349.2, 440.0, 349.2],
+        pop:  [392.0, 493.9, 587.3, 493.9, 329.6, 392.0, 523.3, 392.0],
+        pulse:[130.8, 130.8, 164.8, 130.8, 146.8, 146.8, 196.0, 146.8]
+      }[key] || [261.6, 329.6, 392.0];
+      osc.type = (key === 'pulse') ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(notes[step % notes.length], now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(key === 'pulse' ? 0.14 : 0.09, now + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+      osc.connect(gain); gain.connect(_audioCtx.destination);
+      osc.start(now); osc.stop(now + 0.36);
+    } catch (_) {}
+  }
+
+  window.vb105PreviewTrack = function(key, btnEl) {
+    if (key === 'original') {
+      stopPreview();
+      if (typeof showAppToast === 'function') showAppToast('Original Video Audio selected');
+      return;
+    }
+    if (_previewKey === key) { stopPreview(); return; }
+    stopPreview();
+    _previewKey = key;
+    if (btnEl) btnEl.textContent = 'Stop';
+    var step = 0;
+    playSynthStep(key, step++);
+    _previewTimer = setInterval(function(){ playSynthStep(key, step++); }, key === 'pop' ? 320 : 420);
+  };
+
+  function applyTrackToDom(postId, name, customUrl) {
+    document.querySelectorAll('[data-vb105-audio-lbl="' + postId + '"]').forEach(function(el){
+      el.textContent = name;
+    });
+    if (typeof posts !== 'undefined' && Array.isArray(posts)) {
+      var p = posts.find(function(x){ return x && String(x.id) === String(postId); });
+      if (p) {
+        p.audioName = name;
+        if (customUrl) p.audioUrl = customUrl;
+      }
+    }
+    if (customUrl) {
+      var aud = document.getElementById('vbReelAudio-' + postId);
+      if (aud) {
+        aud.src = customUrl;
+        aud.muted = false;
+        aud.play().catch(function(){});
+      }
+    }
+  }
+
+  window.vb105UseTrack = function(key) {
+    var tr = TRACKS.find(function(x){ return x.key === key; });
+    if (!tr || !_activePostId) return;
+    stopPreview();
+    var m = loadMap();
+    m[_activePostId] = { key: tr.key, name: tr.name, at: Date.now() };
+    saveMap(m);
+    applyTrackToDom(_activePostId, tr.name, '');
+    if (typeof showAppToast === 'function') showAppToast('Sound set: ' + tr.name);
+    window.vb105CloseMusic();
+  };
+
+  window.vb105HandleAudioFile = function(inp) {
+    var f = inp && inp.files && inp.files[0];
+    if (!f || !_activePostId) return;
+    var url = URL.createObjectURL(f);
+    _customUrls[_activePostId] = url;
+    var name = String(f.name || 'Custom Audio').replace(/\.[^/.]+$/, '').slice(0, 32);
+    var m = loadMap();
+    m[_activePostId] = { key: 'custom', name: name, at: Date.now() };
+    saveMap(m);
+    applyTrackToDom(_activePostId, name, url);
+    if (typeof showAppToast === 'function') showAppToast('Music added: ' + name);
+    inp.value = '';
+    window.vb105CloseMusic();
+  };
+
+  window.vb105ToggleOrigSound = function() {
+    var vid = document.getElementById('vbReelVid-' + _activePostId);
+    var btn = document.getElementById('vb105OrigMuteBtn');
+    if (!vid) { if (typeof showAppToast === 'function') showAppToast('Video active nahi hai'); return; }
+    vid.muted = !vid.muted;
+    if (btn) btn.textContent = vid.muted ? 'Muted' : 'On';
+    if (typeof showAppToast === 'function') showAppToast(vid.muted ? 'Video sound muted' : 'Video sound ON');
+  };
+
+  window.vb105OpenMusic = function(postId) {
+    _activePostId = String(postId || '');
+    var m = loadMap();
+    var cur = (m[_activePostId] && m[_activePostId].key) || 'original';
+    var box = document.getElementById('vb105TrackList');
+    if (box) {
+      box.innerHTML = TRACKS.map(function(t){
+        return '<div class="vb105-track ' + (cur === t.key ? 'active' : '') + '">' +
+          '<div class="vb105-tr-info"><div class="vb105-tr-name">' + t.name + '</div><div class="vb105-tr-sub">' + t.sub + '</div></div>' +
+          '<div class="vb105-tr-acts">' +
+            (t.key !== 'original' ? '<button type="button" class="vb105-btn" data-vb105-prev="' + t.key + '" onclick="window.vb105PreviewTrack(this.getAttribute(\'data-vb105-prev\'), this)">Play</button>' : '') +
+            '<button type="button" class="vb105-btn primary" data-vb105-use="' + t.key + '" onclick="window.vb105UseTrack(this.getAttribute(\'data-vb105-use\'))">Use</button>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+    var vid = document.getElementById('vbReelVid-' + _activePostId);
+    var mb = document.getElementById('vb105OrigMuteBtn');
+    if (mb) mb.textContent = (vid && vid.muted) ? 'Muted' : 'On';
+    var modal = document.getElementById('vb105MusicModal');
+    if (modal) modal.classList.add('open');
+  };
+
+  window.vb105CloseMusic = function() {
+    stopPreview();
+    var modal = document.getElementById('vb105MusicModal');
+    if (modal) modal.classList.remove('open');
+  };
+})();
+</script>
+
+
+<!-- VIRAL BOOK v106: Global Zero-Leak Audio & Scroll Auto-Pause Guard -->
+<script id="vb106AudioGuardScript">
+(function(){
+  if (window.__vb106AudioGuardActive) return;
+  window.__vb106AudioGuardActive = true;
+
+  function visibleRatio(el) {
+    if (!el || !el.getBoundingClientRect) return 0;
+    var r = el.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) return 0;
+    var vh = window.innerHeight || document.documentElement.clientHeight || 0;
+    var vw = window.innerWidth || document.documentElement.clientWidth || 0;
+    var top = Math.max(0, r.top);
+    var bot = Math.min(vh, r.bottom);
+    var left = Math.max(0, r.left);
+    var right = Math.min(vw, r.right);
+    var ih = Math.max(0, bot - top);
+    var iw = Math.max(0, right - left);
+    return (ih * iw) / (r.width * r.height);
+  }
+
+  function isElementHidden(el) {
+    if (!el) return true;
+    if (el.offsetParent === null) return true;
+    var st = window.getComputedStyle ? window.getComputedStyle(el) : null;
+    if (st && (st.display === 'none' || st.visibility === 'hidden')) return true;
+    return false;
+  }
+
+  function pauseEl(el, muteToo) {
+    if (!el) return;
+    try {
+      if (!el.paused) el.pause();
+      if (muteToo && el.tagName === 'AUDIO') el.muted = true;
+    } catch (_) {}
+  }
+
+  function pairedReelAudio(videoEl) {
+    if (!videoEl || !videoEl.id) return null;
+    if (videoEl.id.indexOf('vbReelVid-') === 0) {
+      var pid = videoEl.id.slice('vbReelVid-'.length);
+      return document.getElementById('vbReelAudio-' + pid);
+    }
+    return null;
+  }
+
+  function pairedReelVideo(audioEl) {
+    if (!audioEl || !audioEl.id) return null;
+    if (audioEl.id.indexOf('vbReelAudio-') === 0) {
+      var pid = audioEl.id.slice('vbReelAudio-'.length);
+      return document.getElementById('vbReelVid-' + pid);
+    }
+    return null;
+  }
+
+  // Stop every media element except optional allowlist
+  window.vb106StopAllMedia = function(keepVideo, keepAudio) {
+    document.querySelectorAll('video').forEach(function(v){
+      if (v !== keepVideo) pauseEl(v, false);
+    });
+    document.querySelectorAll('audio').forEach(function(a){
+      if (a !== keepAudio) pauseEl(a, true);
+    });
+  };
+
+  // 1. Capture-phase single-active guard: only ONE video (+ its paired Reel audio) can ever play
+  document.addEventListener('play', function(e){
+    var t = e && e.target;
+    if (!t || (t.tagName !== 'VIDEO' && t.tagName !== 'AUDIO')) return;
+    if (t.tagName === 'VIDEO') {
+      var pAud = pairedReelAudio(t);
+      window.vb106StopAllMedia(t, pAud);
+    } else if (t.tagName === 'AUDIO') {
+      var pVid = pairedReelVideo(t);
+      // Block orphan Reel audio from playing if its video is off-screen or paused
+      if (pVid && (isElementHidden(pVid) || visibleRatio(pVid) < 0.4 || pVid.paused)) {
+        pauseEl(t, true);
+        return;
+      }
+      window.vb106StopAllMedia(pVid, t);
+    }
+  }, true);
+
+  // Also pause paired Reel audio immediately when its video pauses
+  document.addEventListener('pause', function(e){
+    var t = e && e.target;
+    if (t && t.tagName === 'VIDEO') {
+      var pAud = pairedReelAudio(t);
+      if (pAud) pauseEl(pAud, true);
+    }
+  }, true);
+
+  // 2. Scroll auto-pause for Home Feed & Shorts/Reels (throttled via rAF)
+  var _raf = false;
+  function enforceScrollAudio() {
+    _raf = false;
+    var modal = document.getElementById('vb94PlayerModal');
+    var modalOpen = !!(modal && modal.classList.contains('open'));
+
+    if (modalOpen) {
+      var mv = document.getElementById('vb94ModalVid');
+      window.vb106StopAllMedia(mv, null);
+      return;
+    }
+
+    // Check active Shorts / Reels view
+    var reelsView = document.getElementById('view-reels');
+    var reelsVisible = !!(reelsView && !reelsView.classList.contains('hidden') && !isElementHidden(reelsView));
+
+    if (reelsVisible) {
+      // Pause all Home/other videos immediately while in Shorts
+      document.querySelectorAll('video').forEach(function(v){
+        if (!reelsView.contains(v)) pauseEl(v, false);
+      });
+      // Find the SINGLE most-visible Reel video
+      var bestVid = null;
+      var bestScore = 0;
+      reelsView.querySelectorAll('video').forEach(function(v){
+        var sc = visibleRatio(v);
+        if (sc > bestScore) { bestScore = sc; bestVid = v; }
+      });
+      var keepAud = (bestVid && bestScore >= 0.45 && !bestVid.paused) ? pairedReelAudio(bestVid) : null;
+      reelsView.querySelectorAll('video').forEach(function(v){
+        if (v !== bestVid || bestScore < 0.45) {
+          pauseEl(v, false);
+          var a = pairedReelAudio(v);
+          if (a) pauseEl(a, true);
+        }
+      });
+      // Kill any stray audio elements not matching bestVid
+      document.querySelectorAll('audio').forEach(function(a){
+        if (a !== keepAud) pauseEl(a, true);
+      });
+      return;
+    }
+
+    // Otherwise we are on Home / Profile / other view: pause all Reel audios & off-screen videos
+    document.querySelectorAll('audio.vb-reel-audio, audio[id^="vbReelAudio-"]').forEach(function(a){
+      pauseEl(a, true);
+    });
+    document.querySelectorAll('video').forEach(function(v){
+      if (v.id === 'coverVideoBg') return;
+      if (isElementHidden(v) || visibleRatio(v) < 0.45) {
+        pauseEl(v, false);
+      }
+    });
+  }
+
+  function scheduleCheck() {
+    if (_raf) return;
+    _raf = true;
+    requestAnimationFrame(enforceScrollAudio);
+  }
+
+  // Listen to window scroll AND any inner scroll container (like #view-reels / #vbReelsList)
+  window.addEventListener('scroll', scheduleCheck, { passive: true });
+  document.addEventListener('scroll', scheduleCheck, { passive: true, capture: true });
+  window.addEventListener('touchend', function(){ setTimeout(scheduleCheck, 160); }, { passive: true });
+  window.addEventListener('wheel', function(){ setTimeout(scheduleCheck, 120); }, { passive: true });
+
+  // 3. Tab switch / Watch Player / background auto-stop
+  document.addEventListener('visibilitychange', function(){
+    if (document.hidden) window.vb106StopAllMedia(null, null);
+  });
+  window.addEventListener('pagehide', function(){
+    window.vb106StopAllMedia(null, null);
+  });
+
+  // Wrap switchView / vbSwitchView so switching tabs stops background audio immediately
+  ['switchView', 'vbSwitchView'].forEach(function(fnName){
+    var orig = window[fnName];
+    if (typeof orig === 'function' && !orig.__vb106Wrapped) {
+      var wrapped = function(){
+        window.vb106StopAllMedia(null, null);
+        var res = orig.apply(this, arguments);
+        setTimeout(scheduleCheck, 120);
+        return res;
+      };
+      wrapped.__vb106Wrapped = true;
+      window[fnName] = wrapped;
+    }
+  });
+
+  // Wrap vb94OpenPlayer so opening Watch Player instantly kills Home/Shorts background sound
+  if (typeof window.vb94OpenPlayer === 'function' && !window.vb94OpenPlayer.__vb106Wrapped) {
+    var origOpen = window.vb94OpenPlayer;
+    var wrappedOpen = function(){
+      window.vb106StopAllMedia(null, null);
+      return origOpen.apply(this, arguments);
+    };
+    wrappedOpen.__vb106Wrapped = true;
+    window.vb94OpenPlayer = wrappedOpen;
+  }
+
+  // Initial pass
+  setTimeout(scheduleCheck, 250);
+})();
+</script>
+
+
+<!-- VIRAL BOOK v107: Thumbnail Buttons Tap-Safety -->
+<style id="vb107ThumbStyles">
+  #vb102ThumbModal .vb102-btn,
+  #vb102ThumbModal .vb102-btn-primary,
+  #vb102ThumbModal .vb102-close,
+  #vb102ThumbModal #vb102FrameSlider,
+  #vb102StudioThumbBtn {
+    pointer-events: auto !important;
+    touch-action: manipulation !important;
+    position: relative !important;
+    z-index: 15 !important;
+    cursor: pointer !important;
+  }
+  #vb102ThumbModal .vb102-btn:disabled {
+    opacity: 0.5 !important;
+    cursor: not-allowed !important;
+  }
+  #vb102ThumbModal { z-index: 10075 !important; }
+</style>
+
+
+<!-- VIRAL BOOK v108: Complete Uniform Light Mode (Zero Black Patches on Inner Functions/Buttons) -->
+<style id="vb108LightModeStyles">
+  /* Thumbnail Picker (#vb102ThumbModal) */
+  html[data-vb-theme="light"] #vb102ThumbModal {
+    background: rgba(15, 23, 42, 0.35) !important;
+  }
+  html[data-vb-theme="light"] #vb102ThumbModal .vb102-card {
+    background: #FFFFFF !important;
+    color: #111827 !important;
+    border: 1px solid #E5E7EB !important;
+    box-shadow: 0 18px 48px rgba(15, 23, 42, 0.16) !important;
+  }
+  html[data-vb-theme="light"] #vb102ThumbModal .vb102-title,
+  html[data-vb-theme="light"] #vb102ThumbModal .vb102-slider-row {
+    color: #111827 !important;
+  }
+  html[data-vb-theme="light"] #vb102ThumbModal .vb102-status {
+    color: #4B5563 !important;
+  }
+  html[data-vb-theme="light"] #vb102ThumbModal .vb102-preview-box {
+    background: #F3F4F6 !important;
+    border: 1px solid #E5E7EB !important;
+  }
+  html[data-vb-theme="light"] #vb102ThumbModal .vb102-btn,
+  html[data-vb-theme="light"] #vb102ThumbModal .vb102-close {
+    background: #F3F4F6 !important;
+    color: #111827 !important;
+    border: 1px solid #E5E7EB !important;
+  }
+  html[data-vb-theme="light"] #vb102ThumbModal .vb102-btn-primary {
+    background: #2563EB !important;
+    color: #FFFFFF !important;
+    border: 0 !important;
+  }
+
+  /* Share Sheet (#vb104ShareSheet) */
+  html[data-vb-theme="light"] #vb104ShareSheet {
+    background: rgba(15, 23, 42, 0.35) !important;
+  }
+  html[data-vb-theme="light"] #vb104ShareSheet .vb104-sheet-card {
+    background: #FFFFFF !important;
+    color: #111827 !important;
+    border-top: 1px solid #E5E7EB !important;
+    box-shadow: 0 -10px 36px rgba(15, 23, 42, 0.14) !important;
+  }
+  html[data-vb-theme="light"] #vb104ShareSheet .vb104-sheet-title {
+    color: #111827 !important;
+  }
+  html[data-vb-theme="light"] #vb104ShareSheet .vb104-sheet-close,
+  html[data-vb-theme="light"] #vb104ShareSheet .vb104-sh-btn {
+    background: #F3F4F6 !important;
+    color: #111827 !important;
+    border: 1px solid #E5E7EB !important;
+  }
+  html[data-vb-theme="light"] #vb104ShareSheet .vb104-sh-url {
+    background: #F3F4F6 !important;
+    border: 1px solid #E5E7EB !important;
+  }
+  html[data-vb-theme="light"] #vb104ShareSheet .vb104-sh-url input {
+    color: #111827 !important;
+  }
+  html[data-vb-theme="light"] #vb104ShareSheet .vb104-sh-copy {
+    background: #2563EB !important;
+    color: #FFFFFF !important;
+  }
+
+  /* Music Disc Sheet (#vb105MusicModal) */
+  html[data-vb-theme="light"] #vb105MusicModal {
+    background: rgba(15, 23, 42, 0.35) !important;
+  }
+  html[data-vb-theme="light"] #vb105MusicModal .vb105-sheet {
+    background: #FFFFFF !important;
+    color: #111827 !important;
+    border-top: 1px solid #E5E7EB !important;
+    box-shadow: 0 -10px 36px rgba(15, 23, 42, 0.14) !important;
+  }
+  html[data-vb-theme="light"] #vb105MusicModal .vb105-title,
+  html[data-vb-theme="light"] #vb105MusicModal .vb105-tr-name,
+  html[data-vb-theme="light"] #vb105MusicModal .vb105-mute-row {
+    color: #111827 !important;
+  }
+  html[data-vb-theme="light"] #vb105MusicModal .vb105-tr-sub {
+    color: #6B7280 !important;
+  }
+  html[data-vb-theme="light"] #vb105MusicModal .vb105-track {
+    background: #F9FAFB !important;
+    border: 1px solid #E5E7EB !important;
+  }
+  html[data-vb-theme="light"] #vb105MusicModal .vb105-track.active {
+    background: #EFF6FF !important;
+    border-color: #2563EB !important;
+  }
+  html[data-vb-theme="light"] #vb105MusicModal .vb105-btn,
+  html[data-vb-theme="light"] #vb105MusicModal .vb105-close,
+  html[data-vb-theme="light"] #vb105MusicModal .vb105-upload-btn {
+    background: #F3F4F6 !important;
+    color: #111827 !important;
+    border-color: #D1D5DB !important;
+  }
+  html[data-vb-theme="light"] #vb105MusicModal .vb105-btn.primary {
+    background: #2563EB !important;
+    color: #FFFFFF !important;
+    border: 0 !important;
+  }
+  html[data-vb-theme="light"] #vb105MusicModal .vb105-mute-row {
+    border-top-color: #E5E7EB !important;
+  }
+
+  /* Comment Drawer (#vbCommentDrawer) */
+  html[data-vb-theme="light"] #vbCommentDrawer {
+    background: rgba(15, 23, 42, 0.35) !important;
+  }
+  html[data-vb-theme="light"] #vbCommentDrawer #vbCommentDrawerSheet {
+    background: #FFFFFF !important;
+    color: #111827 !important;
+    border-top: 1px solid #E5E7EB !important;
+  }
+  html[data-vb-theme="light"] #vbCommentDrawer #vbCommentDrawerSheet * {
+    border-color: #E5E7EB;
+  }
+  html[data-vb-theme="light"] #vbCommentDrawer #vbCommentDrawerSheet span,
+  html[data-vb-theme="light"] #vbCommentDrawer #vbCommentDrawerSheet p,
+  html[data-vb-theme="light"] #vbCommentDrawer #vbCommentDrawerSheet div,
+  html[data-vb-theme="light"] #vbCommentDrawer #vbCommentDrawerSheet input,
+  html[data-vb-theme="light"] #vbCommentDrawer #vbCommentDrawerSheet textarea {
+    color: #111827 !important;
+  }
+  html[data-vb-theme="light"] #vbCommentDrawer #vbCommentDrawerSheet input,
+  html[data-vb-theme="light"] #vbCommentDrawer #vbCommentDrawerSheet textarea {
+    background: #F3F4F6 !important;
+  }
+  html[data-vb-theme="light"] #vbCommentDrawer #vbCommentDrawerSheet button {
+    background: #F3F4F6 !important;
+    color: #111827 !important;
+  }
+
+  /* Long Video Watch Player Bottom Info Panel (keep video picture itself crisp dark) */
+  html[data-vb-theme="light"] #vb94PlayerModal,
+  html[data-vb-theme="light"] #vb94PlayerModal .vb101-watch-shell,
+  html[data-vb-theme="light"] #vb94PlayerModal .vb101-watch-scroll {
+    background: #FFFFFF !important;
+    color: #111827 !important;
+  }
+  html[data-vb-theme="light"] #vb94PlayerModal .vb101-w-title,
+  html[data-vb-theme="light"] #vb94PlayerModal .vb101-w-ch-name,
+  html[data-vb-theme="light"] #vb94PlayerModal .vb101-w-cmt-head,
+  html[data-vb-theme="light"] #vb94PlayerModal .vb101-w-next-lbl,
+  html[data-vb-theme="light"] #vb94PlayerModal .vb101-next-title {
+    color: #111827 !important;
+  }
+  html[data-vb-theme="light"] #vb94PlayerModal .vb101-w-meta,
+  html[data-vb-theme="light"] #vb94PlayerModal .vb101-w-cmt-snip,
+  html[data-vb-theme="light"] #vb94PlayerModal .vb101-next-sub {
+    color: #4B5563 !important;
+  }
+  html[data-vb-theme="light"] #vb94PlayerModal .vb101-w-pill,
+  html[data-vb-theme="light"] #vb94PlayerModal .vb101-w-cmt-card,
+  html[data-vb-theme="light"] #vb94PlayerModal .vb101-next-item {
+    background: #F3F4F6 !important;
+    color: #111827 !important;
+    border: 1px solid #E5E7EB !important;
+  }
+  html[data-vb-theme="light"] #vb94PlayerModal .vb101-w-pill.is-saved {
+    background: #FEF9C3 !important;
+    color: #854D0E !important;
+    border-color: #FACC15 !important;
+  }
+  html[data-vb-theme="light"] #vb94PlayerModal .vb101-w-pill.is-disliked {
+    background: #FEE2E2 !important;
+    color: #B91C1C !important;
+    border-color: #F87171 !important;
+  }
+  html[data-vb-theme="light"] #vb94PlayerModal .vb101-sub-pill {
+    background: #111827 !important;
+    color: #FFFFFF !important;
+    border: 0 !important;
+  }
+  html[data-vb-theme="light"] #vb94PlayerModal .vb101-sub-pill.is-following {
+    background: #E5E7EB !important;
+    color: #111827 !important;
+    border: 1px solid #D1D5DB !important;
+  }
+
+  /* Toast & Card Menus / Feed Pills in Light Mode */
+  html[data-vb-theme="light"] #appToast {
+    background: #FFFFFF !important;
+    color: #111827 !important;
+    border: 1px solid #E5E7EB !important;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14) !important;
+  }
+  html[data-vb-theme="light"] .vb86-menu-box {
+    background: #FFFFFF !important;
+    color: #111827 !important;
+    border: 1px solid #E5E7EB !important;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14) !important;
+  }
+  html[data-vb-theme="light"] .vb86-menu-box button {
+    color: #111827 !important;
+  }
+  html[data-vb-theme="light"] .vb78-pill-btn {
+    background: #F3F4F6 !important;
+    color: #111827 !important;
+    border: 1px solid #E5E7EB !important;
+  }
+  html[data-vb-theme="light"] .vb78-follow-pill {
+    background: #2563EB !important;
+    color: #FFFFFF !important;
+    border-color: transparent !important;
+  }
+  html[data-vb-theme="light"] .vb78-follow-pill.is-following {
+    background: #E5E7EB !important;
+    color: #111827 !important;
+    border-color: #D1D5DB !important;
   }
 </style>
 
