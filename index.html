@@ -10974,15 +10974,58 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
         const btn = document.getElementById('vbStudioUploadReelBtn');
         if (btn) btn.disabled = true;
         try {
-          const finalImgData = await bakeFilteredImage(studioCapturedDataUrl, studioFilter);
+          const rawImgData = await bakeFilteredImage(studioCapturedDataUrl, studioFilter);
+          // v109: Auto-compress photo (max 1080px / 0.80 JPEG) so Supabase & localStorage never fail silently
+          const finalImgData = await (async function(dataUrl) {
+            if (!dataUrl || !/^data:image\//i.test(dataUrl)) return dataUrl;
+            if (/^data:image\/gif/i.test(dataUrl) || /^data:image\/svg/i.test(dataUrl)) return dataUrl;
+            return await new Promise(function(resolve) {
+              const im = new Image();
+              im.onload = function() {
+                try {
+                  const maxW = 1080;
+                  const scale = Math.min(1, maxW / (im.width || maxW));
+                  const c = document.createElement('canvas');
+                  c.width = Math.max(1, Math.round((im.width || maxW) * scale));
+                  c.height = Math.max(1, Math.round((im.height || maxW) * scale));
+                  c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+                  resolve(c.toDataURL('image/jpeg', 0.80));
+                } catch (_) { resolve(dataUrl); }
+              };
+              im.onerror = function() { resolve(dataUrl); };
+              im.src = dataUrl;
+            });
+          })(rawImgData);
+
           let publicImgUrl = '';
+          let uploadErrMsg = '';
           if (finalImgData && /^data:image\//i.test(finalImgData) && typeof vbUploadMediaToSupabase === 'function') {
             try {
-              const bRes = await fetch(finalImgData);
-              const imgBlob = await bRes.blob();
-              const uploadedImg = await vbUploadMediaToSupabase(imgBlob, 'reels');
-              if (uploadedImg) publicImgUrl = uploadedImg;
-            } catch (_) {}
+              const hasSess = !!(function(){
+                try {
+                  const s = JSON.parse(localStorage.getItem('vb_sb_session_v1') || 'null');
+                  if (s && s.access_token && s.user && s.user.id) return true;
+                  const o = JSON.parse(localStorage.getItem('vb_email_otp_session_v1') || 'null');
+                  return !!(o && o.access_token);
+                } catch (_) { return false; }
+              })();
+              if (!hasSess) {
+                uploadErrMsg = 'Supabase Login missing/expired — pehle Login karein!';
+              } else {
+                const bRes = await fetch(finalImgData);
+                const imgBlob = await bRes.blob();
+                const ext = (imgBlob.type && imgBlob.type.includes('png')) ? 'png' : ((imgBlob.type && imgBlob.type.includes('gif')) ? 'gif' : 'jpg');
+                const imgFile = new File([imgBlob], 'photo_' + Date.now() + '.' + ext, { type: imgBlob.type || 'image/jpeg' });
+                const uploadedImg = await vbUploadMediaToSupabase(imgFile, 'posts');
+                if (uploadedImg && typeof uploadedImg === 'string' && /^https?:/i.test(uploadedImg)) {
+                  publicImgUrl = uploadedImg;
+                } else {
+                  uploadErrMsg = 'Supabase Storage upload reject hua (401/403 ya network).';
+                }
+              }
+            } catch (upErr) {
+              uploadErrMsg = 'Upload error: ' + ((upErr && upErr.message) ? upErr.message : 'Network fail');
+            }
           }
           const myName = (document.getElementById('profileDisplayName') || {}).innerText || 'Viral Patel';
           const songSuffix = studioSongTitle ? ('  •  ♪ ' + studioSongTitle) : '';
@@ -10992,40 +11035,49 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
             user: myName.trim(),
             avatar: (window.__VB_ASSETS && window.__VB_ASSETS.VB_ASSET_0) || '',
             time: 'Just now',
-            text: (cap || 'VIRAL BOOK Studio Post') + songSuffix,
+            text: (cap || 'VIRAL BOOK Photo Post') + songSuffix,
             img: publicImgUrl || finalImgData || '',
             video: '',
             audioUrl: studioSongUrl || '',
             audioTitle: studioSongTitle || '',
-            format: publicImgUrl ? 'image' : 'reel',
+            format: 'image',
             likes: 0,
             earned: 0,
             comments: []
           };
+          let localSaved = true;
           if (typeof posts !== 'undefined' && Array.isArray(posts)) {
             posts.unshift(newPost);
-            if (typeof saveAppState === 'function') saveAppState();
+            try {
+              if (typeof saveAppState === 'function') saveAppState();
+            } catch (se) {
+              localSaved = false;
+            }
             if (typeof renderFeed === 'function') renderFeed();
             if (typeof renderReelsFeed === 'function') renderReelsFeed();
           }
           // Public DB sync (so ALL users see the photo/post)
           let savedLive = null;
           if (window.vbLiveBridge && typeof window.vbLiveBridge.pushPost === 'function' && (publicImgUrl || !finalImgData)) {
-            savedLive = await window.vbLiveBridge.pushPost(newPost);
-            if (savedLive && typeof saveAppState === 'function') saveAppState();
+            try {
+              savedLive = await window.vbLiveBridge.pushPost(newPost);
+              if (savedLive && typeof saveAppState === 'function') saveAppState();
+            } catch (dbErr) {
+              uploadErrMsg = uploadErrMsg || ('DB save fail: ' + ((dbErr && dbErr.message) ? dbErr.message : 'Error'));
+            }
           }
           studioCapturedDataUrl = '';
           const ci = document.getElementById('vbStudioCaptionInput');
           if (ci) ci.value = '';
           vbCloseCreatorStudio();
           if (savedLive) {
-            if (typeof showAppToast === 'function') showAppToast('Photo Reel public VIRAL BOOK par live ho gaya!');
-          } else if (finalImgData && !publicImgUrl) {
-            if (typeof showAppToast === 'function') showAppToast('Phone mein dikh raha hai — sabko dikhane ke liye pehle Login karein.');
+            if (typeof showAppToast === 'function') showAppToast('Photo public VIRAL BOOK par live ho gaya!');
+          } else if (uploadErrMsg) {
+            if (typeof showAppToast === 'function') showAppToast(uploadErrMsg + (localSaved ? ' (Local save hua)' : ''));
           } else {
-            if (typeof showAppToast === 'function') showAppToast('Studio Post VIRAL BOOK par live ho gaya!');
+            if (typeof showAppToast === 'function') showAppToast('Photo local VIRAL BOOK par dikh raha hai!');
           }
-          if (typeof navigateTo === 'function') navigateTo('reels');
+          if (typeof navigateTo === 'function') navigateTo('feed');
         } finally {
           if (btn) btn.disabled = false;
         }
