@@ -3603,12 +3603,15 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       </div>
       <div class="grid grid-cols-2 gap-gutter-sm">
         <button type="button" onclick="unlockOwnerSession()" class="py-gutter-sm rounded-md bg-gradient-to-r from-light-primary to-light-secondary text-light-on-primary font-label">
-          <span class="font-label text-label-lg">Unlock / Login</span>
+          <span class="font-label text-label-lg">Unlock Owner</span>
         </button>
         <button type="button" onclick="lockOwnerSession()" class="py-gutter-sm rounded-md bg-dark-surface-container-high border border-dark-outline-variant text-dark-on-surface font-label">
           <span class="font-label text-label-lg">Lock Admin</span>
         </button>
       </div>
+      <button type="button" id="vb110CloudLoginBtn" onclick="closeSecurityModal();if(typeof vbOtpOpenModal==='function')vbOtpOpenModal();" class="w-full py-gutter-sm rounded-md font-label text-label-lg" style="background:#2563EB;color:#FFFFFF;border:0;cursor:pointer;">
+        Supabase Cloud Login (Email OTP) — Upload ke liye
+      </button>
     </div>
   </div>
 
@@ -11010,7 +11013,8 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
                 } catch (_) { return false; }
               })();
               if (!hasSess) {
-                uploadErrMsg = 'Supabase Login missing/expired — pehle Login karein!';
+                uploadErrMsg = 'Cloud upload ke liye Email OTP Login karein!';
+                setTimeout(function(){ if (typeof vbOtpOpenModal === 'function') vbOtpOpenModal(); }, 600);
               } else {
                 const bRes = await fetch(finalImgData);
                 const imgBlob = await bRes.blob();
@@ -29519,5 +29523,60 @@ window.vbTogglePostShareRow = function (postId) {
     border-color: #D1D5DB !important;
   }
 </style>
+
+
+<!-- VIRAL BOOK v110: Unified Login / Owner Z-Index & Tap-Safety Fix -->
+<style id="vb110LoginOwnerStyles">
+  #securityModal { z-index: 10090 !important; }
+  #vbEmailOtpModal { z-index: 10095 !important; }
+  #vbOwnerMiniMenu { z-index: 10085 !important; }
+  header #lockStatusBtn,
+  header #nav-admin,
+  #vbEmailOtpFab,
+  #vb110CloudLoginBtn {
+    pointer-events: auto !important;
+    touch-action: manipulation !important;
+    cursor: pointer !important;
+  }
+  header { z-index: 95 !important; }
+  html[data-vb-theme="light"] #securityModal > div {
+    background: #FFFFFF !important;
+    color: #111827 !important;
+    border: 1px solid #E5E7EB !important;
+  }
+  html[data-vb-theme="light"] #securityModal h2,
+  html[data-vb-theme="light"] #securityModal p,
+  html[data-vb-theme="light"] #securityModal input {
+    color: #111827 !important;
+  }
+  html[data-vb-theme="light"] #securityModal input {
+    background: #F3F4F6 !important;
+    border-color: #D1D5DB !important;
+  }
+</style>
+<script id="vb110LoginOwnerScript">
+(function(){
+  if (typeof window.openSecurityModal === 'function' && !window.openSecurityModal.__vb110Wrapped) {
+    var origOpen = window.openSecurityModal;
+    var wrapped = function(){
+      try {
+        if (typeof window.vb106StopAllMedia === 'function') window.vb106StopAllMedia(null, null);
+        document.body.classList.remove('vb-studio-open', 'vb-reels-fullscreen');
+        document.documentElement.classList.remove('vb-studio-open');
+      } catch (_) {}
+      var r = origOpen.apply(this, arguments);
+      var m = document.getElementById('securityModal');
+      if (m) {
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+        m.style.zIndex = '10090';
+      }
+      return r;
+    };
+    wrapped.__vb110Wrapped = true;
+    window.openSecurityModal = wrapped;
+  }
+})();
+</script>
 
 </body></html>
