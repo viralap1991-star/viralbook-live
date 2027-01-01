@@ -11075,7 +11075,14 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
           if (ci) ci.value = '';
           vbCloseCreatorStudio();
           if (savedLive) {
+            if (typeof window.vbHideUploadBanner === 'function') window.vbHideUploadBanner();
             if (typeof showAppToast === 'function') showAppToast('Photo public VIRAL BOOK par live ho gaya!');
+          } else if (publicImgUrl && window.__vbLastDbError) {
+            if (typeof window.vbShowUploadBanner === 'function') {
+              window.vbShowUploadBanner('Cloud DB Save Fail — ' + window.__vbLastDbError, 'error', newPost);
+            } else if (typeof showAppToast === 'function') {
+              showAppToast('Cloud DB Fail: ' + String(window.__vbLastDbError).slice(0, 80));
+            }
           } else if (uploadErrMsg) {
             if (typeof showAppToast === 'function') showAppToast(uploadErrMsg + (localSaved ? ' (Local save hua)' : ''));
           } else {
@@ -16077,56 +16084,126 @@ window.vbTogglePostShareRow = function (postId) {
   }
 
   async function pushPostToSupabase(postObj) {
+    if (!postObj) return null;
+    if (typeof window.vbEnsureFreshSession === 'function') {
+      try { await window.vbEnsureFreshSession(false); } catch (_) {}
+    }
     var sess = loadSession();
-    if (!sess || !sess.user || !sess.user.id) {
+    if (!sess || !sess.user || !sess.user.id || !sess.access_token) {
       try {
         var otpS = JSON.parse(localStorage.getItem('vb_email_otp_session_v1') || 'null');
         if (otpS && otpS.access_token && ((otpS.user && otpS.user.id) || otpS.userId)) {
-          sess = { access_token: otpS.access_token, user: { id: (otpS.user && otpS.user.id) || otpS.userId, email: otpS.email || '' } };
+          sess = {
+            access_token: otpS.access_token,
+            refresh_token: otpS.refresh_token || '',
+            expires_at: otpS.expires_at || 0,
+            user: { id: (otpS.user && otpS.user.id) || otpS.userId, email: otpS.email || '' }
+          };
         }
       } catch (_) {}
     }
-    if (!sess || !sess.user || !sess.user.id || !postObj) return null;
+    if (!sess || !sess.user || !sess.user.id || !sess.access_token) {
+      window.__vbLastDbError = 'Login session missing — Email OTP se dobara Login karein.';
+      liveState.lastError = window.__vbLastDbError;
+      if (typeof window.vbShowUploadBanner === 'function') {
+        window.vbShowUploadBanner('Cloud DB Save Fail — ' + window.__vbLastDbError, 'error', postObj);
+      } else if (typeof showAppToast === 'function') {
+        showAppToast(window.__vbLastDbError);
+      }
+      return null;
+    }
     var cfg = getCfg();
-    var mType = postObj.video ? 'reel' : (postObj.img ? 'image' : 'image');
-    var payload = {
+    var mType = postObj.video ? 'reel' : 'image';
+    var cleanUrl = (postObj.video && /^https?:\/\//i.test(postObj.video)) ? postObj.video
+      : ((postObj.img && /^https?:\/\//i.test(postObj.img)) ? postObj.img : null);
+    var basePayload = {
       author_id: sess.user.id,
-      author_name: postObj.user || 'Creator',
+      author_name: String(postObj.user || 'Creator').slice(0, 80),
       media_type: mType,
-      media_url: (postObj.video && /^https?:\/\//i.test(postObj.video)) ? postObj.video
-        : ((postObj.img && /^https?:\/\//i.test(postObj.img)) ? postObj.img : null),
+      media_url: cleanUrl,
       caption: String(postObj.text || '').slice(0, 2000),
       tags: Array.isArray(postObj.tags) ? postObj.tags.slice(0, 6) : ['#viralbook'],
       status: 'published'
     };
-    try {
-      var res = await fetch(cfg.url + '/rest/v1/posts', {
+
+    async function doInsert(bodyObj, token) {
+      var headers = {
+        apikey: cfg.key,
+        Authorization: 'Bearer ' + token,
+        'Content-Type': 'application/json',
+        Prefer: 'return=representation'
+      };
+      var r = await fetch(cfg.url + '/rest/v1/posts', {
         method: 'POST',
-        headers: Object.assign({}, authHeaders(true), { Prefer: 'return=representation' }),
-        body: JSON.stringify(payload)
+        headers: headers,
+        body: JSON.stringify(bodyObj)
       });
+      var raw = '';
+      try { raw = await r.text(); } catch (_) {}
+      return { ok: r.ok, status: r.status, raw: raw };
+    }
+
+    try {
+      var res = await doInsert(basePayload, sess.access_token);
+
+      // v111: Auto-refresh token once on HTTP 401
+      if (!res.ok && res.status === 401 && typeof window.vbEnsureFreshSession === 'function') {
+        try {
+          var renewed = await window.vbEnsureFreshSession(true);
+          if (renewed && renewed.access_token && renewed.user && renewed.user.id) {
+            sess = renewed;
+            basePayload.author_id = renewed.user.id;
+            res = await doInsert(basePayload, renewed.access_token);
+          }
+        } catch (_) {}
+      }
+
+      // v111: Fallback retry without tags on HTTP 400 (schema/type mismatch guard)
+      if (!res.ok && res.status === 400) {
+        var minimalPayload = {
+          author_id: basePayload.author_id,
+          author_name: basePayload.author_name,
+          media_type: basePayload.media_type,
+          media_url: basePayload.media_url,
+          caption: basePayload.caption,
+          status: 'published'
+        };
+        res = await doInsert(minimalPayload, sess.access_token);
+      }
+
       if (!res.ok) {
-        var errTxt = '';
-        try { errTxt = await res.text(); } catch (_) {}
-        window.__vbLastDbError = 'POST /posts HTTP ' + res.status + (errTxt ? ': ' + errTxt.slice(0, 140) : '');
+        var shortErr = String(res.raw || '').replace(/\s+/g, ' ').slice(0, 160);
+        window.__vbLastDbError = 'POST /posts HTTP ' + res.status + (shortErr ? ': ' + shortErr : '');
         liveState.lastError = window.__vbLastDbError;
-        if (typeof showAppToast === 'function') {
-          showAppToast('Cloud DB Save Fail (HTTP ' + res.status + '): ' + (res.status === 401 ? 'Dobara Login karein!' : (res.status === 403 ? 'RLS Permission blocked!' : (errTxt ? errTxt.slice(0, 60) : 'Database error'))));
+        if (typeof window.vbShowUploadBanner === 'function') {
+          window.vbShowUploadBanner('Cloud DB Save Fail — ' + window.__vbLastDbError, 'error', postObj);
+        } else if (typeof showAppToast === 'function') {
+          showAppToast('Cloud DB Fail (HTTP ' + res.status + ') — ' + (shortErr ? shortErr.slice(0, 70) : 'Error'));
         }
         return null;
       }
-      var created = await res.json();
+
+      var created = null;
+      try { created = JSON.parse(res.raw); } catch (_) {}
       if (Array.isArray(created) && created[0] && created[0].id) {
         postObj._sbId = created[0].id;
         window.__vbLastDbError = '';
+        if (typeof window.vbHideUploadBanner === 'function') window.vbHideUploadBanner();
         setTimeout(function () { try { fetchLiveFeed(); } catch (_) {} }, 500);
         return created[0];
       }
+      window.__vbLastDbError = 'POST /posts OK but empty response';
+      return null;
     } catch (e) {
-      window.__vbLastDbError = (e && e.message) || 'Network error';
-      if (typeof showAppToast === 'function') showAppToast('Cloud Network Error — internet check karein.');
+      window.__vbLastDbError = 'Network error: ' + ((e && e.message) ? e.message : 'Check internet');
+      liveState.lastError = window.__vbLastDbError;
+      if (typeof window.vbShowUploadBanner === 'function') {
+        window.vbShowUploadBanner('Cloud DB Network Error — ' + window.__vbLastDbError, 'error', postObj);
+      } else if (typeof showAppToast === 'function') {
+        showAppToast('Cloud Network Error — internet check karein.');
+      }
+      return null;
     }
-    return null;
   }
 
   async function pushLikeToSupabase(postObj, isLikedNow) {
@@ -16251,7 +16328,7 @@ window.vbTogglePostShareRow = function (postId) {
                 if (typeof window.vbHideUploadBanner === 'function') window.vbHideUploadBanner();
                 if (typeof showAppToast === 'function') showAppToast('☁️ पोस्ट लाइव हो गई — अब सभी यूज़र्स को दिखेगी!');
               } else if (typeof window.vbShowUploadBanner === 'function') {
-                window.vbShowUploadBanner('Database save fail hua — Login/network check karke Retry karein.', 'error', newest);
+                window.vbShowUploadBanner('Cloud DB Save Fail — ' + (window.__vbLastDbError || 'Login/network check karke Retry karein.'), 'error', newest);
               }
             })();
           }
@@ -22478,7 +22555,7 @@ window.vbTogglePostShareRow = function (postId) {
             return;
           }
         }
-        throw new Error('Database save failed');
+        throw new Error(window.__vbLastDbError || 'Database save failed');
       } catch (e) {
         window.vbShowUploadBanner('Retry fail: ' + ((e && e.message) || 'Network issue'), 'error', target);
       }
