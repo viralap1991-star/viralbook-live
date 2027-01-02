@@ -29656,4 +29656,108 @@ window.vbTogglePostShareRow = function (postId) {
 })();
 </script>
 
+
+<script id="vb112CloudinaryBridge">
+(function () {
+  window.VB_CLOUDINARY = {
+    cloudName: 'v6y048to',
+    uploadPreset: 'viralbook_free',
+    folder: 'viralbook'
+  };
+
+  window.vbUploadMediaToCloudinary = async function (file, folder) {
+    if (!file || !window.VB_CLOUDINARY || !window.VB_CLOUDINARY.cloudName || !window.VB_CLOUDINARY.uploadPreset) {
+      return null;
+    }
+    var mime = String(file.type || '').toLowerCase();
+    var fname = String(file.name || '').toLowerCase();
+    var isVideo = mime.indexOf('video/') === 0 || /\.(mp4|mov|webm|m4v|mkv)$/i.test(fname) || folder === 'reels';
+    var isImg = mime.indexOf('image/') === 0 || /\.(jpg|jpeg|png|webp|gif)$/i.test(fname);
+    var resType = isVideo ? 'video' : (isImg ? 'image' : 'auto');
+    var maxBytes = 100 * 1024 * 1024;
+    if (file.size && file.size > maxBytes) {
+      if (typeof showAppToast === 'function') {
+        showAppToast('File 100 MB se badi hai — badi video ke liye YouTube/Drive Link use karein.');
+      }
+      return null;
+    }
+
+    var safeFolder = String(folder || 'uploads').replace(/[^a-z0-9_-]/gi, '') || 'uploads';
+    var fd = new FormData();
+    fd.append('file', file);
+    fd.append('upload_preset', window.VB_CLOUDINARY.uploadPreset);
+    fd.append('folder', window.VB_CLOUDINARY.folder + '/' + safeFolder);
+
+    var endpoint = 'https://api.cloudinary.com/v1_1/' + window.VB_CLOUDINARY.cloudName + '/' + resType + '/upload';
+    var controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var timeoutMs = isVideo ? 120000 : 45000;
+    var timer = controller ? setTimeout(function () { try { controller.abort(); } catch (_) {} }, timeoutMs) : null;
+
+    try {
+      if (typeof showAppToast === 'function') {
+        showAppToast(isVideo ? 'Video Cloudinary Cloud par upload ho raha hai...' : 'Photo Cloudinary Cloud par upload ho raha hai...');
+      }
+      var res = await fetch(endpoint, {
+        method: 'POST',
+        body: fd,
+        signal: controller ? controller.signal : undefined
+      });
+      if (timer) clearTimeout(timer);
+      if (!res.ok) {
+        var errBody = '';
+        try { errBody = await res.text(); } catch (_) {}
+        window.__vbLastCloudinaryError = 'Cloudinary HTTP ' + res.status + (errBody ? ': ' + errBody.slice(0, 120) : '');
+        return null;
+      }
+      var data = await res.json();
+      if (data && data.secure_url) {
+        var finalUrl = String(data.secure_url);
+        window.__vbLastCloudinaryError = '';
+        if (typeof showAppToast === 'function') {
+          showAppToast(isVideo ? 'Video Cloud par save ho gaya!' : 'Photo Cloud par save ho gaya!');
+        }
+        return finalUrl;
+      }
+      window.__vbLastCloudinaryError = 'Cloudinary response missing secure_url';
+      return null;
+    } catch (e) {
+      if (timer) clearTimeout(timer);
+      window.__vbLastCloudinaryError = (e && e.message) ? String(e.message).slice(0, 120) : 'Cloudinary network error';
+      return null;
+    }
+  };
+
+  // Wrap vbUploadMediaToSupabase: route videos & post media to Cloudinary Free first
+  // (keeps Supabase Cached Egress near zero!) with automatic fallback to Supabase Storage.
+  function installCloudinaryFirstWrapper() {
+    if (typeof window.vbUploadMediaToSupabase !== 'function' || window.vbUploadMediaToSupabase.__vb112Wrapped) return;
+    var origSupabaseUpload = window.vbUploadMediaToSupabase;
+    var wrapped = async function (file, folder) {
+      if (!file) return null;
+      var safeFolder = String(folder || 'uploads').toLowerCase();
+      var mime = String(file.type || '').toLowerCase();
+      var isVideo = mime.indexOf('video/') === 0 || safeFolder === 'reels';
+      var isLarge = !!(file.size && file.size > 1500000);
+      var shouldUseCloudinary = isVideo || isLarge || safeFolder === 'posts' || safeFolder === 'reels' || safeFolder === 'thumbnails' || safeFolder === 'uploads';
+      if (shouldUseCloudinary && typeof window.vbUploadMediaToCloudinary === 'function') {
+        var cloudUrl = await window.vbUploadMediaToCloudinary(file, safeFolder);
+        if (cloudUrl && /^https?:\/\//i.test(cloudUrl)) {
+          return cloudUrl;
+        }
+      }
+      return await origSupabaseUpload.apply(this, arguments);
+    };
+    wrapped.__vb112Wrapped = true;
+    window.vbUploadMediaToSupabase = wrapped;
+  }
+
+  installCloudinaryFirstWrapper();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', installCloudinaryFirstWrapper);
+  }
+  setTimeout(installCloudinaryFirstWrapper, 400);
+  setTimeout(installCloudinaryFirstWrapper, 1500);
+})();
+</script>
+
 </body></html>
