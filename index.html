@@ -1683,6 +1683,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                     <span class="material-symbols-outlined vb-acc-row-ico" aria-hidden="true">campaign</span>
                     <span>Promote Ad</span>
                   </button>
+                  <button type="button" id="vb113ProfileRemoveBtn" onclick="window.vb113RemoveOwnProfilePhoto()" class="vb-acc-item" style="color:#f87171;">
+                    <span class="material-symbols-outlined vb-acc-row-ico" aria-hidden="true" style="color:#f87171;">no_photography</span>
+                    <span>Remove Photo</span>
+                  </button>
 
                 </div>
               </div>
@@ -4868,7 +4872,7 @@ window.__VB_ASSETS = (function(){var _i=document.getElementById("pwaAppIcon");va
               </div>
             </div>
           </div>
-          ${(p.text || p.img) ? `<button type="button" onclick="openPostDetail('${p.id}')" class="text-left flex flex-col gap-1.5">
+          ${(p.text || p.img) ? `<button type="button" onclick="${p.img ? `window.vb114OpenPhotoViewer('${p.id}')` : `openPostDetail('${p.id}')`}" class="text-left flex flex-col gap-1.5">
             ${p.text ? `<p data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface text-pretty">${p.text}</p>` : ''}
             ${p.img ? `<div class="vb78-media-bleed relative"><img src="${p.img}" alt="Post media" loading="lazy" decoding="async" class="vb78-bleed-img w-full max-h-[540px] object-cover" /></div>` : ''}
           </button>` : ''}
@@ -29757,6 +29761,670 @@ window.vbTogglePostShareRow = function (postId) {
   }
   setTimeout(installCloudinaryFirstWrapper, 400);
   setTimeout(installCloudinaryFirstWrapper, 1500);
+})();
+</script>
+
+
+<style id="vb113UpgradeStyles">
+  /* 1. OTP / Login buttons: crisp visible blue with bold white text in Dark & Light Mode */
+  #vbEmailOtpModal .vb-otp-btn,
+  html[data-vb-theme="light"] #vbEmailOtpModal .vb-otp-btn,
+  html[data-vb-theme="dark"] #vbEmailOtpModal .vb-otp-btn,
+  .vb-otp-btn {
+    background: linear-gradient(135deg, #2563eb, #0284c7) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 255, 255, 0.25) !important;
+    font-weight: 800 !important;
+    letter-spacing: 0.01em !important;
+    box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35) !important;
+    opacity: 1 !important;
+  }
+  #vbEmailOtpModal .vb-otp-btn:disabled,
+  .vb-otp-btn:disabled {
+    background: #3b82f6 !important;
+    color: rgba(255, 255, 255, 0.85) !important;
+    opacity: 0.58 !important;
+  }
+  #vbEmailOtpModal .vb-otp-btn-ghost,
+  html[data-vb-theme="light"] #vbEmailOtpModal .vb-otp-btn-ghost {
+    color: #2563eb !important;
+    background: rgba(37, 99, 235, 0.08) !important;
+    border: 1px solid rgba(37, 99, 235, 0.25) !important;
+  }
+
+  /* 2. Photo/Video Fullscreen Viewer: Close button always visible & clickable */
+  #mediaZoomModal {
+    z-index: 10050 !important;
+  }
+  #mediaZoomModal > button[onclick*="closeMediaZoom"],
+  #mediaZoomModal.vb-zoom-clean > button[onclick*="closeMediaZoom"] {
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    transform: none !important;
+    z-index: 10055 !important;
+    background: rgba(15, 23, 42, 0.9) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 255, 255, 0.45) !important;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5) !important;
+  }
+  #vb113ZoomBackHint {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10054;
+    background: rgba(15, 23, 42, 0.85);
+    color: #f8fafc;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  /* 3. Own Profile Remove Photo button (clean, visible, never clipped) */
+  #vb113RemoveOwnPhotoBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 5px 12px;
+    margin-top: 6px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    border: 1.5px solid #ef4444;
+    background: rgba(239, 68, 68, 0.12);
+    color: #f87171;
+    cursor: pointer;
+    position: relative;
+    z-index: 12;
+    touch-action: manipulation;
+  }
+  html[data-vb-theme="light"] #vb113RemoveOwnPhotoBtn {
+    background: #fef2f2;
+    color: #dc2626;
+    border-color: #ef4444;
+  }
+  #vb113ReadOnlyBadge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    margin-top: 6px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(16, 185, 129, 0.4);
+    color: #10b981;
+  }
+</style>
+
+<script id="vb113UpgradeScript">
+(function () {
+  // --- Helper: Current Supabase Auth User ID / Email ---
+  function vb113GetAuthUser() {
+    try {
+      var s1 = JSON.parse(localStorage.getItem('vb_sb_session_v1') || 'null');
+      if (s1 && s1.user && s1.user.id) return { id: String(s1.user.id), email: String(s1.user.email || '').toLowerCase() };
+      var s2 = JSON.parse(localStorage.getItem('vb_email_otp_session_v1') || 'null');
+      if (s2 && ((s2.user && s2.user.id) || s2.userId)) {
+        return { id: String((s2.user && s2.user.id) || s2.userId), email: String(s2.email || (s2.user && s2.user.email) || '').toLowerCase() };
+      }
+    } catch (_) {}
+    return null;
+  }
+  window.vb113GetAuthUser = vb113GetAuthUser;
+  window.vb113IsOwner = function () {
+    var u = vb113GetAuthUser();
+    return !!(u && u.email === 'viralap1991@gmail.com');
+  };
+
+  // --- 1. Photo/Video 2nd-Tap = Close + Android Back button ---
+  function attachZoomTapToClose() {
+    if (typeof window.openMediaZoom !== 'function' || window.openMediaZoom.__vb113Wrapped) return;
+    var origOpen = window.openMediaZoom;
+    var origClose = window.closeMediaZoom;
+
+    window.closeMediaZoom = function () {
+      var hint = document.getElementById('vb113ZoomBackHint');
+      if (hint) hint.remove();
+      if (typeof origClose === 'function') origClose.apply(this, arguments);
+      var m = document.getElementById('mediaZoomModal');
+      if (m) {
+        m.classList.add('hidden');
+        m.classList.remove('flex', 'vb-zoom-clean', 'vb86-zoom-modal-open');
+      }
+    };
+
+    var nextOpen = function (type, postId) {
+      var out = origOpen.apply(this, arguments);
+      try {
+        var m = document.getElementById('mediaZoomModal');
+        var c = document.getElementById('mediaZoomContainer');
+        if (m && c) {
+          var oldHint = document.getElementById('vb113ZoomBackHint');
+          if (oldHint) oldHint.remove();
+          var hint = document.createElement('div');
+          hint.id = 'vb113ZoomBackHint';
+          hint.textContent = '← Tap again to go back';
+          m.appendChild(hint);
+
+          // 2nd tap on photo or dark backdrop closes viewer immediately
+          m.onclick = function (ev) {
+            if (ev.target && ev.target.closest && ev.target.closest('.vb86-zoom-bar')) return;
+            if (ev.target && ev.target.tagName === 'VIDEO') return;
+            window.closeMediaZoom();
+          };
+          var imgs = c.querySelectorAll('img');
+          for (var i = 0; i < imgs.length; i++) {
+            imgs[i].onclick = function (ev) {
+              if (ev) ev.stopPropagation();
+              window.closeMediaZoom();
+            };
+          }
+          try { history.pushState({ vbZoomOpen: true }, ''); } catch (_) {}
+        }
+      } catch (_) {}
+      return out;
+    };
+    nextOpen.__vb113Wrapped = true;
+    window.openMediaZoom = nextOpen;
+  }
+
+  window.addEventListener('popstate', function () {
+    var m = document.getElementById('mediaZoomModal');
+    if (m && !m.classList.contains('hidden') && typeof window.closeMediaZoom === 'function') {
+      window.closeMediaZoom();
+    }
+  });
+
+  // --- 2. Song / Audio: Cloud Upload via Cloudinary Free (everyone can reuse!) ---
+  window.vb113UploadCustomSong = async function (file) {
+    if (!file) return null;
+    if (typeof window.vbUploadMediaToCloudinary === 'function') {
+      try {
+        var url = await window.vbUploadMediaToCloudinary(file, 'audio');
+        if (url && /^https?:\/\//i.test(url)) {
+          window.__vbLastUploadedSongUrl = url;
+          window.__vbLastUploadedSongTitle = String(file.name || 'Custom Song').replace(/\.[^.]+$/, '');
+          if (typeof showAppToast === 'function') showAppToast('Song Cloud par save ho gaya — ab sab use kar sakte hain!');
+          return url;
+        }
+      } catch (_) {}
+    }
+    return null;
+  };
+
+  // --- 3. Own Profile Remove Photo Button + Other User Read-Only Lock ---
+  window.vb113RemoveOwnProfilePhoto = function () {
+    var u = vb113GetAuthUser();
+    if (!u) {
+      if (typeof showAppToast === 'function') showAppToast('Apni photo remove karne ke liye pehle Login karein!');
+      if (typeof window.vbOtpOpenModal === 'function') window.vbOtpOpenModal();
+      return;
+    }
+    var defaultAvatar = (window.__VB_ASSETS && window.__VB_ASSETS.VB_ASSET_0) || '';
+    var pic = document.getElementById('profilePic');
+    if (pic && defaultAvatar) {
+      pic.src = defaultAvatar;
+      pic.removeAttribute('data-custom-avatar');
+    }
+    try { localStorage.removeItem('vb_custom_avatar_v1'); } catch (_) {}
+    try { localStorage.removeItem('viralbook_profile_photo_v1'); } catch (_) {}
+    if (typeof showAppToast === 'function') showAppToast('Profile photo remove ho gayi!');
+  };
+
+  function injectOwnProfileRemoveBtn() { return; // v113.1 moved inside Profile dropdown
+    var old = document.getElementById('vb113RemoveOwnPhotoBtn'); if (old) old.remove(); return;
+    var wrap = pic.closest('div') || pic.parentElement;
+    if (!wrap || !wrap.parentElement) return;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'vb113RemoveOwnPhotoBtn';
+    btn.innerHTML = 'Remove Photo';
+    btn.onclick = function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      window.vb113RemoveOwnProfilePhoto();
+    };
+    wrap.parentElement.insertBefore(btn, wrap.nextSibling);
+  }
+
+  // v113.1: Ownership check for own posts / shorts + clean Remove inside 3-dot menu only
+  window.vb113IsOwnPost = function (p) {
+    if (!p) return false;
+    var u = vb113GetAuthUser();
+    if (window.vb113IsOwner && window.vb113IsOwner()) return true;
+    if (!u) return false;
+    if (p.author_id && String(p.author_id) === String(u.id)) return true;
+    if (p.user_id && String(p.user_id) === String(u.id)) return true;
+    var myName = String((document.getElementById('profileDisplayName') || {}).innerText || '').trim().toLowerCase();
+    if (myName && p.user && String(p.user).trim().toLowerCase() === myName) return true;
+    return false;
+  };
+
+  window.vb113RemoveOwnPost = async function (postId) {
+    if (typeof posts === 'undefined' || !Array.isArray(posts)) return;
+    var idx = posts.findIndex(function (x) { return String(x.id) === String(postId); });
+    if (idx < 0) return;
+    var p = posts[idx];
+    if (!window.vb113IsOwnPost(p)) {
+      if (typeof showAppToast === 'function') showAppToast('Sirf apni hi post remove kar sakte hain!');
+      return;
+    }
+    if (typeof window.vbCloseAllPostMenusV86 === 'function') window.vbCloseAllPostMenusV86();
+    // If synced to Supabase and user owns it (or Owner), remove from DB via RLS
+    if (p._sbId) {
+      try {
+        var sess = null;
+        try {
+          var s1 = JSON.parse(localStorage.getItem('vb_sb_session_v1') || 'null');
+          var s2 = JSON.parse(localStorage.getItem('vb_email_otp_session_v1') || 'null');
+          if (s1 && s1.access_token) sess = s1;
+          else if (s2 && s2.access_token) sess = s2;
+        } catch (_) {}
+        if (sess && sess.access_token) {
+          var sbUrl = ((document.getElementById('supabaseUrlInput') || {}).value || 'https://zhfiluytbzlmviidigbz.supabase.co').replace(/\/+$/, '');
+          var sbKey = ((document.getElementById('supabaseKeyInput') || {}).value || 'sb_publishable_NmC4P6NpcSq-WldggJLSbw_8rJQCh_W');
+          var res = await fetch(sbUrl + '/rest/v1/posts?id=eq.' + encodeURIComponent(p._sbId), {
+            method: 'DELETE',
+            headers: { apikey: sbKey, Authorization: 'Bearer ' + sess.access_token }
+          });
+          if (!res.ok) {
+            if (typeof showAppToast === 'function') showAppToast('Remove fail (HTTP ' + res.status + ') — permission denied.');
+            return;
+          }
+        }
+      } catch (_) {}
+    }
+    posts.splice(idx, 1);
+    if (typeof saveAppState === 'function') saveAppState();
+    if (typeof renderFeed === 'function') renderFeed();
+    if (typeof renderReelsFeed === 'function') renderReelsFeed();
+    if (typeof showAppToast === 'function') showAppToast('Post remove ho gayi!');
+  };
+
+  function wrapThreeDotMenuForRemove() {
+    if (typeof window.vbTogglePostMenuV86 !== 'function' || window.vbTogglePostMenuV86.__vb113_1) return;
+    var origToggle = window.vbTogglePostMenuV86;
+    var nextToggle = function (btn, postId) {
+      var out = origToggle.apply(this, arguments);
+      try {
+        var box = document.getElementById('vb86Menu-' + postId);
+        if (box && typeof posts !== 'undefined' && Array.isArray(posts)) {
+          var p = posts.find(function (x) { return String(x.id) === String(postId); });
+          var existing = box.querySelector('[data-vb113-remove]');
+          if (p && window.vb113IsOwnPost(p)) {
+            if (!existing) {
+              var rb = document.createElement('button');
+              rb.type = 'button';
+              rb.className = 'vb86-menu-item';
+              rb.setAttribute('data-vb113-remove', '1');
+              rb.style.color = '#f87171';
+              rb.innerHTML = '<span class="material-symbols-outlined text-[16px]" aria-hidden="true" style="color:#f87171;">remove_circle_outline</span><span>Remove Post</span>';
+              rb.onclick = function (ev) {
+                if (ev) ev.stopPropagation();
+                window.vb113RemoveOwnPost(postId);
+              };
+              box.appendChild(rb);
+            }
+          } else if (existing) {
+            existing.remove();
+          }
+        }
+      } catch (_) {}
+      return out;
+    };
+    nextToggle.__vb113_1 = true;
+    window.vbTogglePostMenuV86 = nextToggle;
+  }
+
+  // Hide any Remove/Edit buttons inside Other User Channel Modal (#vbv50ChannelModal)
+  function guardOtherUserModal() {
+    var modal = document.getElementById('vbv50ChannelModal');
+    if (!modal || modal.classList.contains('hidden')) return;
+    var hdr = modal.querySelector('.vb50-ch-head, .vb50-ch-meta, [id*="Channel"]');
+    if (!hdr) return;
+    var isOwner = window.vb113IsOwner();
+    if (!isOwner && !document.getElementById('vb113ReadOnlyBadge')) {
+      var badge = document.createElement('span');
+      badge.id = 'vb113ReadOnlyBadge';
+      badge.textContent = 'Protected • Read Only';
+      hdr.appendChild(badge);
+    }
+  }
+
+  // --- 4. Ensure OTP buttons always keep readable text & blue background ---
+  function enforceOtpBtnContrast() {
+    var btns = document.querySelectorAll('#vbEmailOtpModal .vb-otp-btn');
+    for (var i = 0; i < btns.length; i++) {
+      var b = btns[i];
+      b.style.setProperty('background', 'linear-gradient(135deg, #2563eb, #0284c7)', 'important');
+      b.style.setProperty('color', '#ffffff', 'important');
+      if (!b.textContent || !b.textContent.trim()) {
+        if (b.id === 'vbOtpAcceptBtn') b.textContent = 'Accept & Enter App';
+        else if (String(b.getAttribute('onclick') || '').indexOf('Verify') >= 0) b.textContent = 'Verify & Continue';
+        else b.textContent = 'Send 6-Digit OTP';
+      }
+    }
+  }
+
+  function initV113() {
+    attachZoomTapToClose();
+    wrapThreeDotMenuForRemove();
+    enforceOtpBtnContrast();
+    guardOtherUserModal();
+  }
+
+  initV113();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initV113);
+  }
+  setTimeout(initV113, 600);
+  setTimeout(initV113, 1800);
+  setInterval(enforceOtpBtnContrast, 2000);
+})();
+</script>
+
+
+<style id="vb114PhotoViewerStyles">
+  #vb114PhotoViewer {
+    position: fixed;
+    inset: 0;
+    z-index: 10060;
+    background: rgba(5, 7, 12, 0.98);
+    display: none;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 12px 22px;
+    box-sizing: border-box;
+    touch-action: manipulation;
+  }
+  #vb114PhotoViewer.is-open {
+    display: flex;
+  }
+  .vb114-topbar {
+    width: 100%;
+    max-width: 720px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    z-index: 5;
+  }
+  .vb114-top-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    background: rgba(24, 28, 38, 0.92);
+    color: #f8fafc;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    touch-action: manipulation;
+  }
+  .vb114-top-pill:active { transform: scale(0.96); }
+  .vb114-stage {
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    padding: 10px 0;
+    cursor: pointer;
+  }
+  #vb114ViewerImg {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    border-radius: 10px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.65);
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+  .vb114-bottom {
+    width: 100%;
+    max-width: 460px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    z-index: 5;
+  }
+  .vb114-action-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 20px;
+    background: rgba(20, 24, 34, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+  .vb114-act-btn {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 9px 10px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #f8fafc;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    cursor: pointer;
+    white-space: nowrap;
+    touch-action: manipulation;
+  }
+  .vb114-act-btn:active { transform: scale(0.96); }
+  .vb114-act-btn.is-liked {
+    background: rgba(236, 72, 153, 0.22);
+    border-color: #f472b6;
+    color: #fbcfe8;
+  }
+  .vb114-hint {
+    font-size: 12px;
+    font-weight: 600;
+    color: rgba(226, 232, 240, 0.72);
+    letter-spacing: 0.01em;
+    text-align: center;
+    pointer-events: none;
+  }
+</style>
+
+<div id="vb114PhotoViewer" role="dialog" aria-modal="true" aria-label="Fullscreen Photo Viewer">
+  <div class="vb114-topbar" onclick="event.stopPropagation()">
+    <button type="button" class="vb114-top-pill" onclick="window.vb114ClosePhotoViewer()">← Back to Feed</button>
+    <button type="button" class="vb114-top-pill" onclick="window.vb114ClosePhotoViewer()">✕ Close</button>
+  </div>
+  <div class="vb114-stage" onclick="window.vb114ClosePhotoViewer()">
+    <img id="vb114ViewerImg" src="" alt="Fullscreen Photo" onclick="event.stopPropagation();window.vb114ClosePhotoViewer()" decoding="async" />
+  </div>
+  <div class="vb114-bottom" onclick="event.stopPropagation()">
+    <div class="vb114-action-bar">
+      <button type="button" id="vb114LikeBtn" class="vb114-act-btn" onclick="window.vb114LikeActive()">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">favorite</span>
+        <span id="vb114LikeLabel">Like</span>
+      </button>
+      <button type="button" class="vb114-act-btn" onclick="window.vb114DownloadActive()">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">download</span>
+        <span>Download</span>
+      </button>
+      <button type="button" class="vb114-act-btn" onclick="window.vb114ShareActive()">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">share</span>
+        <span>Share</span>
+      </button>
+    </div>
+    <div class="vb114-hint">Tap photo again to return to Feed</div>
+  </div>
+</div>
+
+<script id="vb114PhotoViewerScript">
+(function () {
+  var activePostId = '';
+  var pushedState = false;
+
+  function findPost(id) {
+    if (typeof posts === 'undefined' || !Array.isArray(posts)) return null;
+    return posts.find(function (x) { return String(x.id) === String(id); }) || null;
+  }
+
+  function refreshLikeBtn() {
+    var btn = document.getElementById('vb114LikeBtn');
+    var lbl = document.getElementById('vb114LikeLabel');
+    if (!btn || !lbl) return;
+    var p = findPost(activePostId);
+    var liked = !!(p && p.liked);
+    btn.classList.toggle('is-liked', liked);
+    var cnt = (p && typeof p.likes === 'number' && p.likes > 0) ? (' ' + p.likes) : '';
+    lbl.textContent = (liked ? 'Liked' : 'Like') + cnt;
+  }
+
+  window.vb114OpenPhotoViewer = function (postId) {
+    var p = findPost(postId);
+    if (!p || !p.img) {
+      if (typeof openPostDetail === 'function') openPostDetail(postId);
+      return;
+    }
+    var modal = document.getElementById('vb114PhotoViewer');
+    var img = document.getElementById('vb114ViewerImg');
+    if (!modal || !img) return;
+    activePostId = String(p.id);
+    img.src = p.img;
+    refreshLikeBtn();
+    modal.classList.add('is-open');
+    document.body.style.overflow = 'hidden';
+    if (!pushedState) {
+      try {
+        history.pushState({ vb114Viewer: true }, '');
+        pushedState = true;
+      } catch (_) {}
+    }
+  };
+
+  window.vb114ClosePhotoViewer = function () {
+    var modal = document.getElementById('vb114PhotoViewer');
+    if (modal) modal.classList.remove('is-open');
+    var img = document.getElementById('vb114ViewerImg');
+    if (img) img.removeAttribute('src');
+    document.body.style.overflow = '';
+    activePostId = '';
+    pushedState = false;
+  };
+
+  window.vb114LikeActive = function () {
+    if (!activePostId) return;
+    if (typeof window.likePost === 'function') {
+      window.likePost(activePostId);
+    } else {
+      var p = findPost(activePostId);
+      if (p) {
+        p.liked = !p.liked;
+        p.likes = Math.max(0, (p.likes || 0) + (p.liked ? 1 : -1));
+        if (typeof saveAppState === 'function') saveAppState();
+        if (typeof renderFeed === 'function') renderFeed();
+      }
+    }
+    refreshLikeBtn();
+  };
+
+  window.vb114DownloadActive = function () {
+    if (!activePostId) return;
+    if (typeof window.vbDownloadMediaV86 === 'function') {
+      window.vbDownloadMediaV86('image', activePostId);
+      return;
+    }
+    var p = findPost(activePostId);
+    if (!p || !p.img) return;
+    try {
+      var a = document.createElement('a');
+      a.href = p.img;
+      a.download = 'viralbook_' + activePostId + '.jpg';
+      a.target = '_blank';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    } catch (_) {
+      window.open(p.img, '_blank');
+    }
+  };
+
+  window.vb114ShareActive = function () {
+    if (!activePostId) return;
+    if (typeof window.vb94SharePost === 'function') {
+      window.vb94SharePost(activePostId);
+    } else if (typeof window.vbTogglePostShareRow === 'function') {
+      window.vbTogglePostShareRow(activePostId);
+    } else if (typeof showAppToast === 'function') {
+      showAppToast('Share link ready!');
+    }
+  };
+
+  // Backdrop click closes viewer immediately
+  var viewerEl = document.getElementById('vb114PhotoViewer');
+  if (viewerEl) {
+    viewerEl.addEventListener('click', function (ev) {
+      if (ev.target === viewerEl) window.vb114ClosePhotoViewer();
+    });
+  }
+
+  // Android Back button & Escape key
+  window.addEventListener('popstate', function () {
+    var modal = document.getElementById('vb114PhotoViewer');
+    if (modal && modal.classList.contains('is-open')) {
+      window.vb114ClosePhotoViewer();
+    }
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape') {
+      var modal = document.getElementById('vb114PhotoViewer');
+      if (modal && modal.classList.contains('is-open')) {
+        window.vb114ClosePhotoViewer();
+      }
+    }
+  });
+
+  // Also make photo inside Post Detail view clickable to open fullscreen viewer
+  function enhancePostDetailPhoto() {
+    var detail = document.getElementById('view-post-detail') || document.getElementById('postDetailView');
+    if (!detail) return;
+    var imgs = detail.querySelectorAll('img');
+    for (var i = 0; i < imgs.length; i++) {
+      var im = imgs[i];
+      if (im.dataset.vb114Bound) continue;
+      if (im.classList.contains('rounded-full')) continue;
+      im.dataset.vb114Bound = '1';
+      im.style.cursor = 'pointer';
+      im.addEventListener('click', function () {
+        var pid = '';
+        if (typeof posts !== 'undefined' && Array.isArray(posts)) {
+          var found = posts.find(function (x) { return x.img && (this.src === x.img || this.src.indexOf(x.img.slice(-24)) >= 0); }, this);
+          if (found) pid = found.id;
+        }
+        if (pid) window.vb114OpenPhotoViewer(pid);
+      });
+    }
+  }
+  setInterval(enhancePostDetailPhoto, 1200);
 })();
 </script>
 
